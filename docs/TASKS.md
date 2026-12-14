@@ -6,10 +6,10 @@ Status: ✅ done · 🟡 in progress · ⬜ to do · 🔒 needs the maintainer (
 - ✅ Agent Toolkit for AWS + `aws-amplify` skill installed; log in `docs/proof/`
 - ✅ Repo folder outside Jarvis; Next.js + TypeScript + Tailwind scaffold
 - ✅ Global document (`docs/GLOBAL.md`) and this list
-- 🔒 AWS account (Free plan + credits) and `aws login`
+- 🟡 AWS account created; `aws login` session expired: sign in again
 - ✅ AWS CLI updated to 2.44.0, which has `aws amplifygen3`
 - 🔒 Builder Center profile; join the competition
-- ⬜ `aws amplifygen3 local init --type fullstack` (needs the new CLI + Docker)
+- ✅ `aws amplifygen3 local init --type fullstack`; local stack runs; migrations applied
 
 ## 1. Product core
 - ✅ Domain: goals, expenses, incomes, pledges; money in minor units; currencies
@@ -46,11 +46,13 @@ Status: ✅ done · 🟡 in progress · ⬜ to do · 🔒 needs the maintainer (
 - ✅ Unit tests (vitest): progress, streak, forecast, amount parser, local AI adapter
 - ✅ Lint, typecheck, `npm run build`
 - ✅ Run locally and check every screen in a browser (demo, log, shortcut, coach, EN/ES; local AI)
-- ⬜ Same check with Bedrock and the Amplify backend (needs the AWS account)
+- ✅ Same check against the Amplify local backend (sign-up, goal, entries, reload, sign-out/in)
+- ✅ `check:rls` on the local backend: owner-only on every table
+- 🔒 Live Bedrock check (needs `aws login`)
 
 ## 6. Ship (🔒 with the maintainer)
 - 🔒 `aws amplifygen3 deploy` to preview; Bedrock integration; check; production with the maintainer's go-ahead
 - ✅ README with diagram, local run, measured costs
-- 🔒 Public GitHub repo (MIT)
+- ✅ Public GitHub repo (MIT), CI green
 - 🔒 Demo video < 3 min (the maintainer's voice)
 - 🔒 Article 500+ words on Builder Center; submit with `#daily-life-enhancement`

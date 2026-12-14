@@ -68,6 +68,30 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 
 Average before: **76 / 100**.
 
-### After the hardening pass
+### After the hardening pass (2026-12-14)
 
-_Filled in at the end of the pass, each 100 with its evidence._
+| ID | W | U | R | V | E | S | Score | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| UC-01 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Prerendered landing (hero, how it works, built on AWS, FAQ) found in the built HTML; JSON-LD, OG/Twitter image, sitemap, robots, `llms.txt`; one h1, semantic sections; checked at 375 px and desktop |
+| UC-02 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | «Try it as Alex» in one click, demo banner, first-step tip; `tests/core.test.ts` (demo is stable and alive); browser walk-through |
+| UC-03 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | On the Amplify local stack: sign up, set a goal, reload (still signed in), sign out, sign in (data intact); errors translated; `check:rls` signs two users up and in |
+| UC-04 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Goal saved to Postgres and read back; templates in four currencies; labelled inputs and sliders; `tests/store.test.ts` |
+| UC-05 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Ring with `role="img"` and its %; «closer today»; `tests/core.test.ts` progress cases |
+| UC-06 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Streak, best, next milestone; quiet day explained and confirmed; tests for empty today, overspent and unlogged days |
+| UC-07 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | EW forecast with band and confidence; «early estimate» under 7 days (a floor on uncertainty, tested); method in README |
+| UC-08 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Slider recomputes the date («36 days earlier»); `shortcut` tested |
+| UC-09 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | End to end with the offline reader on the real stack; Bedrock path tested with mock models (`tests/bedrock.test.ts`) and routes (`tests/routes.test.ts`). **Left:** one live call to Nova Lite (needs `aws login`) |
+| UC-10 | 70 | 100 | 100 | 100 | 100 | 100 | **95** | Route validated (size, type, not-a-receipt, AI offline) and the vision call tested with a mock model. **Left:** a live receipt through Bedrock (needs `aws login`) |
+| UC-11 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Memory-first nearest neighbour, prototypes, keyword tie-break, cache: all tested with a mock embedder; offline learner on the real stack. **Left:** one live Titan call |
+| UC-12 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Tap to edit note, amount, category; delete with Undo; store update/delete tested |
+| UC-13 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Coach grounded on a validated snapshot (unknown fields dropped, tested); retry on error; readable dates. **Left:** one live Nova Lite answer |
+| UC-14 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Pledge in onboarding, impact meter, milestones bar, on the landing; `impact` tested |
+| UC-15 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Every string in `i18n.ts`, errors included; `<html lang>` follows the choice; browser check in both |
+| UC-16 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run check:rls` on the real backend: each table owner-only, cross-user writes blocked, anon sees nothing, bad values refused; guard and caps tested (`tests/routes.test.ts`); spoofable per-IP demo cap documented, global cap is the ceiling |
+| UC-17 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run verify`; 104 tests; CI green on GitHub (`.github/workflows/ci.yml`), reproduced in a clean clone |
+| UC-18 | 60 | 100 | 100 | 70 | 100 | 100 | **88** | `npm run local` boots the same backend `deploy` ships (migrations applied, sign-in on); `docs/DEPLOY.md` and `npm run deploy:*` scripts. **Left:** the first `deploy` to AWS (needs `aws login`) |
+
+Average after: **98.6 / 100** (before: 76). Every gap left is the same one: the AWS session
+expired, so nothing has called Bedrock live or deployed yet. After `aws login`: `npm run
+deploy:preview`, connect Bedrock (`docs/DEPLOY.md` §3), one live parse, receipt, coach and
+categorize, and UC-09, 10, 11, 13 and 18 reach 100.
