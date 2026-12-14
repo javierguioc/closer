@@ -70,7 +70,8 @@ function readableDay(iso: string, lang: 'en' | 'es'): string {
 
 function cleanNote(s: string): string {
   return s
-    .replace(/\$|cop|usd|pesos?|d[oó]lares?|dollars?|en\b|on\b|for\b|de\b|por\b/gi, ' ')
+    // Whole words only: «pagaron» keeps its «on», «comprendo» its «en».
+    .replace(/\$|(?<![\p{L}])(?:cop|usd|pesos?|d[oó]lares?|dollars?|en|on|for|de|por)(?![\p{L}])/giu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80)

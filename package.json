@@ -13,7 +13,8 @@
     "deploy:preview": "aws amplifygen3 deploy",
     "deploy:production": "aws amplifygen3 deploy -e production",
     "check:rls": "node scripts/check-rls.mjs",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
+    "smoke:ai": "node scripts/smoke-ai.mjs"
   },
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "^5.0.161",

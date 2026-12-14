@@ -1,0 +1,65 @@
+// Live smoke test of every AI path against a running Rumbo (local dev server or a deployment):
+//   node scripts/smoke-ai.mjs [base-url]          default http://localhost:3000
+// It calls the routes as the demo does (x-rumbo-demo: 1), so it needs no account, and it
+// expects Bedrock (`/api/health` → ai: "bedrock"). Each check prints OK or FAIL; exit code 1
+// if any fails. Uses tests/fixtures/receipt.jpg: an invented café receipt whose total is 17.50.
+import { readFileSync } from 'node:fs'
+
+const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '')
+const headers = { 'content-type': 'application/json', 'x-rumbo-demo': '1' }
+let failed = 0
+
+function check(name, ok, detail) {
+  console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`)
+  if (!ok) failed += 1
+}
+
+async function post(path, body) {
+  const res = await fetch(base + path, { method: 'POST', headers, body: JSON.stringify(body) })
+  return { status: res.status, body: await res.json().catch(() => ({})) }
+}
+
+const health = await (await fetch(`${base}/api/health`)).json()
+check('health: Bedrock answers', health.ai === 'bedrock', JSON.stringify(health))
+
+// 1. Words → entries (Nova Lite), Spanish money words included.
+const parsed = await post('/api/ai/parse', { text: 'almuerzo 25 mil y uber 12k', lang: 'es', examples: [] })
+const amounts = (parsed.body.entries ?? []).map((e) => e.amount).sort((a, b) => a - b)
+check('parse: two entries, 12,000 and 25,000', parsed.status === 200 && !parsed.body.fallback && amounts.join() === '12000,25000', JSON.stringify(parsed.body.entries))
+const cats = Object.fromEntries((parsed.body.entries ?? []).map((e) => [e.amount, e.category]))
+check('parse: lunch is food, uber is transport', cats[25000] === 'food' && cats[12000] === 'transport', JSON.stringify(cats))
+
+const income = await post('/api/ai/parse', { text: 'me pagaron el freelance 1,5 millones', lang: 'es', examples: [] })
+const pay = income.body.entries?.[0]
+check('parse: income stays income', pay?.kind === 'income' && pay?.amount === 1_500_000, JSON.stringify(pay))
+
+// 2. Receipt photo → total (Nova Lite vision).
+const form = new FormData()
+form.set('image', new Blob([readFileSync(new URL('../tests/fixtures/receipt.jpg', import.meta.url))], { type: 'image/jpeg' }), 'receipt.jpg')
+form.set('lang', 'en')
+const receiptRes = await fetch(`${base}/api/ai/receipt`, { method: 'POST', headers: { 'x-rumbo-demo': '1' }, body: form })
+const receipt = await receiptRes.json().catch(() => ({}))
+check('receipt: reads the total 17.50', receiptRes.status === 200 && Math.abs((receipt.entry?.amount ?? 0) - 17.5) < 0.01, JSON.stringify(receipt.entry ?? receipt))
+check('receipt: a café is food', receipt.entry?.category === 'food', receipt.entry?.category)
+
+// 3. Categorizer (Titan embeddings) learns from the user's own history.
+const learned = await post('/api/ai/categorize', {
+  notes: ['corrientazo donde doña rosa', 'netflix plan'],
+  examples: [{ note: 'almuerzo donde doña rosa', category: 'fun' }],
+})
+const [rosa, netflix] = learned.body.categories ?? []
+check('categorize: learns «doña rosa» from history', learned.status === 200 && !learned.body.fallback && rosa?.category === 'fun', JSON.stringify(rosa))
+check('categorize: netflix is fun', netflix?.category === 'fun', JSON.stringify(netflix))
+
+// 4. Coach answers from the snapshot's numbers only.
+const snapshot = {
+  lang: 'en', goalTitle: 'Down payment', currency: 'USD', target: 60000, saved: 20237, ratio: 0.337,
+  allowance: 120, spentToday: 23, streak: 18, etaDate: '2027-11-06',
+  topCategories: [{ category: 'food', amount: 495 }], bigExpenses: [{ note: 'Rent', amount: 1250 }],
+}
+const coach = await post('/api/ai/coach', { question: 'How do I get there faster?', snapshot })
+const answer = coach.body.answer ?? ''
+check('coach: answers with Bedrock', coach.status === 200 && !coach.body.fallback && answer.length > 40, answer.slice(0, 160))
+
+console.log(failed ? `\n${failed} check(s) failed` : '\nALL OK — every AI path answered live')
+process.exitCode = failed ? 1 : 0

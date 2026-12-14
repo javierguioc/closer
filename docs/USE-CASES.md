@@ -93,5 +93,6 @@ Average before: **76 / 100**.
 
 Average after: **98.6 / 100** (before: 76). Every gap left is the same one: the AWS session
 expired, so nothing has called Bedrock live or deployed yet. After `aws login`: `npm run
-deploy:preview`, connect Bedrock (`docs/DEPLOY.md` §3), one live parse, receipt, coach and
-categorize, and UC-09, 10, 11, 13 and 18 reach 100.
+deploy:preview`, connect Bedrock (`docs/DEPLOY.md` §3), `npm run smoke:ai -- <preview-url>` (one
+command: live parse, income, receipt with a known total, categorizer, coach), and UC-09, 10, 11, 13
+and 18 reach 100.

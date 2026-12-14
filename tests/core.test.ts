@@ -144,6 +144,9 @@ describe('the AI port, offline adapter', () => {
   it('knows income and keeps decimals', async () => {
     const [pay] = await ai.parse('me pagaron el freelance 1,5 millones', 'es', [])
     expect(pay).toMatchObject({ amount: 1_500_000, kind: 'income', category: 'income' })
+    expect(pay.note).toBe('me pagaron el freelance')
+    const [coffee] = await ai.parse('café en el centro 4500 pesos', 'es', [])
+    expect(coffee.note).toBe('café el centro')
   })
 
   it('learns from the user’s own past choices', async () => {
