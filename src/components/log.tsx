@@ -1,0 +1,196 @@
+'use client'
+// Logging like you talk: «almuerzo 25 mil y uber 12k» → chips to confirm; or a receipt photo.
+import { AnimatePresence, motion } from 'motion/react'
+import { Camera, Check, Loader2, Send, X } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
+
+import { CATEGORY_META } from '@/lib/categories'
+import { isoToday } from '@/lib/demo'
+import { errorMessage } from '@/lib/i18n'
+import { formatMoney } from '@/lib/money'
+import { CATEGORIES, type Category, type EntrySource, type ParsedEntry } from '@/lib/types'
+
+import { callAi, useRumbo } from './rumbo-context'
+import { Button, Card, focusRing } from './ui'
+
+type Pending = ParsedEntry & { source: EntrySource }
+type Note = { text: string; tone: 'info' | 'error' }
+
+export function LogBox({ compact = false, initialText = '', onAdded }: { compact?: boolean; initialText?: string; onAdded?: () => void }) {
+  const { t, lang, goal, mode, examples, addEntries } = useRumbo()
+  const [text, setText] = useState(initialText)
+  const [pending, setPending] = useState<Pending[]>([])
+  const [busy, setBusy] = useState<'text' | 'photo' | 'save' | null>(null)
+  const [note, setNote] = useState<Note | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const hintId = useId()
+  if (!goal) return null
+  const m = (n: number) => formatMoney(n, goal.currency, lang)
+
+  const parse = async () => {
+    if (!text.trim() || busy) return
+    setBusy('text')
+    setNote(null)
+    try {
+      const res = await callAi<{ entries: ParsedEntry[]; fallback?: boolean }>('/api/ai/parse', mode, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text, lang, examples }),
+      })
+      setPending(res.entries.map((e) => ({ ...e, source: 'text' })))
+      if (res.entries.length === 0) setNote({ text: t.errors.nothing_found, tone: 'error' })
+      else if (res.fallback) setNote({ text: t.aiOffline, tone: 'info' })
+    } catch (e) {
+      setNote({ text: errorMessage(t, codeOf(e), 'text'), tone: 'error' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const photo = async (file: File) => {
+    setBusy('photo')
+    setNote(null)
+    try {
+      const form = new FormData()
+      form.set('image', await shrink(file))
+      form.set('lang', lang)
+      const res = await callAi<{ entry: ParsedEntry }>('/api/ai/receipt', mode, { method: 'POST', body: form })
+      setPending((p) => [...p, { ...res.entry, source: 'photo' }])
+    } catch (e) {
+      setNote({ text: errorMessage(t, codeOf(e), 'photo'), tone: 'error' })
+    } finally {
+      setBusy(null)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  const confirm = async () => {
+    const today = isoToday()
+    setBusy('save')
+    try {
+      await addEntries(pending.map((p) => ({ date: today, kind: p.kind, amount: p.amount, category: p.category, note: p.note, source: p.source })))
+      setPending([])
+      setText('')
+      setNote(null)
+      onAdded?.()
+    } catch {
+      setNote({ text: t.errorGeneric, tone: 'error' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const status = busy === 'photo' ? t.reading : busy === 'text' ? t.thinking : note?.text ?? t.logHint
+
+  return (
+    <Card className={compact ? '' : 'min-h-[50vh]'} label={t.logLabel}>
+      <div className="flex items-end gap-1.5 sm:gap-2">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              void parse()
+            }
+          }}
+          rows={compact ? 1 : 3}
+          placeholder={t.logPlaceholder}
+          aria-label={t.logLabel}
+          aria-describedby={hintId}
+          autoFocus={Boolean(initialText)}
+          className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-base outline-none placeholder:truncate placeholder:text-muted/80 focus:border-brand sm:px-4"
+          maxLength={500}
+        />
+        <button
+          onClick={() => fileRef.current?.click()}
+          className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/8 hover:bg-white/12 disabled:opacity-50 ${focusRing}`}
+          aria-label={t.photoLabel}
+          title={t.photo}
+          disabled={busy !== null}
+        >
+          {busy === 'photo' ? <Loader2 className="animate-spin" size={20} aria-hidden /> : <Camera size={20} aria-hidden />}
+        </button>
+        <button
+          onClick={() => void parse()}
+          className={`btn-glow grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white disabled:opacity-50 ${focusRing}`}
+          aria-label={t.add}
+          title={t.add}
+          disabled={busy !== null || !text.trim()}
+        >
+          {busy === 'text' ? <Loader2 className="animate-spin" size={20} aria-hidden /> : <Send size={18} aria-hidden />}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.target.files?.[0] && void photo(e.target.files[0])} />
+      </div>
+      <p id={hintId} aria-live="polite" className={`mt-2 text-xs ${note?.tone === 'error' && !busy ? 'text-rose-300' : 'text-muted'}`}>
+        {status}
+      </p>
+
+      <AnimatePresence>
+        {pending.length > 0 && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-4 space-y-2">
+            {pending.map((p, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${p.confidence < 0.6 ? 'border-amber-300/40 bg-amber-300/5' : 'border-white/10 bg-white/5'}`}
+              >
+                <select
+                  value={p.category}
+                  onChange={(e) => setPending((all) => all.map((x, j) => (j === i ? { ...x, category: e.target.value as Category, confidence: 1 } : x)))}
+                  className={`max-w-28 rounded-lg bg-transparent text-sm outline-none ${focusRing}`}
+                  aria-label={`${t.category}: ${p.note}`}
+                  title={p.confidence < 0.6 ? t.confirmCheck : undefined}
+                >
+                  {(p.kind === 'income' ? (['income'] as Category[]) : CATEGORIES).map((c) => (
+                    <option key={c} value={c} className="bg-neutral-900 text-sm">
+                      {CATEGORY_META[c].emoji} {lang === 'es' ? CATEGORY_META[c].es : CATEGORY_META[c].en}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={p.note}
+                  onChange={(e) => setPending((all) => all.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))}
+                  className="min-w-0 flex-1 rounded-md bg-transparent text-sm outline-none focus:bg-white/5"
+                  aria-label={t.note}
+                />
+                <span className={`text-sm font-bold tabular-nums ${p.kind === 'income' ? 'text-emerald-300' : ''}`}>
+                  {p.kind === 'income' ? '+' : '−'}
+                  {m(p.amount)}
+                </span>
+                <button onClick={() => setPending((all) => all.filter((_, j) => j !== i))} className={`rounded-md text-muted hover:text-rose-300 ${focusRing}`} aria-label={`${t.remove}: ${p.note}`}>
+                  <X size={16} aria-hidden />
+                </button>
+              </motion.div>
+            ))}
+            <Button onClick={() => void confirm()} className="w-full" disabled={busy === 'save'}>
+              {busy === 'save' ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Check size={16} aria-hidden />} {pending.length > 1 ? t.addAll : t.add}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Card>
+  )
+}
+
+/** The error code an AI route answered with (`too_many`, `not_a_receipt`…), or `network`. */
+function codeOf(e: unknown): string {
+  return e instanceof Error ? e.message : ''
+}
+
+/** Phone photos are big: scale to 1600 px and JPEG, under the upload cap. */
+async function shrink(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/jpeg', 0.82))
+  } catch {
+    return file
+  }
+}

@@ -1,0 +1,90 @@
+# Deploying Rumbo on AWS
+
+Rumbo runs on **AWS Amplify Gen 3** (hosting, Postgres, sign-in, Data API) on the **Basic plan
+($0)**, with **Amazon Bedrock** for the AI. A person or a coding agent can follow these steps;
+each says what it changes.
+
+## 0. Once per machine
+
+| Need | Check | Get it |
+|---|---|---|
+| Node.js 22.12+ | `node --version` | nodejs.org |
+| AWS CLI 2.44+ (has `aws amplifygen3`) | `aws amplifygen3 help` | the official installer from AWS |
+| Docker (for the local stack) | `docker info` | Docker Desktop |
+| An AWS account, signed in | `aws amplifygen3 app list` | `aws login` |
+
+The coding-agent skill the project was built with: `aws agent-toolkit add-skill --skill-name aws-amplify`.
+
+## 1. Local, with the real backend (no AWS account needed)
+
+```bash
+npm install
+npm run local            # aws amplifygen3 local run: Postgres + sign-in in Docker, migrations, dev server
+```
+
+It prints the dev server's port; open it, create an account, set a goal. To check that each user
+sees only their own rows (two throwaway users, deleted afterwards):
+
+```bash
+npm run check:rls        # reads the local endpoint from amplify.local.json
+```
+
+AI on your machine: `cp .env.example .env.local`, set `AI_PROVIDER=bedrock` after `aws login`
+(the default `local` uses the offline rules engine).
+
+## 2. Preview on AWS
+
+```bash
+npm run deploy:preview   # aws amplifygen3 deploy → prints the preview URL
+```
+
+The first deploy with a backend waits while its database is created (minutes, up to an hour).
+`migrations/` are applied before the new version goes live.
+
+## 3. Connect Bedrock (once)
+
+```bash
+aws amplifygen3 integration connect bedrock --name rumbo_ai --app rumbo --env preview --env production
+aws amplifygen3 var set AI_MODEL_ID us.amazon.nova-lite-v1:0 -e preview -e production
+aws amplifygen3 var set AI_PROVIDER bedrock -e preview -e production
+npm run deploy:preview
+```
+
+Open the Bedrock console's model catalog once and run Nova Lite and Titan Text Embeddings v2 in
+the playground, so the account has access before the app calls them.
+
+**Spend guard.** The AI routes cap calls per user and per demo visitor each day (`AI_USER_DAILY`,
+`AI_DEMO_DAILY`, `AI_DEMO_GLOBAL_DAILY`). The per-visitor demo cap keys on the first
+`x-forwarded-for` address, which a client can forge, so it is best effort; the global demo cap
+and the per-user cap are the real ceilings. Also create an AWS Budgets alarm:
+
+```bash
+aws budgets create-budget --account-id <id> --budget '{"BudgetName":"rumbo","BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
+  --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":80},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"<you@example.com>"}]}]'
+```
+
+## 4. Check the preview
+
+- `curl -s <preview-url>/api/health` → `{"ok":true,"ai":"bedrock","backend":true}`
+- In a browser: «Try it as Alex», log «lunch 14 and taxi 9», snap a receipt, ask the coach, sign
+  up, set a goal, reload and stay signed in.
+- `npm run check:rls` against the preview (set `AMPLIFY_BACKEND_URL` and
+  `AMPLIFY_BACKEND_PUBLISHABLE_KEY` from `aws amplifygen3 deployment get --id <id> --output json`).
+
+## 5. Production
+
+Only after the preview checks out, and with the maintainer's go-ahead:
+
+```bash
+npm run deploy:production   # aws amplifygen3 deploy -e production
+```
+
+Roll back with `aws amplifygen3 deployment rollback` (see the aws-amplify skill). A web rollback
+does not roll back the database.
+
+## Staying on the free plan
+
+Basic gives 5 vCPU-hours of compute a month (builds included) and 100 backend hours per backend.
+The landing is prerendered static HTML, so visits cost almost nothing; only the AI routes run on
+the server. Build and test locally, and deploy on purpose: when an allowance runs out on Basic,
+that resource pauses until next month instead of billing.

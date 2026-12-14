@@ -1,0 +1,31 @@
+# aws agent-toolkit add-skill --skill-name aws-amplify  (2026-12-14T19:14Z)
+  Installed aws-amplify (v3) to Claude Code → ~/.claude/skills.
+  Installed aws-amplify (v3) to Codex → ~/.agents/skills/.
+  Installed aws-amplify (v3) to Cursor → ~/.cursor/skills.
+
+# aws agent-toolkit list-installed-skills
+{
+    "skills": [
+        {
+            "agent": "Universal (Codex, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-amplify",
+            "path": "~/.agents\\skills\\aws-amplify\\SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-amplify",
+            "path": "~/.claude/skills\\aws-amplify\\SKILL.md"
+        },
+        {
+            "agent": "Codex",
+            "name": "aws-amplify",
+            "path": "~/.agents/skills\\aws-amplify\\SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-amplify",
+            "path": "~/.cursor/skills\\aws-amplify\\SKILL.md"
+        }
+    ]
+}
+

@@ -1,0 +1,268 @@
+// The Bedrock adapter against mock models (ai/test): no network, no AWS credentials.
+import type { LanguageModelV4CallOptions, LanguageModelV4GenerateResult } from '@ai-sdk/provider'
+import { MockEmbeddingModelV4, MockLanguageModelV4 } from 'ai/test'
+import { describe, expect, it } from 'vitest'
+
+import { BedrockAi } from '@/lib/ai/bedrock'
+import type { Snapshot } from '@/lib/ai/port'
+import { CATEGORY_PROTOTYPES } from '@/lib/categories'
+import type { Category } from '@/lib/types'
+
+;(globalThis as { AI_SDK_LOG_WARNINGS?: boolean }).AI_SDK_LOG_WARNINGS = false
+
+// ---- mock models -----------------------------------------------------------------------------
+
+function answer(text: string): LanguageModelV4GenerateResult {
+  return {
+    content: [{ type: 'text', text }],
+    finishReason: { unified: 'stop', raw: 'end_turn' },
+    usage: {
+      inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 10, text: 10, reasoning: 0 },
+    },
+    warnings: [],
+  }
+}
+
+const llm = (text: string) => new MockLanguageModelV4({ doGenerate: answer(text) })
+
+// A tiny vector space: one axis per category (the prototypes are its unit vectors) plus two free axes.
+const PROTO_KEYS = Object.keys(CATEGORY_PROTOTYPES) as Exclude<Category, 'income'>[]
+const DIM = PROTO_KEYS.length + 2
+const FREE_A = PROTO_KEYS.length
+const FREE_B = PROTO_KEYS.length + 1
+
+function axis(i: number, weight = 1): number[] {
+  const v = new Array<number>(DIM).fill(0)
+  v[i] = weight
+  return v
+}
+const add = (a: number[], b: number[]) => a.map((x, i) => x + b[i])
+const cat = (c: Exclude<Category, 'income'>, weight = 1) => axis(PROTO_KEYS.indexOf(c), weight)
+
+/** An embedder that knows the prototypes and the vectors a test gives it; anything else sits on FREE_B. */
+function embedder(known: Record<string, number[]> = {}) {
+  const table = new Map<string, number[]>(PROTO_KEYS.map((k) => [CATEGORY_PROTOTYPES[k], cat(k)]))
+  for (const [k, v] of Object.entries(known)) table.set(k, v)
+  return new MockEmbeddingModelV4({
+    maxEmbeddingsPerCall: 512,
+    doEmbed: async ({ values }) => ({ embeddings: values.map((v) => table.get(v) ?? axis(FREE_B)), warnings: [] }),
+  })
+}
+
+function failingEmbedder() {
+  return new MockEmbeddingModelV4({
+    maxEmbeddingsPerCall: 512,
+    doEmbed: async () => {
+      throw new Error('embeddings down')
+    },
+  })
+}
+
+/** The text of every system message and every user text part the adapter sent. */
+function sent(call: LanguageModelV4CallOptions) {
+  const system = call.prompt.filter((m) => m.role === 'system').map((m) => m.content as string).join('\n')
+  const user = call.prompt
+    .filter((m) => m.role === 'user')
+    .flatMap((m) => m.content as { type: string; text?: string }[])
+    .filter((p) => p.type === 'text')
+    .map((p) => p.text ?? '')
+    .join('\n')
+  return { system, user }
+}
+
+it('builds its Bedrock models from the environment by default, without calling AWS', () => {
+  expect(new BedrockAi().name).toBe('bedrock')
+})
+
+// ---- parse -----------------------------------------------------------------------------------
+
+describe('BedrockAi.parse', () => {
+  it('returns validated entries from an answer with prose around the JSON', async () => {
+    const model = llm(
+      'Claro, aquí están:\n[{"amount": 25000, "note": "almuerzo", "kind": "expense", "category": "food", "confidence": 0.95},' +
+        ' {"amount": -3, "note": "nope"}, {"amount": 12000, "note": "uber", "kind": "expense", "category": "spaceship", "confidence": 0.99}]\n¡Listo!',
+    )
+    const ai = new BedrockAi({ model, embedder: embedder() })
+    const out = await ai.parse('almuerzo 25 mil y uber 12k', 'es', [])
+    expect(out).toEqual([
+      { amount: 25_000, note: 'almuerzo', kind: 'expense', category: 'food', confidence: 0.95 },
+      { amount: 12_000, note: 'uber', kind: 'expense', category: 'other', confidence: 0.99 },
+    ])
+  })
+
+  it('keeps an income as income and does not embed it', async () => {
+    const emb = embedder()
+    const model = llm('[{"amount": 1500000, "note": "freelance", "kind": "income", "category": "food", "confidence": 0.6}]')
+    const ai = new BedrockAi({ model, embedder: emb })
+    const [pay] = await ai.parse('me pagaron el freelance 1,5 millones', 'es', [])
+    expect(pay).toMatchObject({ amount: 1_500_000, kind: 'income', category: 'income' })
+    expect(emb.doEmbedCalls).toHaveLength(0)
+  })
+
+  it('a low-confidence category is overridden by the user’s own history', async () => {
+    const note = 'corrientazo donde rosa'
+    const rosa = add(axis(FREE_A), cat('food', 0.1))
+    const model = llm(`[{"amount": 14000, "note": "${note}", "kind": "expense", "category": "food", "confidence": 0.4}]`)
+    const ai = new BedrockAi({ model, embedder: embedder({ [note]: rosa, 'doña rosa': rosa }) })
+    const [e] = await ai.parse(`${note} 14 mil`, 'es', [{ note: 'doña rosa', category: 'fun' }])
+    expect(e.category).toBe('fun')
+    expect(e.confidence).toBeCloseTo(0.95)
+  })
+
+  it('a confident LLM category is not overridden by a weaker embedding guess', async () => {
+    const model = llm('[{"amount": 9000, "note": "tinto", "kind": "expense", "category": "food", "confidence": 0.95}]')
+    const ai = new BedrockAi({ model, embedder: embedder({ tinto: cat('transport') }) })
+    const [e] = await ai.parse('tinto 9 mil', 'es', [])
+    expect(e).toMatchObject({ category: 'food', confidence: 0.95 })
+  })
+
+  it('keeps the LLM’s category when the embeddings throw', async () => {
+    const model = llm('[{"amount": 14000, "note": "corrientazo", "kind": "expense", "category": "food", "confidence": 0.4}]')
+    const ai = new BedrockAi({ model, embedder: failingEmbedder() })
+    const [e] = await ai.parse('corrientazo 14 mil', 'es', [{ note: 'corrientazo', category: 'fun' }])
+    expect(e).toMatchObject({ amount: 14_000, category: 'food', confidence: 0.4 })
+  })
+
+  it('tells the model about «mil» and «millones» and never sends more than 500 chars of user text', async () => {
+    const model = llm('[]')
+    const ai = new BedrockAi({ model, embedder: embedder() })
+    const long = 'a'.repeat(499) + 'b' + 'SECRET-TAIL'.repeat(100)
+    expect(await ai.parse(long, 'es', [])).toEqual([])
+    expect(model.doGenerateCalls).toHaveLength(1)
+    const { system, user } = sent(model.doGenerateCalls[0])
+    expect(system).toContain('"mil"')
+    expect(system).toMatch(/millón\/millones/)
+    expect(system).toContain('"25 mil" = 25000')
+    expect(system).toContain('Return ONLY a JSON array')
+    expect(user).toContain('Language: es.')
+    const input = user.slice(user.indexOf('"""') + 3, user.lastIndexOf('"""'))
+    expect(input.length).toBe(500)
+    expect(input.endsWith('b')).toBe(true)
+    expect(user).not.toContain('SECRET-TAIL')
+    expect(model.doGenerateCalls[0].temperature).toBe(0)
+  })
+})
+
+// ---- categorize ------------------------------------------------------------------------------
+
+describe('BedrockAi.categorize', () => {
+  it('returns nothing for no notes without calling the embedder', async () => {
+    const emb = embedder()
+    const ai = new BedrockAi({ model: llm('[]'), embedder: emb })
+    expect(await ai.categorize([], [])).toEqual([])
+    expect(emb.doEmbedCalls).toHaveLength(0)
+  })
+
+  it('uses the user’s memory when a past note is above 0.82 similarity', async () => {
+    const v = add(axis(FREE_A), cat('food', 0.2))
+    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ 'pizza night': v, 'pizza with friends': v }) })
+    const [c] = await ai.categorize(['pizza night'], [{ note: 'pizza with friends', category: 'fun' }])
+    expect(c.category).toBe('fun')
+    expect(c.confidence).toBeCloseTo(0.97)
+  })
+
+  it('falls back to the prototypes when the memory is not close enough', async () => {
+    // cos(note, memory) ≈ 0.6 < 0.82; cos(note, transport) ≈ 0.8.
+    const note = add(cat('transport', 0.8), axis(FREE_A, 0.6))
+    const memory = axis(FREE_A)
+    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ 'cabify al aeropuerto': note, 'regalo mamá': memory }) })
+    const [c] = await ai.categorize(['cabify al aeropuerto'], [{ note: 'regalo mamá', category: 'shopping' }])
+    expect(c.category).toBe('transport')
+    expect(c.confidence).toBeCloseTo(0.9) // min(0.9, 0.8 + 0.3)
+  })
+
+  it('a weak prototype match gets a floor of 0.35 confidence', async () => {
+    const note = add(cat('bills', 0.03), axis(FREE_A, 1))
+    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ 'cosa rara': note }) })
+    const [c] = await ai.categorize(['cosa rara'], [])
+    expect(c.category).toBe('bills')
+    expect(c.confidence).toBeCloseTo(0.35)
+  })
+
+  it('the keyword guess breaks a weak prototype tie', async () => {
+    // «almuerzo» is a food keyword (0.9); the vector leans weakly (≈0.3) to transport.
+    const note = add(cat('transport', 0.3), axis(FREE_A, 0.95))
+    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ almuerzo: note }) })
+    expect(await ai.categorize(['almuerzo'], [])).toEqual([{ category: 'food', confidence: 0.9 }])
+  })
+
+  it('a strong prototype beats the keyword', async () => {
+    const note = add(cat('transport', 0.9), axis(FREE_A, 0.3))
+    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ almuerzo: note }) })
+    const [c] = await ai.categorize(['almuerzo'], [])
+    expect(c.category).toBe('transport')
+  })
+
+  it('caches embeddings: a second call only embeds what is new', async () => {
+    const emb = embedder()
+    const ai = new BedrockAi({ model: llm('[]'), embedder: emb })
+    await ai.categorize(['uber'], [])
+    const first = emb.doEmbedCalls.flatMap((c) => c.values)
+    expect(first).toHaveLength(1 + PROTO_KEYS.length)
+    await ai.categorize(['uber', 'taxi'], [])
+    expect(emb.doEmbedCalls.slice(1).flatMap((c) => c.values)).toEqual(['taxi'])
+  })
+})
+
+// ---- readReceipt -----------------------------------------------------------------------------
+
+describe('BedrockAi.readReceipt', () => {
+  it('returns the one total entry and sends the image', async () => {
+    const model = llm('Total found: [{"amount": 48200, "note": "Éxito", "kind": "expense", "category": "food", "confidence": 0.88}]')
+    const ai = new BedrockAi({ model, embedder: failingEmbedder() })
+    const image = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+    const entry = await ai.readReceipt(image, 'image/png', 'es')
+    expect(entry).toEqual({ amount: 48_200, note: 'Éxito', kind: 'expense', category: 'food', confidence: 0.88 })
+    const call = model.doGenerateCalls[0]
+    const parts = call.prompt.filter((m) => m.role === 'user').flatMap((m) => m.content as { type: string; mediaType?: string }[])
+    expect(parts.some((p) => p.type === 'file' && p.mediaType === 'image/png')).toBe(true)
+    const { system, user } = sent(call)
+    expect(system).toContain('TOTAL paid')
+    expect(user).toContain('Language for the note: es.')
+  })
+
+  it('throws not_a_receipt on an empty array', async () => {
+    const ai = new BedrockAi({ model: llm('[]'), embedder: failingEmbedder() })
+    await expect(ai.readReceipt(new Uint8Array([1, 2, 3]), 'image/jpeg', 'en')).rejects.toThrow('not_a_receipt')
+  })
+})
+
+// ---- coach -----------------------------------------------------------------------------------
+
+describe('BedrockAi.coach', () => {
+  const snapshot: Snapshot = {
+    lang: 'es',
+    goalTitle: 'Mi casa',
+    currency: 'COP',
+    target: 200_000_000,
+    saved: 46_800_000,
+    ratio: 0.234,
+    allowance: 60_000,
+    spentToday: 18_000,
+    streak: 6,
+    etaDate: '2029-03-01',
+    topCategories: [{ category: 'food', amount: 820_000 }],
+    bigExpenses: [{ note: 'arriendo', amount: 1_500_000 }],
+  }
+
+  it('passes the snapshot and returns trimmed text', async () => {
+    const model = llm('  \n Ahorra 20 mil esta semana y llegas antes. \n ')
+    const ai = new BedrockAi({ model, embedder: failingEmbedder() })
+    const text = await ai.coach('¿Cómo llego más rápido?' + 'x'.repeat(1000), snapshot)
+    expect(text).toBe('Ahorra 20 mil esta semana y llegas antes.')
+    const { system, user } = sent(model.doGenerateCalls[0])
+    expect(user).toContain(`Snapshot: ${JSON.stringify(snapshot)}`)
+    expect(system).toContain('Answer in Spanish')
+    expect(system).toMatch(/never invent amounts/)
+    const question = user.slice(user.indexOf('"""') + 3, user.lastIndexOf('"""'))
+    expect(question.length).toBe(400)
+  })
+
+  it('answers in English for an English snapshot', async () => {
+    const model = llm('Keep going.')
+    const ai = new BedrockAi({ model, embedder: failingEmbedder() })
+    await ai.coach('?', { ...snapshot, lang: 'en' })
+    expect(sent(model.doGenerateCalls[0]).system).toContain('Answer in English')
+  })
+})

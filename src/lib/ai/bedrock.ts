@@ -1,0 +1,182 @@
+// Amazon Bedrock behind the AI port (server-side only). Three models, each by configuration:
+//   AI_MODEL_ID        a fast multimodal LLM — parse «25 mil», read receipts, coach (default Nova Lite)
+//   AI_EMBED_MODEL_ID  an embedding model — the categorizer's memory (default Titan Text Embeddings v2)
+// `BEDROCK_MODEL_ID` (set when the Amplify integration pins a model) wins over AI_MODEL_ID.
+import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock'
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
+import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type LanguageModel } from 'ai'
+
+import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
+import type { Category, ParsedEntry } from '../types'
+import { CATEGORIES } from '../types'
+import type { AiPort, Example, Snapshot } from './port'
+
+const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
+const DEFAULT_EMBED = 'amazon.titan-embed-text-v2:0'
+
+const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (whole units, no thousands separators), "note": string (2-6 words, in the user's language), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
+Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000.
+Salary, payment received, freelance, bonus → kind "income", category "income". Never invent an amount that is not in the input.`
+
+/** The two models the adapter talks to. Tests pass mocks; production leaves them to the environment. */
+export type BedrockModels = { model: LanguageModel; embedder: EmbeddingModel }
+
+function bedrockModels(): BedrockModels {
+  const bedrock = createAmazonBedrock({
+    region: process.env.BEDROCK_REGION ?? process.env.AWS_REGION ?? 'us-east-1',
+    credentialProvider: fromNodeProviderChain(),
+  })
+  return {
+    model: bedrock(process.env.BEDROCK_MODEL_ID ?? process.env.AI_MODEL_ID ?? DEFAULT_MODEL),
+    embedder: bedrock.embedding(process.env.AI_EMBED_MODEL_ID ?? DEFAULT_EMBED),
+  }
+}
+
+export class BedrockAi implements AiPort {
+  readonly name = 'bedrock'
+  private readonly model: LanguageModel
+  private readonly embedder: EmbeddingModel
+  /** Embeddings already computed in this server instance: prototypes and repeated notes. */
+  private readonly cache = new Map<string, number[]>()
+
+  constructor(models: BedrockModels = bedrockModels()) {
+    this.model = models.model
+    this.embedder = models.embedder
+  }
+
+  async parse(text: string, lang: 'en' | 'es', examples: Example[]): Promise<ParsedEntry[]> {
+    const { text: out } = await generateText({
+      model: this.model,
+      instructions: `You turn what a person says they spent or earned into entries. ${ENTRY_RULES}`,
+      prompt: `Language: ${lang}. Input: """${text.slice(0, 500)}"""`,
+      maxOutputTokens: 600,
+      temperature: 0,
+    })
+    const entries = readEntries(out)
+    return this.refine(entries, examples)
+  }
+
+  async readReceipt(image: Uint8Array, mediaType: string, lang: 'en' | 'es'): Promise<ParsedEntry> {
+    const { text: out } = await generateText({
+      model: this.model,
+      instructions: `You read a photo of a receipt or invoice. ${ENTRY_RULES} Return an array with ONE item: the TOTAL paid (not a line item), the merchant's name as the note. If the image is not a receipt, return [].`,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', image, mediaType },
+            { type: 'text', text: `Language for the note: ${lang}.` },
+          ],
+        },
+      ],
+      maxOutputTokens: 300,
+      temperature: 0,
+    })
+    const [first] = readEntries(out)
+    if (!first) throw new Error('not_a_receipt')
+    return first
+  }
+
+  async categorize(notes: string[], examples: Example[]) {
+    if (notes.length === 0) return []
+    const protoKeys = Object.keys(CATEGORY_PROTOTYPES) as Exclude<Category, 'income'>[]
+    const memory = examples.slice(0, 60)
+    const vectors = await this.embed([
+      ...notes,
+      ...protoKeys.map((k) => CATEGORY_PROTOTYPES[k]),
+      ...memory.map((m) => m.note),
+    ])
+    const noteVecs = vectors.slice(0, notes.length)
+    const protoVecs = vectors.slice(notes.length, notes.length + protoKeys.length)
+    const memVecs = vectors.slice(notes.length + protoKeys.length)
+
+    return noteVecs.map((v, i) => {
+      // The user's own history first: a near-identical past note decides (it learns from corrections).
+      let best: { category: Category; score: number } = { category: 'other', score: -1 }
+      memVecs.forEach((m, j) => {
+        const score = cosineSimilarity(v, m)
+        if (score > best.score) best = { category: memory[j].category, score }
+      })
+      if (best.score >= 0.82) return { category: best.category, confidence: Math.min(0.97, best.score) }
+      // Then the category prototypes, with the keyword guess as a tie-breaker.
+      let proto: { category: Category; score: number } = { category: 'other', score: -1 }
+      protoVecs.forEach((p, j) => {
+        const score = cosineSimilarity(v, p)
+        if (score > proto.score) proto = { category: protoKeys[j], score }
+      })
+      const keyword = guessCategory(notes[i])
+      if (keyword.confidence >= 0.9 && proto.score < 0.45) return keyword
+      return { category: proto.category, confidence: Math.max(0.35, Math.min(0.9, proto.score + 0.3)) }
+    })
+  }
+
+  async coach(question: string, s: Snapshot): Promise<string> {
+    const { text } = await generateText({
+      model: this.model,
+      instructions: `You are Rumbo, a warm, upbeat money coach for people in Latin America and beyond. Answer in ${s.lang === 'es' ? 'Spanish' : 'English'}, in at most 90 words, no markdown headings, at most 3 short bullet points. Use ONLY the numbers in the JSON snapshot; never invent amounts, dates or facts. Give one concrete, doable action for this week and say how it moves the arrival date when the snapshot allows. Encourage, never shame. If asked for investment advice, say you are not a licensed advisor and stick to spending and saving habits.`,
+      prompt: `Snapshot: ${JSON.stringify(s)}\nQuestion: """${question.slice(0, 400)}"""`,
+      maxOutputTokens: 350,
+      temperature: 0.5,
+    })
+    return text.trim()
+  }
+
+  /** Model categories, overruled by the embedding categorizer when it is surer. */
+  private async refine(entries: ParsedEntry[], examples: Example[]): Promise<ParsedEntry[]> {
+    const expenses = entries.filter((e) => e.kind === 'expense')
+    if (expenses.length === 0) return entries
+    try {
+      const cats = await this.categorize(expenses.map((e) => e.note), examples)
+      expenses.forEach((e, i) => {
+        if (cats[i].confidence > e.confidence) {
+          e.category = cats[i].category
+          e.confidence = Math.max(e.confidence, Math.min(0.95, cats[i].confidence))
+        }
+      })
+    } catch {
+      // The embeddings are a refinement: the LLM's categories stand without them.
+    }
+    return entries
+  }
+
+  private async embed(values: string[]): Promise<number[][]> {
+    const missing = [...new Set(values.filter((v) => !this.cache.has(v)))]
+    if (missing.length) {
+      const { embeddings } = await embedMany({ model: this.embedder, values: missing, maxParallelCalls: 4 })
+      missing.forEach((v, i) => this.cache.set(v, embeddings[i]))
+      if (this.cache.size > 2_000) this.cache.clear()
+    }
+    return values.map((v) => this.cache.get(v)!)
+  }
+}
+
+/** The JSON array inside a model's answer, validated item by item. */
+export function readEntries(out: string): ParsedEntry[] {
+  const start = out.indexOf('[')
+  const end = out.lastIndexOf(']')
+  if (start < 0 || end <= start) return []
+  let raw: unknown
+  try {
+    raw = JSON.parse(out.slice(start, end + 1))
+  } catch {
+    return []
+  }
+  if (!Array.isArray(raw)) return []
+  const valid = new Set<string>([...CATEGORIES, 'income'])
+  return raw
+    .filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
+    .map((x) => {
+      const amount = Number(x.amount)
+      const kind = x.kind === 'income' ? 'income' : 'expense'
+      const category = (valid.has(String(x.category)) ? x.category : kind === 'income' ? 'income' : 'other') as Category
+      return {
+        amount: Math.round(amount * 100) / 100,
+        note: String(x.note ?? '').slice(0, 80) || (kind === 'income' ? 'Income' : 'Expense'),
+        kind,
+        category: kind === 'income' ? 'income' : category === 'income' ? 'other' : category,
+        confidence: Math.max(0, Math.min(1, Number(x.confidence ?? 0.7))),
+      } satisfies ParsedEntry
+    })
+    .filter((e) => Number.isFinite(e.amount) && e.amount > 0 && e.amount < 1e12)
+    .slice(0, 12)
+}

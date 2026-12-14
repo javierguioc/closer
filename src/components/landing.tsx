@@ -1,0 +1,244 @@
+'use client'
+// The landing: what Rumbo is in ten seconds (hero), how it works in three steps, what it runs on
+// (AWS), and the questions people ask before trusting a money app. It renders on the server, so
+// it is in the first HTML; its entrance animations are CSS and end visible even without JS.
+import {
+  ArrowRight,
+  BrainCircuit,
+  Camera,
+  ChevronDown,
+  Cloud,
+  Code,
+  Flame as FlameIcon,
+  Footprints,
+  HeartHandshake,
+  MessageCircle,
+  Sparkles,
+  Target,
+} from 'lucide-react'
+import type { CSSProperties } from 'react'
+
+import { REPO_URL } from '@/app/site'
+
+import { useRumbo } from './rumbo-context'
+import { Button, focusRing, Ring } from './ui'
+
+const FEATURE_ICONS = [Target, FlameIcon, Sparkles, MessageCircle, Camera, HeartHandshake]
+const STEP_ICONS = [Target, MessageCircle, Footprints]
+const AWS_ICONS = [Cloud, BrainCircuit, Code]
+
+const delay = (s: number): CSSProperties => ({ animationDelay: `${s}s` })
+
+export function Logo() {
+  return (
+    <div className="flex items-center gap-2 text-lg font-bold tracking-tight">
+      <span className="grid h-8 w-8 place-items-center rounded-xl btn-glow text-sm text-white" aria-hidden>
+        R
+      </span>
+      Rumbo
+    </div>
+  )
+}
+
+export function LangToggle() {
+  const { t, lang, setLang } = useRumbo()
+  return (
+    <button
+      onClick={() => setLang(lang === 'en' ? 'es' : 'en')}
+      aria-label={t.switchLanguage}
+      lang={lang === 'en' ? 'es' : 'en'}
+      className={`rounded-full border border-white/15 px-3 py-1.5 text-xs text-muted transition hover:text-ink ${focusRing}`}
+    >
+      {t.language}
+    </button>
+  )
+}
+
+export function Landing({ onStart }: { onStart: () => void }) {
+  const { t, startDemo } = useRumbo()
+  const link = `rounded-md text-sm text-muted transition hover:text-ink ${focusRing}`
+
+  const ctas = (center = false) => (
+    <div className={`flex flex-wrap gap-3 ${center ? 'justify-center' : ''}`}>
+      <Button onClick={() => void startDemo()} className="px-6 py-4 text-base">
+        {t.tryDemo} <ArrowRight size={18} aria-hidden />
+      </Button>
+      <Button variant="ghost" onClick={onStart} className="px-6 py-4 text-base">
+        {t.start}
+      </Button>
+    </div>
+  )
+
+  return (
+    <>
+      <a href="#main" className="sr-only rounded-xl bg-brand px-4 py-2 text-sm font-semibold focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50">
+        {t.skipToContent}
+      </a>
+      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 pt-6">
+        <Logo />
+        <nav aria-label="Rumbo" className="flex items-center gap-5">
+          <a href="#how" className={`hidden sm:inline ${link}`}>
+            {t.nav.how}
+          </a>
+          <a href="#aws" className={`hidden sm:inline ${link}`}>
+            {t.nav.aws}
+          </a>
+          <a href="#faq" className={`hidden sm:inline ${link}`}>
+            {t.nav.faq}
+          </a>
+          <LangToggle />
+        </nav>
+      </header>
+
+      <main id="main" className="mx-auto max-w-5xl px-5 pb-16">
+        {/* Hero */}
+        <section aria-labelledby="hero-title" className="mt-10 grid items-center gap-10 md:grid-cols-[1.1fr_1fr]">
+          <div className="rise">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted">
+              <Sparkles size={14} className="text-gold" aria-hidden /> {t.tagline}
+            </p>
+            <h1 id="hero-title" className="text-4xl font-black leading-[1.05] tracking-tight md:text-6xl">
+              <span className="text-gradient">{t.heroTitle}</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted md:text-lg">{t.heroBody}</p>
+            <div className="mt-8">{ctas()}</div>
+            <p className="mt-4 text-xs text-muted">
+              {t.free} {t.demoNote}
+            </p>
+          </div>
+
+          <div className="rise relative" style={delay(0.15)}>
+            <div className="glass rounded-[2rem] p-6">
+              <Ring ratio={0.334} size={250} label={t.heroRingLabel}>
+                <div className="text-5xl font-black tracking-tight">33.4%</div>
+                <div className="text-sm text-muted">{t.ofTheWay}</div>
+                <div className="mt-2 text-xs font-semibold text-emerald-300">+$118 {t.closerToday}</div>
+              </Ring>
+              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-2xl bg-white/5 p-3">
+                  <div className="text-2xl font-bold">
+                    <span aria-hidden>🔥</span> 12
+                  </div>
+                  <div className="text-xs text-muted">{t.streak}</div>
+                </div>
+                <div className="rounded-2xl bg-white/5 p-3">
+                  <div className="text-2xl font-bold">2029</div>
+                  <div className="text-xs text-muted">{t.arrival}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features */}
+        <section aria-labelledby="features-title" className="mt-20">
+          <h2 id="features-title" className="text-2xl font-black tracking-tight md:text-3xl">
+            {t.featuresTitle}
+          </h2>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {t.features.map((f, i) => {
+              const Icon = FEATURE_ICONS[i]
+              return (
+                <li key={f.title} className="rise glass rounded-3xl p-5" style={delay(0.1 + i * 0.06)}>
+                  <Icon className="text-brand-2" size={22} aria-hidden />
+                  <h3 className="mt-3 font-semibold">{f.title}</h3>
+                  <p className="mt-1 text-sm text-muted">{f.body}</p>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        {/* How it works */}
+        <section id="how" aria-labelledby="how-title" className="mt-20 scroll-mt-6">
+          <h2 id="how-title" className="text-2xl font-black tracking-tight md:text-3xl">
+            {t.howTitle}
+          </h2>
+          <p className="mt-2 text-muted">{t.howLead}</p>
+          <ol className="mt-6 grid gap-3 md:grid-cols-3">
+            {t.how.map((step, i) => {
+              const Icon = STEP_ICONS[i]
+              return (
+                <li key={step.title} className="glass relative rounded-3xl p-5">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl btn-glow text-sm font-black text-white" aria-hidden>
+                      {i + 1}
+                    </span>
+                    <Icon className="text-gold" size={20} aria-hidden />
+                  </div>
+                  <h3 className="mt-4 text-lg font-bold">{step.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{step.body}</p>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+
+        {/* Built on AWS */}
+        <section id="aws" aria-labelledby="aws-title" className="mt-20 scroll-mt-6">
+          <h2 id="aws-title" className="text-2xl font-black tracking-tight md:text-3xl">
+            {t.awsTitle}
+          </h2>
+          <p className="mt-2 text-muted">{t.awsLead}</p>
+          <ul className="mt-6 grid gap-3 md:grid-cols-3">
+            {t.aws.map((a, i) => {
+              const Icon = AWS_ICONS[i]
+              return (
+                <li key={a.name} className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+                  <div className="flex items-center gap-2">
+                    <Icon className="text-brand-2" size={20} aria-hidden />
+                    <h3 className="font-bold">{a.name}</h3>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{a.body}</p>
+                  <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={a.name}>
+                    {a.tags.map((tag) => (
+                      <li key={tag} className="rounded-full bg-white/8 px-2.5 py-1 text-xs font-medium text-ink/90">
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" aria-labelledby="faq-title" className="mt-20 scroll-mt-6">
+          <h2 id="faq-title" className="text-2xl font-black tracking-tight md:text-3xl">
+            {t.faqTitle}
+          </h2>
+          <div className="mt-6 space-y-2">
+            {t.faq.map((f) => (
+              <details key={f.q} className="glass group rounded-2xl px-5 py-4">
+                <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 rounded-md font-semibold [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                  <h3>{f.q}</h3>
+                  <ChevronDown size={18} className="shrink-0 text-muted transition group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* Last call */}
+        <section aria-labelledby="cta-title" className="glass mt-20 rounded-[2rem] p-8 text-center">
+          <h2 id="cta-title" className="text-2xl font-black tracking-tight md:text-3xl">
+            <span className="text-gradient">{t.ctaTitle}</span>
+          </h2>
+          <div className="mt-6">{ctas(true)}</div>
+        </section>
+      </main>
+
+      <footer className="mx-auto max-w-5xl space-y-1 px-5 pb-10 text-center text-xs text-muted">
+        <p>{t.poweredBy}</p>
+        <p>{t.footerNote}</p>
+        <p>
+          <a href={REPO_URL} className={`underline underline-offset-2 hover:text-ink ${focusRing}`} rel="noopener">
+            GitHub · {REPO_URL.replace('https://', '')}
+          </a>
+        </p>
+      </footer>
+    </>
+  )
+}

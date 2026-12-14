@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #07060f;
+  --ink: #f4f2ff;
+  --muted: #bcb8d6; /* ≥ 4.5:1 even on the brightest aurora glow under a glass card */
+  --line: rgba(255, 255, 255, 0.09);
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-strong: rgba(255, 255, 255, 0.09);
+  --brand: #7c5cff;
+  --brand-2: #22d3ee;
+  --gold: #ffcf4a;
+  --flame: #ff7a3d;
+  --good: #34d399;
+  --bad: #fb7185;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-gold: var(--gold);
+  --color-flame: var(--flame);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The moving aurora behind everything. */
+.aurora {
+  position: fixed;
+  inset: -20vmax;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40vmax 40vmax at 15% 20%, rgba(124, 92, 255, 0.35), transparent 60%),
+    radial-gradient(35vmax 35vmax at 85% 15%, rgba(34, 211, 238, 0.22), transparent 60%),
+    radial-gradient(45vmax 45vmax at 70% 85%, rgba(255, 122, 61, 0.18), transparent 60%),
+    radial-gradient(30vmax 30vmax at 20% 90%, rgba(255, 207, 74, 0.12), transparent 60%);
+  filter: blur(20px);
+  animation: drift 28s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3vmax, -2vmax, 0) rotate(8deg) scale(1.05); }
+  100% { transform: translate3d(-2vmax, 3vmax, 0) rotate(-6deg) scale(1.02); }
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.glass {
+  background: linear-gradient(180deg, var(--glass-strong), var(--glass));
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, #fff 0%, #c9bcff 40%, #7dd9ff 70%, #ffd27a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn-glow {
+  background: linear-gradient(100deg, var(--brand), #a855f7 45%, var(--brand-2));
+  box-shadow: 0 10px 30px -10px rgba(124, 92, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.25) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shine 3.6s ease-in-out infinite;
+}
+@keyframes shine {
+  60%, 100% { transform: translateX(120%); }
+}
+
+.flame {
+  filter: drop-shadow(0 0 12px rgba(255, 122, 61, 0.7));
+  animation: flicker 1.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes flicker {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  50% { transform: scale(1.08) rotate(2deg); }
+}
+
+input[type="range"] {
+  accent-color: var(--brand);
+}
+
+/* A visible focus ring for keyboard users on anything that does not draw its own
+   (components use `focus-visible:ring-2`; utilities win over this base layer). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--brand-2);
+    outline-offset: 2px;
+  }
+}
+
+/* Entrance for the landing: pure CSS, so the server-rendered page ends visible even without JS. */
+.rise {
+  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora, .shine::after, .flame, .rise { animation: none; }
+}

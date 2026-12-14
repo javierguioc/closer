@@ -1,0 +1,476 @@
+// The API routes, called as plain functions with Web Requests. `next/headers` and the Amplify
+// auth client are mocked; the guard's per-day counters are reset by re-importing the modules.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { AiPort, Snapshot } from '@/lib/ai/port'
+
+const state = vi.hoisted(() => ({
+  user: null as { id: string } | null,
+  headers: new Headers(),
+  authOptions: [] as Record<string, unknown>[],
+}))
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: () => {}, delete: () => {} }),
+  headers: async () => state.headers,
+}))
+
+vi.mock('@aws-amplifygen3/auth-js/server', () => ({
+  createServerAuth: (options: Record<string, unknown>) => {
+    state.authOptions.push(options)
+    return { getUser: async () => ({ data: state.user ? { user: state.user } : null, error: null }) }
+  },
+}))
+
+const routes = async () => ({
+  parse: (await import('@/app/api/ai/parse/route')).POST,
+  coach: (await import('@/app/api/ai/coach/route')).POST,
+  receipt: (await import('@/app/api/ai/receipt/route')).POST,
+  categorize: (await import('@/app/api/ai/categorize/route')).POST,
+  health: (await import('@/app/api/health/route')).GET,
+})
+
+/** Replaces the configured AI (not the local fallback) for the next import of the routes. */
+function useAi(ai: Partial<AiPort> & { name: string }) {
+  vi.doMock('@/lib/ai', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@/lib/ai')>()
+    return { ...real, getAi: () => ai as AiPort }
+  })
+}
+
+const json = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request('http://localhost/api/ai', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
+const demo = (body: unknown) => json(body, { 'x-rumbo-demo': '1' })
+
+function multipart(fields: Record<string, string | File>, headers: Record<string, string> = {}) {
+  const form = new FormData()
+  for (const [k, v] of Object.entries(fields)) form.append(k, v)
+  return new Request('http://localhost/api/ai/receipt', { method: 'POST', body: form, headers })
+}
+
+const png = (bytes: number) => new File([new Uint8Array(bytes)], 'receipt.png', { type: 'image/png' })
+
+const snapshot: Snapshot = {
+  lang: 'en',
+  goalTitle: 'Home',
+  currency: 'USD',
+  target: 10_000,
+  saved: 2_500,
+  ratio: 0.25,
+  allowance: 70,
+  spentToday: 10,
+  streak: 4,
+  etaDate: '2027-06-01',
+  topCategories: [{ category: 'food', amount: 420 }],
+  bigExpenses: [{ note: 'rent', amount: 900 }],
+}
+
+function withBackend() {
+  vi.stubEnv('AMPLIFY_BACKEND_URL', 'https://backend.example.test')
+  vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', 'pk_test_placeholder')
+}
+
+beforeEach(() => {
+  vi.resetModules()
+  vi.stubEnv('AI_PROVIDER', 'local')
+  vi.stubEnv('AMPLIFY_BACKEND_URL', '')
+  vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', '')
+  state.user = null
+  state.headers = new Headers()
+  state.authOptions = []
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.doUnmock('@/lib/ai')
+  vi.restoreAllMocks()
+})
+
+// ---- who may call ----------------------------------------------------------------------------
+
+describe('the guard', () => {
+  it('lets the dev caller in when no backend is configured outside production', async () => {
+    const { parse } = await routes()
+    const res = await parse(json({ text: 'almuerzo 25 mil', lang: 'es' }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ provider: 'local', entries: [{ amount: 25_000, category: 'food' }] })
+    expect(state.authOptions).toHaveLength(0)
+  })
+
+  it('refuses everyone in production when no backend is configured', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const { parse } = await routes()
+    const res = await parse(json({ text: 'almuerzo 25 mil' }))
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: 'sign_in' })
+  })
+
+  it('with a backend and no session: 401 sign_in on every AI route', async () => {
+    withBackend()
+    const r = await routes()
+    for (const res of [
+      await r.parse(json({ text: 'uber 12k' })),
+      await r.coach(json({ question: '?', snapshot })),
+      await r.categorize(json({ notes: ['uber'] })),
+      await r.receipt(multipart({ image: png(10) })),
+    ]) {
+      expect(res.status).toBe(401)
+      expect(await res.json()).toEqual({ error: 'sign_in' })
+    }
+    expect(state.authOptions[0]).toMatchObject({
+      baseUrl: 'https://backend.example.test/auth',
+      publishableKey: 'pk_test_placeholder',
+      secureCookies: true,
+    })
+  })
+
+  it('with a backend and a signed-in user: 200', async () => {
+    withBackend()
+    state.user = { id: 'user-1' }
+    const { parse } = await routes()
+    const res = await parse(json({ text: 'uber 12k' }))
+    expect(res.status).toBe(200)
+    expect((await res.json()).entries[0]).toMatchObject({ amount: 12_000, category: 'transport' })
+  })
+
+  it('a signed-in user has a daily cap too', async () => {
+    withBackend()
+    vi.stubEnv('AI_USER_DAILY', '2')
+    state.user = { id: 'user-1' }
+    const { categorize } = await routes()
+    expect((await categorize(json({ notes: ['uber'] }))).status).toBe(200)
+    expect((await categorize(json({ notes: ['uber'] }))).status).toBe(200)
+    const third = await categorize(json({ notes: ['uber'] }))
+    expect(third.status).toBe(429)
+    expect(await third.json()).toEqual({ error: 'too_many' })
+  })
+
+  it('the demo header is allowed even with a backend and no session', async () => {
+    withBackend()
+    state.headers = new Headers({ 'x-forwarded-for': '203.0.113.7' })
+    const { parse } = await routes()
+    const res = await parse(demo({ text: 'tinto 3 lucas', lang: 'es' }))
+    expect(res.status).toBe(200)
+    expect(state.authOptions).toHaveLength(0)
+  })
+
+  it('caps the demo per address: 429 after AI_DEMO_DAILY calls, other addresses still pass', async () => {
+    vi.stubEnv('AI_DEMO_DAILY', '3')
+    state.headers = new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' })
+    const { parse } = await routes()
+    for (let i = 0; i < 3; i++) expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    const over = await parse(demo({ text: 'uber 12k' }))
+    expect(over.status).toBe(429)
+    expect(await over.json()).toEqual({ error: 'too_many' })
+
+    state.headers = new Headers({ 'x-forwarded-for': '198.51.100.2' })
+    expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+  })
+
+  it('caps the demo globally across addresses', async () => {
+    vi.stubEnv('AI_DEMO_GLOBAL_DAILY', '2')
+    const { parse } = await routes()
+    for (const ip of ['203.0.113.1', '203.0.113.2']) {
+      state.headers = new Headers({ 'x-forwarded-for': ip })
+      expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    }
+    state.headers = new Headers({ 'x-forwarded-for': '203.0.113.3' })
+    expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(429)
+  })
+
+  it('a fresh module starts with fresh counters', async () => {
+    vi.stubEnv('AI_DEMO_DAILY', '1')
+    state.headers = new Headers({ 'x-real-ip': '203.0.113.9' })
+    const first = await routes()
+    expect((await first.parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    expect((await first.parse(demo({ text: 'uber 12k' }))).status).toBe(429)
+    vi.resetModules()
+    const second = await routes()
+    expect((await second.parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+  })
+})
+
+// ---- parse -----------------------------------------------------------------------------------
+
+describe('POST /api/ai/parse', () => {
+  it.each([
+    ['not JSON', '{nope'],
+    ['an array', '[1,2]'],
+    ['no text', {}],
+    ['blank text', { text: '   ' }],
+    ['a number', { text: 42 }],
+  ])('400 for %s', async (_label, body) => {
+    const { parse } = await routes()
+    const res = await parse(json(body))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'empty' })
+  })
+
+  it('falls back to the local reader when the provider throws, and says so', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const parseSpy = vi.fn().mockRejectedValue(new Error('bedrock down'))
+    useAi({ name: 'bedrock', parse: parseSpy })
+    const { parse } = await routes()
+    const res = await parse(json({ text: 'almuerzo 25 mil y uber 12k', lang: 'es', examples: [{ note: 'uber', category: 'fun' }] }))
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body).toMatchObject({ provider: 'local', fallback: true })
+    expect(body.entries.map((e: { amount: number }) => e.amount)).toEqual([25_000, 12_000])
+    expect(parseSpy).toHaveBeenCalledWith('almuerzo 25 mil y uber 12k', 'es', [{ note: 'uber', category: 'fun' }])
+  })
+
+  it('falls back when the provider returns nothing', async () => {
+    useAi({ name: 'bedrock', parse: async () => [] })
+    const { parse } = await routes()
+    const body = await (await parse(json({ text: 'uber 12k' }))).json()
+    expect(body).toMatchObject({ provider: 'local', fallback: true, entries: [{ amount: 12_000 }] })
+  })
+
+  it('the local provider answering is not a fallback', async () => {
+    const { parse } = await routes()
+    const body = await (await parse(json({ text: 'nothing with numbers' }))).json()
+    expect(body).toEqual({ entries: [], provider: 'local', fallback: false })
+  })
+
+  it('sends at most 500 chars, a known language and only valid examples to the AI', async () => {
+    const parseSpy = vi.fn().mockResolvedValue([{ amount: 1, note: 'x', kind: 'expense', category: 'other', confidence: 1 }])
+    useAi({ name: 'bedrock', parse: parseSpy })
+    const { parse } = await routes()
+    const examples = [{ note: 'ok', category: 'food' }, { note: 'bad', category: 'rocket' }, { note: 5, category: 'food' }, null, 'x']
+    await parse(json({ text: '  ' + 'a'.repeat(900) + '  ', lang: 'fr', examples }))
+    const [text, lang, ex] = parseSpy.mock.calls[0]
+    expect(text).toHaveLength(500)
+    expect(lang).toBe('en')
+    expect(ex).toEqual([{ note: 'ok', category: 'food' }])
+  })
+})
+
+// ---- coach -----------------------------------------------------------------------------------
+
+describe('POST /api/ai/coach', () => {
+  it('answers from the snapshot with the local coach', async () => {
+    const { coach } = await routes()
+    const res = await coach(json({ question: 'How do I get there faster?', snapshot }))
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.provider).toBe('local')
+    expect(body.answer).toContain('25.0%')
+  })
+
+  it.each([
+    ['no question', { snapshot }],
+    ['a blank question', { question: '  ', snapshot }],
+    ['no snapshot', { question: '?' }],
+    ['a string snapshot', { question: '?', snapshot: 'hi' }],
+    ['an unknown currency', { question: '?', snapshot: { ...snapshot, currency: 'BTC' } }],
+    ['no currency', { question: '?', snapshot: { ...snapshot, currency: undefined } }],
+  ])('400 for %s', async (_label, body) => {
+    const { coach } = await routes()
+    const res = await coach(json(body))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'bad_request' })
+  })
+
+  it('drops non-numeric and unknown snapshot fields before the model sees them', async () => {
+    const coachSpy = vi.fn().mockResolvedValue('Keep going.')
+    useAi({ name: 'bedrock', coach: coachSpy })
+    const { coach } = await routes()
+    const res = await coach(
+      json({
+        question: 'q'.repeat(1000),
+        snapshot: {
+          ...snapshot,
+          lang: 'fr',
+          goalTitle: 'G'.repeat(200),
+          target: '10000',
+          saved: Number.NaN,
+          streak: null,
+          etaDate: '2027-06-01T00:00:00Z and more',
+          email: 'someone@example.com',
+          secret: { token: 'x' },
+          topCategories: [
+            { category: 'food', amount: 420, extra: true },
+            { category: 'rocket', amount: 1 },
+            { category: 'fun', amount: 'lots' },
+            null,
+          ],
+          bigExpenses: [{ note: 'N'.repeat(100), amount: 900 }, { note: 7, amount: 1 }, null, { note: 'b', amount: 2 }, { note: 'c', amount: 3 }],
+        },
+      }),
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ answer: 'Keep going.', provider: 'bedrock' })
+    const [question, s] = coachSpy.mock.calls[0] as [string, Snapshot]
+    expect(question).toHaveLength(400)
+    expect(s).toEqual({
+      lang: 'en',
+      goalTitle: 'G'.repeat(80),
+      currency: 'USD',
+      target: 0,
+      saved: 0,
+      ratio: 0.25,
+      allowance: 70,
+      spentToday: 10,
+      streak: 0,
+      etaDate: '2027-06-01',
+      topCategories: [
+        { category: 'food', amount: 420 },
+        { category: 'fun', amount: 0 },
+      ],
+      bigExpenses: [
+        { note: 'N'.repeat(60), amount: 900 },
+        { note: 'b', amount: 2 },
+        { note: 'c', amount: 3 },
+      ],
+    })
+  })
+
+  it('falls back to the local coach when the provider throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    useAi({ name: 'bedrock', coach: vi.fn().mockRejectedValue(new Error('throttled')) })
+    const { coach } = await routes()
+    const body = await (await coach(json({ question: '?', snapshot }))).json()
+    expect(body).toMatchObject({ provider: 'local', fallback: true })
+    expect(body.answer).toContain('Streak: 4 days')
+  })
+})
+
+// ---- receipt ---------------------------------------------------------------------------------
+
+describe('POST /api/ai/receipt', () => {
+  it('400 without an image', async () => {
+    const { receipt } = await routes()
+    const res = await receipt(multipart({ lang: 'es' }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'no_image' })
+  })
+
+  it('400 when the image is a text field or the body is not multipart', async () => {
+    const { receipt } = await routes()
+    expect((await receipt(multipart({ image: 'not a file' }))).status).toBe(400)
+    expect((await receipt(json({ image: 'data:image/png;base64,AAAA' }))).status).toBe(400)
+  })
+
+  it('415 for a type that is not jpeg, png or webp', async () => {
+    const { receipt } = await routes()
+    const res = await receipt(multipart({ image: new File(['%PDF'], 'r.pdf', { type: 'application/pdf' }) }))
+    expect(res.status).toBe(415)
+    expect(await res.json()).toEqual({ error: 'bad_type' })
+  })
+
+  it('413 above 4 MB', async () => {
+    const { receipt } = await routes()
+    const res = await receipt(multipart({ image: png(4 * 1024 * 1024 + 1) }))
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'too_large' })
+  })
+
+  it('503 ai_offline with the local AI', async () => {
+    const { receipt } = await routes()
+    const res = await receipt(multipart({ image: png(100) }))
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ error: 'ai_offline' })
+  })
+
+  it('200 with the entry the provider read, passing bytes, type and language', async () => {
+    const entry = { amount: 48_200, note: 'Éxito', kind: 'expense', category: 'food', confidence: 0.9 }
+    const read = vi.fn().mockResolvedValue(entry)
+    useAi({ name: 'bedrock', readReceipt: read })
+    const { receipt } = await routes()
+    const res = await receipt(multipart({ image: png(16), lang: 'es' }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ entry, provider: 'bedrock' })
+    const [bytes, type, lang] = read.mock.calls[0]
+    expect(bytes).toBeInstanceOf(Uint8Array)
+    expect(bytes).toHaveLength(16)
+    expect(type).toBe('image/png')
+    expect(lang).toBe('es')
+  })
+
+  it('422 when the photo is not a receipt, 502 on any other failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    useAi({ name: 'bedrock', readReceipt: vi.fn().mockRejectedValue(new Error('not_a_receipt')) })
+    let r = await routes()
+    let res = await r.receipt(multipart({ image: png(16) }))
+    expect(res.status).toBe(422)
+    expect(await res.json()).toEqual({ error: 'not_a_receipt' })
+
+    vi.resetModules()
+    vi.doUnmock('@/lib/ai')
+    useAi({ name: 'bedrock', readReceipt: vi.fn().mockRejectedValue(new Error('boom')) })
+    r = await routes()
+    res = await r.receipt(multipart({ image: png(16) }))
+    expect(res.status).toBe(502)
+    expect(await res.json()).toEqual({ error: 'failed' })
+  })
+})
+
+// ---- categorize ------------------------------------------------------------------------------
+
+describe('POST /api/ai/categorize', () => {
+  it('categorizes notes with the local AI, learning from examples', async () => {
+    const { categorize } = await routes()
+    const res = await categorize(json({ notes: ['uber al centro', 'donde doña rosa', 42, '  '], examples: [{ note: 'doña rosa', category: 'fun' }] }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      categories: [
+        { category: 'transport', confidence: 0.9 },
+        { category: 'fun', confidence: 0.8 },
+      ],
+      provider: 'local',
+    })
+  })
+
+  it('no valid notes → an empty list, without calling the AI', async () => {
+    const spy = vi.fn()
+    useAi({ name: 'bedrock', categorize: spy })
+    const { categorize } = await routes()
+    for (const body of ['{bad', {}, { notes: 'uber' }, { notes: [1, null, ' '] }]) {
+      const res = await categorize(json(body))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ categories: [] })
+    }
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('caps notes at 20 of 80 chars', async () => {
+    const spy = vi.fn().mockResolvedValue([])
+    useAi({ name: 'bedrock', categorize: spy })
+    const { categorize } = await routes()
+    await categorize(json({ notes: Array.from({ length: 30 }, () => 'n'.repeat(200)) }))
+    const [notes] = spy.mock.calls[0] as [string[]]
+    expect(notes).toHaveLength(20)
+    expect(notes.every((n) => n.length === 80)).toBe(true)
+  })
+
+  it('falls back to the local categorizer when the provider throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    useAi({ name: 'bedrock', categorize: vi.fn().mockRejectedValue(new Error('down')) })
+    const { categorize } = await routes()
+    expect(await (await categorize(json({ notes: ['uber'] }))).json()).toEqual({
+      categories: [{ category: 'transport', confidence: 0.9 }],
+      provider: 'local',
+      fallback: true,
+    })
+  })
+})
+
+// ---- health ----------------------------------------------------------------------------------
+
+describe('GET /api/health', () => {
+  it('says which AI answers and whether a backend is wired, nothing more', async () => {
+    const { health } = await routes()
+    expect(await (await health()).json()).toEqual({ ok: true, ai: 'local', backend: false })
+  })
+
+  it('reports the backend when it is configured', async () => {
+    withBackend()
+    const { health } = await routes()
+    expect(await (await health()).json()).toEqual({ ok: true, ai: 'local', backend: true })
+  })
+})

@@ -1,0 +1,227 @@
+'use client'
+// The app's state in one place: language, where data lives (demo, local, cloud), the goal and
+// its entries, and every number the screens show, computed once per change.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+
+import { demoData, isoToday } from '@/lib/demo'
+import { addDays } from '@/lib/dates'
+import { forecast, type Forecast } from '@/lib/forecast'
+import { DICTS, type Dict, type Lang } from '@/lib/i18n'
+import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress } from '@/lib/progress'
+import { backend, CloudStore, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
+import type { Category, Entry, Goal } from '@/lib/types'
+
+export type Mode = 'demo' | 'local' | 'cloud'
+
+type Derived = {
+  today: string
+  progress: Progress
+  streak: { current: number; best: number; todayCounts: boolean }
+  /** Today was marked as a day with no spending. */
+  quietToday: boolean
+  forecast: Forecast
+  series: { day: string; net: number }[]
+  impact: { promised: number; reached: number; next: number | null }
+  milestones: { pct: number; reached: boolean; pledge: number }[]
+  journeyDay: number
+  last30: { byCategory: { category: Category; amount: number }[]; big: { note: string; amount: number }[] }
+}
+
+type Ctx = {
+  lang: Lang
+  t: Dict
+  setLang: (l: Lang) => void
+  mode: Mode | null
+  ready: boolean
+  goal: Goal | null
+  entries: Entry[]
+  derived: Derived | null
+  /** Examples of the user's own categories, for the AI to learn from. */
+  examples: { note: string; category: Category }[]
+  startDemo: () => Promise<void>
+  startLocal: () => Promise<void>
+  startCloud: () => Promise<void>
+  exit: () => void
+  saveGoal: (g: Goal) => Promise<void>
+  addEntries: (e: Omit<Entry, 'id'>[]) => Promise<void>
+  deleteEntry: (id: string) => Promise<void>
+  updateEntry: (e: Entry) => Promise<void>
+  markQuiet: () => Promise<void>
+  celebrate: { kind: 'milestone' | 'streak'; value: number } | null
+  clearCelebrate: () => void
+}
+
+const RumboContext = createContext<Ctx | null>(null)
+
+export function useRumbo(): Ctx {
+  const ctx = useContext(RumboContext)
+  if (!ctx) throw new Error('useRumbo outside RumboProvider')
+  return ctx
+}
+
+const MODE_KEY = 'rumbo.mode'
+const LANG_KEY = 'rumbo.lang'
+
+export function RumboProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>('en')
+  const [store, setStore] = useState<Store | null>(null)
+  const [data, setData] = useState<Snapshot>({ goal: null, entries: [], quiet: [] })
+  const [ready, setReady] = useState(false)
+  const [celebrate, setCelebrate] = useState<Ctx['celebrate']>(null)
+  const today = isoToday()
+  // Set once the user opens a session themselves, so restoring the saved one never overrides it.
+  const chosen = useRef(false)
+
+  const open = useCallback(async (s: Store) => {
+    chosen.current = true
+    setStore(s)
+    setData(await s.load())
+    localStorage.setItem(MODE_KEY, s.mode)
+  }, [])
+
+  const startDemo = useCallback(async () => {
+    await open(new MemoryStore('demo', demoData(today, lang)))
+  }, [open, today, lang])
+  const startLocal = useCallback(async () => open(localStore()), [open])
+  const startCloud = useCallback(async () => {
+    const db = backend()
+    if (!db) return open(localStore())
+    await open(new CloudStore(db))
+  }, [open])
+
+  useEffect(() => {
+    // Restore the language and the last place the user was, after the first paint.
+    const saved = localStorage.getItem(LANG_KEY)
+    const browser = navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
+    const mode = localStorage.getItem(MODE_KEY)
+    const go = async () => {
+      await Promise.resolve() // after the first paint: the server rendered English
+      setLangState(saved === 'es' || saved === 'en' ? saved : browser)
+      try {
+        if (mode === 'local' && !chosen.current) await startLocal()
+        else if (mode === 'cloud' && backend()) {
+          const { data: s } = await backend()!.auth.getSession()
+          if (s?.session && !chosen.current) await startCloud()
+        }
+      } catch {
+        // A session that cannot be restored leaves the landing on screen.
+      } finally {
+        setReady(true)
+      }
+    }
+    void go()
+  }, [startCloud, startLocal])
+
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l)
+    localStorage.setItem(LANG_KEY, l)
+  }, [])
+
+  useEffect(() => {
+    // <html lang> follows the language, for screen readers and translators.
+    document.documentElement.lang = lang
+  }, [lang])
+
+  const exit = useCallback(() => {
+    localStorage.removeItem(MODE_KEY)
+    setStore(null)
+    setData({ goal: null, entries: [], quiet: [] })
+  }, [])
+
+  const derived = useMemo<Derived | null>(() => {
+    const goal = data.goal
+    if (!goal) return null
+    const p = progress(goal, data.entries, today)
+    const series = netSeries(goal, data.entries, today)
+    const from = addDays(today, -29)
+    const recent = data.entries.filter((e) => e.date >= from && e.kind === 'expense')
+    const byCat = new Map<Category, number>()
+    for (const e of recent) byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amount)
+    return {
+      today,
+      progress: p,
+      streak: streak(goal, data.entries, data.quiet, today),
+      quietToday: data.quiet.some((q) => q.date === today),
+      forecast: forecast(series, p.remaining, today),
+      series,
+      impact: impact(goal, p.saved),
+      milestones: milestones(goal, p.saved),
+      journeyDay: journeyDay(goal, today),
+      last30: {
+        byCategory: [...byCat].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
+        big: [...recent].sort((a, b) => b.amount - a.amount).slice(0, 3).map((e) => ({ note: e.note, amount: e.amount })),
+      },
+    }
+  }, [data, today])
+
+  const examples = useMemo(
+    () =>
+      [...data.entries]
+        .filter((e) => e.kind === 'expense' && e.note)
+        .reverse()
+        .slice(0, 60)
+        .map((e) => ({ note: e.note, category: e.category })),
+    [data.entries],
+  )
+
+  /** Runs a change, then celebrates a milestone or streak record it caused. */
+  const mutate = useCallback(
+    async (change: (s: Store) => Promise<void>) => {
+      if (!store) return
+      const before = derived
+      await change(store)
+      const next = await store.load()
+      setData(next)
+      if (before && next.goal) {
+        const p = progress(next.goal, next.entries, today)
+        const reachedBefore = before.milestones.filter((m) => m.reached).length
+        const reachedNow = milestones(next.goal, p.saved).filter((m) => m.reached).length
+        const st = streak(next.goal, next.entries, next.quiet, today)
+        if (reachedNow > reachedBefore) setCelebrate({ kind: 'milestone', value: reachedNow * 10 })
+        else if (st.current > before.streak.current && [3, 7, 14, 30, 60, 100, 365].includes(st.current)) {
+          setCelebrate({ kind: 'streak', value: st.current })
+        } else if (st.todayCounts && !before.streak.todayCounts) setCelebrate({ kind: 'streak', value: st.current })
+      }
+    },
+    [store, derived, today],
+  )
+
+  const value: Ctx = {
+    lang,
+    t: DICTS[lang],
+    setLang,
+    mode: store?.mode ?? null,
+    ready,
+    goal: data.goal,
+    entries: data.entries,
+    derived,
+    examples,
+    startDemo,
+    startLocal,
+    startCloud,
+    exit,
+    saveGoal: (g) => mutate(async (s) => void (await s.saveGoal(g))),
+    addEntries: (e) => mutate(async (s) => void (await s.addEntries(e))),
+    deleteEntry: (id) => mutate((s) => s.deleteEntry(id)),
+    updateEntry: (e) => mutate((s) => s.updateEntry(e)),
+    markQuiet: () => mutate((s) => s.addQuiet(today)),
+    celebrate,
+    clearCelebrate: () => setCelebrate(null),
+  }
+  return <RumboContext.Provider value={value}>{children}</RumboContext.Provider>
+}
+
+/** Fetch an AI route, sending the demo flag when in the demo. */
+export async function callAi<T>(path: string, mode: Mode | null, init: RequestInit): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (mode === 'demo') headers.set('x-rumbo-demo', '1')
+  let res: Response
+  try {
+    res = await fetch(path, { ...init, headers, credentials: 'same-origin' })
+  } catch {
+    throw new Error('network')
+  }
+  const body = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (!res.ok) throw Object.assign(new Error(body.error ?? `http_${res.status}`), { status: res.status })
+  return body
+}

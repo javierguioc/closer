@@ -1,0 +1,44 @@
+{
+  "name": "rumbo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint src tests scripts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "local": "aws amplifygen3 local run",
+    "deploy:preview": "aws amplifygen3 deploy",
+    "deploy:production": "aws amplifygen3 deploy -e production",
+    "check:rls": "node scripts/check-rls.mjs",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.161",
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-sdk/credential-providers": "^3.1189.0",
+    "ai": "^7.1.5",
+    "canvas-confetti": "^1.9.4",
+    "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

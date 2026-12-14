@@ -1,0 +1,311 @@
+// The three stores: demo/local in memory, and the cloud one's row mapping against a fake Data API.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { backend, CloudStore, localStore, MemoryStore, type Snapshot } from '@/lib/store'
+import type { Entry, Goal } from '@/lib/types'
+
+const goal: Goal = {
+  id: '',
+  kind: 'home',
+  title: 'Home',
+  target: 10_000,
+  currency: 'USD',
+  startingAmount: 1_000,
+  monthlyIncome: 3_000,
+  savingsRate: 0.3,
+  startDate: '2026-12-01',
+  pledgeRate: 0.02,
+}
+
+const entry = (over: Partial<Entry> = {}): Omit<Entry, 'id'> => ({
+  date: '2026-12-03',
+  kind: 'expense',
+  amount: 40,
+  category: 'food',
+  note: 'lunch',
+  source: 'manual',
+  ...over,
+})
+
+const empty = (): Snapshot => ({ goal: null, entries: [], quiet: [] })
+
+// ---- memory ----------------------------------------------------------------------------------
+
+describe('MemoryStore', () => {
+  it('load returns a copy: changing it does not change the store', async () => {
+    const store = new MemoryStore('demo', { goal: { ...goal, id: 'g' }, entries: [], quiet: [] })
+    const a = await store.load()
+    a.goal!.title = 'changed'
+    a.entries.push({ ...entry(), id: 'x' })
+    const b = await store.load()
+    expect(b.goal!.title).toBe('Home')
+    expect(b.entries).toEqual([])
+  })
+
+  it('saveGoal gives a new goal an id and keeps an existing one', async () => {
+    const store = new MemoryStore('demo', empty())
+    const saved = await store.saveGoal(goal)
+    expect(saved.id).toMatch(/.+/)
+    expect(await store.saveGoal({ ...saved, title: 'Bigger home' })).toMatchObject({ id: saved.id, title: 'Bigger home' })
+    expect((await store.load()).goal).toMatchObject({ id: saved.id, title: 'Bigger home' })
+  })
+
+  it('adds, updates and deletes entries with unique ids', async () => {
+    const store = new MemoryStore('demo', empty())
+    const added = await store.addEntries([entry(), entry({ amount: 12, category: 'transport', note: 'uber' })])
+    expect(added.map((e) => e.amount)).toEqual([40, 12])
+    expect(new Set(added.map((e) => e.id)).size).toBe(2)
+    await store.updateEntry({ ...added[0], amount: 45, note: 'lunch + tip' })
+    await store.deleteEntry(added[1].id)
+    expect((await store.load()).entries).toEqual([{ ...added[0], amount: 45, note: 'lunch + tip' }])
+  })
+
+  it('a quiet day is marked once', async () => {
+    const store = new MemoryStore('demo', empty())
+    await store.addQuiet('2026-12-04')
+    await store.addQuiet('2026-12-04')
+    expect((await store.load()).quiet).toEqual([{ date: '2026-12-04' }])
+  })
+
+  it('persists after every change', async () => {
+    const persist = vi.fn()
+    const store = new MemoryStore('local', empty(), persist)
+    const [e] = await store.addEntries([entry()])
+    await store.updateEntry({ ...e, amount: 1 })
+    await store.deleteEntry(e.id)
+    await store.saveGoal(goal)
+    await store.addQuiet('2026-12-04')
+    expect(persist).toHaveBeenCalledTimes(5)
+    expect(persist.mock.lastCall![0]).toMatchObject({ entries: [], quiet: [{ date: '2026-12-04' }] })
+  })
+})
+
+// ---- local -----------------------------------------------------------------------------------
+
+describe('localStore', () => {
+  const KEY = 'rumbo.local.v1'
+  let items: Map<string, string>
+
+  beforeEach(() => {
+    items = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => void items.set(k, String(v)),
+      removeItem: (k: string) => void items.delete(k),
+      clear: () => items.clear(),
+      key: (i: number) => [...items.keys()][i] ?? null,
+      get length() {
+        return items.size
+      },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('starts empty, saves to this browser and reads it back', async () => {
+    const store = localStore()
+    expect(store.mode).toBe('local')
+    expect(await store.load()).toEqual(empty())
+    const saved = await store.saveGoal(goal)
+    await store.addEntries([entry()])
+    const again = localStore()
+    const snap = await again.load()
+    expect(snap.goal).toEqual(saved)
+    expect(snap.entries).toHaveLength(1)
+    expect(JSON.parse(items.get(KEY)!).goal.id).toBe(saved.id)
+  })
+
+  it('a broken copy starts clean instead of blocking the app', async () => {
+    items.set(KEY, '{not json')
+    expect(await localStore().load()).toEqual(empty())
+  })
+})
+
+// ---- cloud -----------------------------------------------------------------------------------
+
+type Result = { data?: unknown; error?: { code?: string } | null }
+type Call = { table: string; ops: [string, ...unknown[]][] }
+
+/** A stand-in for the Data API client: records each chain and answers by `table:first-op`. */
+function fakeDb(answers: Record<string, Result>) {
+  const calls: Call[] = []
+  const db = {
+    from(table: string) {
+      const call: Call = { table, ops: [] }
+      calls.push(call)
+      const chain: Record<string, unknown> = {}
+      for (const op of ['select', 'order', 'limit', 'insert', 'update', 'eq', 'delete', 'upsert']) {
+        chain[op] = (...args: unknown[]) => {
+          call.ops.push([op, ...args])
+          return chain
+        }
+      }
+      chain.then = (resolve: (r: Result) => unknown, reject: (e: unknown) => unknown) => {
+        const key = `${table}:${call.ops[0]?.[0]}`
+        const answer = answers[key] ?? { data: [], error: null }
+        return Promise.resolve({ data: answer.data ?? null, error: answer.error ?? null }).then(resolve, reject)
+      }
+      return chain
+    },
+  }
+  return { calls, store: new CloudStore(db as unknown as ConstructorParameters<typeof CloudStore>[0]) }
+}
+
+const goalRow = {
+  id: 'g-1',
+  kind: 'home',
+  title: 'Home',
+  target: '10000.00',
+  currency: 'USD',
+  starting_amount: '1000',
+  monthly_income: '3000.5',
+  savings_rate: '0.30',
+  start_date: '2026-12-01',
+  target_date: null,
+  pledge_rate: '0.02',
+  cause: null,
+  owner_id: 'user-1',
+  created_at: '2026-12-01T10:00:00Z',
+}
+
+const entryRow = { id: 'e-1', day: '2026-12-03', kind: 'expense', amount: '25000.50', category: 'food', note: 'almuerzo', source: 'text' }
+
+describe('CloudStore', () => {
+  it('load maps snake_case rows to camelCase and numeric strings to numbers', async () => {
+    const { store, calls } = fakeDb({
+      'goals:select': { data: [goalRow] },
+      'entries:select': { data: [entryRow] },
+      'quiet_days:select': { data: [{ day: '2026-12-04' }] },
+    })
+    expect(await store.load()).toEqual({
+      goal: {
+        id: 'g-1',
+        kind: 'home',
+        title: 'Home',
+        target: 10_000,
+        currency: 'USD',
+        startingAmount: 1_000,
+        monthlyIncome: 3_000.5,
+        savingsRate: 0.3,
+        startDate: '2026-12-01',
+        targetDate: undefined,
+        pledgeRate: 0.02,
+        cause: undefined,
+      },
+      entries: [{ id: 'e-1', date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }],
+      quiet: [{ date: '2026-12-04' }],
+    })
+    expect(calls.find((c) => c.table === 'goals')!.ops).toEqual([
+      ['select', '*'],
+      ['order', 'created_at', { ascending: false }],
+      ['limit', 1],
+    ])
+  })
+
+  it('load with no goal yet gives null', async () => {
+    const { store } = fakeDb({ 'goals:select': { data: [] } })
+    expect(await store.load()).toEqual({ goal: null, entries: [], quiet: [] })
+  })
+
+  it('load keeps a target date and a cause', async () => {
+    const { store } = fakeDb({ 'goals:select': { data: [{ ...goalRow, target_date: '2030-01-01', cause: 'School meals' }] } })
+    expect((await store.load()).goal).toMatchObject({ targetDate: '2030-01-01', cause: 'School meals' })
+  })
+
+  it('load throws with the error code of any failing query', async () => {
+    const { store } = fakeDb({ 'entries:select': { error: { code: '42501' } } })
+    await expect(store.load()).rejects.toThrow('42501')
+    const { store: noCode } = fakeDb({ 'quiet_days:select': { error: {} } })
+    await expect(noCode.load()).rejects.toThrow('load_failed')
+  })
+
+  it('saveGoal inserts a goal without an id, as a snake_case row', async () => {
+    const { store, calls } = fakeDb({ 'goals:insert': { data: [goalRow] } })
+    const saved = await store.saveGoal({ ...goal, cause: 'School meals' })
+    expect(saved).toMatchObject({ id: 'g-1', target: 10_000, startingAmount: 1_000 })
+    expect(calls).toHaveLength(1)
+    expect(calls[0].ops).toEqual([
+      [
+        'insert',
+        {
+          kind: 'home',
+          title: 'Home',
+          target: 10_000,
+          currency: 'USD',
+          starting_amount: 1_000,
+          monthly_income: 3_000,
+          savings_rate: 0.3,
+          start_date: '2026-12-01',
+          target_date: null,
+          pledge_rate: 0.02,
+          cause: 'School meals',
+        },
+      ],
+      ['select'],
+    ])
+  })
+
+  it('saveGoal updates a goal with an id, by id, never sending the id in the row', async () => {
+    const { store, calls } = fakeDb({ 'goals:update': { data: [{ ...goalRow, title: 'Bigger' }] } })
+    const saved = await store.saveGoal({ ...goal, id: 'g-1', title: 'Bigger', targetDate: '2030-01-01' })
+    expect(saved.title).toBe('Bigger')
+    const [op, row] = calls[0].ops[0] as [string, Record<string, unknown>]
+    expect(op).toBe('update')
+    expect(row).not.toHaveProperty('id')
+    expect(row.target_date).toBe('2030-01-01')
+    expect(calls[0].ops.slice(1)).toEqual([['eq', 'id', 'g-1'], ['select']])
+  })
+
+  it('saveGoal throws when nothing comes back or on an error', async () => {
+    await expect(fakeDb({ 'goals:insert': { data: [] } }).store.saveGoal(goal)).rejects.toThrow('save_failed')
+    await expect(fakeDb({ 'goals:update': { error: { code: 'PGRST301' } } }).store.saveGoal({ ...goal, id: 'g' })).rejects.toThrow('PGRST301')
+  })
+
+  it('addEntries sends day instead of date and maps the rows back', async () => {
+    const { store, calls } = fakeDb({ 'entries:insert': { data: [entryRow] } })
+    const added = await store.addEntries([entry({ date: '2026-12-03', amount: 25_000.5, note: 'almuerzo', source: 'text' })])
+    expect(added).toEqual([{ id: 'e-1', date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }])
+    expect(calls[0].ops[0]).toEqual([
+      'insert',
+      [{ day: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }],
+    ])
+    await expect(fakeDb({ 'entries:insert': { error: { code: '23514' } } }).store.addEntries([entry()])).rejects.toThrow('23514')
+  })
+
+  it('updateEntry and deleteEntry target the row by id', async () => {
+    const { store, calls } = fakeDb({})
+    await store.updateEntry({ ...entry(), id: 'e-9', amount: 50 })
+    await store.deleteEntry('e-9')
+    expect(calls[0]).toEqual({
+      table: 'entries',
+      ops: [
+        ['update', { day: '2026-12-03', kind: 'expense', amount: 50, category: 'food', note: 'lunch' }],
+        ['eq', 'id', 'e-9'],
+      ],
+    })
+    expect(calls[1]).toEqual({ table: 'entries', ops: [['delete'], ['eq', 'id', 'e-9']] })
+    await expect(fakeDb({ 'entries:update': { error: {} } }).store.updateEntry({ ...entry(), id: 'x' })).rejects.toThrow('update_failed')
+    await expect(fakeDb({ 'entries:delete': { error: { code: '42501' } } }).store.deleteEntry('x')).rejects.toThrow('42501')
+  })
+
+  it('addQuiet upserts on owner_id,day', async () => {
+    const { store, calls } = fakeDb({})
+    await store.addQuiet('2026-12-04')
+    expect(calls[0]).toEqual({ table: 'quiet_days', ops: [['upsert', { day: '2026-12-04' }, { onConflict: 'owner_id,day' }]] })
+    await expect(fakeDb({ 'quiet_days:upsert': { error: { code: '23505' } } }).store.addQuiet('2026-12-04')).rejects.toThrow('23505')
+  })
+})
+
+describe('backend()', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('is null when the build has no backend', () => {
+    vi.stubEnv('AMPLIFY_BACKEND_URL', '')
+    vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', '')
+    expect(backend()).toBeNull()
+  })
+})

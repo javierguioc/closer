@@ -1,0 +1,56 @@
+# Rumbo — task list
+
+Status: ✅ done · 🟡 in progress · ⬜ to do · 🔒 needs the maintainer (account, card, voice)
+
+## 0. Setup
+- ✅ Agent Toolkit for AWS + `aws-amplify` skill installed; log in `docs/proof/`
+- ✅ Repo folder outside Jarvis; Next.js + TypeScript + Tailwind scaffold
+- ✅ Global document (`docs/GLOBAL.md`) and this list
+- 🔒 AWS account (Free plan + credits) and `aws login`
+- ✅ AWS CLI updated to 2.44.0, which has `aws amplifygen3`
+- 🔒 Builder Center profile; join the competition
+- ⬜ `aws amplifygen3 local init --type fullstack` (needs the new CLI + Docker)
+
+## 1. Product core
+- ✅ Domain: goals, expenses, incomes, pledges; money in minor units; currencies
+- ✅ Progress math: saved, distance, % , today's step, daily allowance
+- ✅ Streak: on-track days, milestones (3, 7, 30, 100)
+- ✅ Forecast (ML): EW regression → arrival date + band; shortcut simulator
+- ✅ Natural-language amounts: «25 mil», «12k», «1,5 millones» (ported from Jarvis' parser)
+- ✅ Store port: local (demo, offline) and Amplify (Data API + RLS)
+
+## 2. UI (the hook)
+- ✅ Landing: hero, the promise, «Try it as Alex», sign up
+- ✅ Onboarding: pick your North Star (4 templates + custom), amount, date, pledge
+- ✅ Dashboard: progress ring, distance today, streak flame, arrival date, milestones, impact meter
+- ✅ Log: text box with live parsing chips, photo button, quick categories
+- ✅ Coach: chat grounded on the user's numbers
+- ✅ Shortcuts: slider «what if I cut X» → new date
+- ✅ Confetti at milestones; EN/ES; mobile first; dark theme
+
+## 3. AI on AWS (server routes)
+- ✅ AI port + local adapter (tests, offline) + Bedrock adapter (AI SDK, `@ai-sdk/amazon-bedrock`)
+- ✅ `/api/ai/parse`: text → expenses (Nova Lite, JSON)
+- ✅ `/api/ai/receipt`: photo → expense (Nova Lite vision)
+- ✅ `/api/ai/categorize`: Titan Embeddings v2 + nearest neighbour over the user's own history (pgvector later, if it pays)
+- ✅ `/api/ai/coach`: grounded answer
+- ✅ Auth check + per-user daily cap on every AI route; demo cap
+
+## 4. Backend (Amplify Gen 3)
+- ✅ `amplify.jsonc` (deploy + backend, sign-in on)
+- ✅ Migrations: tables + grants + RLS + owner policies (applied on the first `local run`/`deploy`)
+- ⬜ Seed for local dev (optional: the demo covers it)
+- ✅ Policy check script (two users see only their rows)
+
+## 5. Quality
+- ✅ Unit tests (vitest): progress, streak, forecast, amount parser, local AI adapter
+- ✅ Lint, typecheck, `npm run build`
+- ✅ Run locally and check every screen in a browser (demo, log, shortcut, coach, EN/ES; local AI)
+- ⬜ Same check with Bedrock and the Amplify backend (needs the AWS account)
+
+## 6. Ship (🔒 with the maintainer)
+- 🔒 `aws amplifygen3 deploy` to preview; Bedrock integration; check; production with the maintainer's go-ahead
+- ✅ README with diagram, local run, measured costs
+- 🔒 Public GitHub repo (MIT)
+- 🔒 Demo video < 3 min (the maintainer's voice)
+- 🔒 Article 500+ words on Builder Center; submit with `#daily-life-enhancement`

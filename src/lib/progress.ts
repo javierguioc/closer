@@ -1,0 +1,117 @@
+// How far the user is from the goal, how long the streak is, which milestones fell and what the
+// give-back pledge adds up to. Pure functions: the same numbers on the server, the browser and
+// in the tests.
+import { addDays, daysBetween, eachDay } from './dates'
+import type { Entry, Goal, QuietDay } from './types'
+
+/** What the user can spend per day and still keep the savings rate. */
+export function dailyAllowance(goal: Goal): number {
+  return (goal.monthlyIncome * (1 - goal.savingsRate)) / 30
+}
+
+/** What one day adds to the goal: a 30th of the monthly income, plus extra income, minus spending. */
+export function dailyNet(goal: Goal, entries: Entry[], day: string): number {
+  let net = goal.monthlyIncome / 30
+  for (const e of entries) {
+    if (e.date !== day) continue
+    net += e.kind === 'income' ? e.amount : -e.amount
+  }
+  return net
+}
+
+export function spentOn(entries: Entry[], day: string): number {
+  return entries.filter((e) => e.date === day && e.kind === 'expense').reduce((s, e) => s + e.amount, 0)
+}
+
+/** The net of every day from the goal's start to `today` (both included), oldest first. */
+export function netSeries(goal: Goal, entries: Entry[], today: string): { day: string; net: number }[] {
+  if (today < goal.startDate) return []
+  return eachDay(goal.startDate, today).map((day) => ({ day, net: dailyNet(goal, entries, day) }))
+}
+
+export type Progress = {
+  saved: number
+  remaining: number
+  /** 0–1, capped at 1. */
+  ratio: number
+  /** What today added (can be negative). */
+  today: number
+  spentToday: number
+  allowance: number
+  /** Allowance left for today; negative when over. */
+  leftToday: number
+}
+
+export function progress(goal: Goal, entries: Entry[], today: string): Progress {
+  const series = netSeries(goal, entries, today)
+  const saved = Math.max(0, goal.startingAmount + series.reduce((s, d) => s + d.net, 0))
+  const remaining = Math.max(0, goal.target - saved)
+  const allowance = dailyAllowance(goal)
+  const spentToday = spentOn(entries, today)
+  return {
+    saved,
+    remaining,
+    ratio: goal.target > 0 ? Math.min(1, saved / goal.target) : 0,
+    today: series.at(-1)?.net ?? 0,
+    spentToday,
+    allowance,
+    leftToday: allowance - spentToday,
+  }
+}
+
+/** A day counts for the streak when the user logged something (or marked it quiet) and stayed
+ * within the allowance. Today still counts as «in play»: the streak includes it only once it is
+ * on track, and an empty today does not break yesterday's streak. */
+export function streak(goal: Goal, entries: Entry[], quiet: QuietDay[], today: string): {
+  current: number
+  best: number
+  todayCounts: boolean
+} {
+  const allowance = dailyAllowance(goal)
+  const logged = new Set([...entries.map((e) => e.date), ...quiet.map((q) => q.date)])
+  const onTrack = (day: string) => logged.has(day) && spentOn(entries, day) <= allowance
+
+  let best = 0
+  let run = 0
+  for (const day of eachDay(goal.startDate, today)) {
+    if (onTrack(day)) {
+      run += 1
+      best = Math.max(best, run)
+    } else if (day !== today) {
+      run = 0
+    }
+  }
+  const todayCounts = onTrack(today)
+  let current = 0
+  for (let d = todayCounts ? today : addDays(today, -1); d >= goal.startDate && onTrack(d); d = addDays(d, -1)) {
+    current += 1
+  }
+  return { current, best, todayCounts }
+}
+
+export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 365]
+
+export function nextStreakMilestone(current: number): number {
+  return STREAK_MILESTONES.find((m) => m > current) ?? current + 100
+}
+
+/** Every 10 % reached, with the give-back pledge it unlocks. */
+export function milestones(goal: Goal, saved: number): { pct: number; reached: boolean; pledge: number }[] {
+  return Array.from({ length: 10 }, (_, i) => {
+    const pct = (i + 1) * 10
+    return { pct, reached: saved >= (goal.target * pct) / 100, pledge: (goal.target * 0.1) * goal.pledgeRate }
+  })
+}
+
+/** The give-back the user has promised so far, from the milestones already reached. */
+export function impact(goal: Goal, saved: number): { promised: number; reached: number; next: number | null } {
+  const list = milestones(goal, saved)
+  const reached = list.filter((m) => m.reached)
+  const next = list.find((m) => !m.reached)?.pct ?? null
+  return { promised: reached.reduce((s, m) => s + m.pledge, 0), reached: reached.length, next }
+}
+
+/** Days since the goal started, for copy such as «day 42 of your journey». */
+export function journeyDay(goal: Goal, today: string): number {
+  return Math.max(1, daysBetween(goal.startDate, today) + 1)
+}

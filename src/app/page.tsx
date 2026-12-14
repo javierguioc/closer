@@ -1,0 +1,37 @@
+import { App } from '@/components/app'
+
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site'
+
+// Structured data for search engines and AI crawlers: what Rumbo is, that it is free and open.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  url: SITE_URL,
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Web',
+  inLanguage: ['en', 'es'],
+  license: 'https://opensource.org/licenses/MIT',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  featureList: [
+    'One North Star savings goal with a progress ring',
+    'Log spending in plain words (English and Spanish) or with a receipt photo, read by Amazon Bedrock',
+    'Daily streak and daily allowance',
+    'Machine-learning arrival forecast with a confidence band',
+    'Shortcut simulator: spend less per day, see how much earlier you arrive',
+    'AI coach that answers from your own numbers',
+    'Give-back pledge at every 10% milestone',
+  ],
+  screenshot: `${SITE_URL}/opengraph-image`,
+}
+
+export default function Page() {
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <App />
+    </>
+  )
+}

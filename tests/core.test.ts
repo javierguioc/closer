@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest'
+
+import { readEntries } from '@/lib/ai/bedrock'
+import { LocalAi } from '@/lib/ai/local'
+import { guessCategory } from '@/lib/categories'
+import { addDays, daysBetween } from '@/lib/dates'
+import { demoData } from '@/lib/demo'
+import { forecast, shortcut } from '@/lib/forecast'
+import { formatMoney, parseAmounts } from '@/lib/money'
+import { dailyAllowance, impact, progress, streak } from '@/lib/progress'
+import type { Entry, Goal } from '@/lib/types'
+
+const goal: Goal = {
+  id: 'g',
+  kind: 'home',
+  title: 'Home',
+  target: 10_000,
+  currency: 'USD',
+  startingAmount: 1_000,
+  monthlyIncome: 3_000, // 100 a day
+  savingsRate: 0.3, // allowance 70 a day
+  startDate: '2026-12-01',
+  pledgeRate: 0.02,
+  cause: 'School meals',
+}
+
+const spend = (date: string, amount: number, note = 'lunch'): Entry => ({
+  id: `${date}-${amount}`,
+  date,
+  kind: 'expense',
+  amount,
+  category: 'food',
+  note,
+  source: 'manual',
+})
+
+describe('amounts in words (ported from Jarvis)', () => {
+  it.each([
+    ['almuerzo 25 mil', 25_000],
+    ['uber 12k', 12_000],
+    ['arriendo 1,5 millones', 1_500_000],
+    ['mercado $ 8.105.000', 8_105_000],
+    ['café 4500', 4_500],
+    ['lunch 12.50', 12.5],
+    ['3 lucas el tinto', 3_000],
+  ])('%s → %d', (text, value) => {
+    expect(parseAmounts(text)[0]?.value).toBe(value)
+  })
+
+  it('finds every amount in a sentence', () => {
+    expect(parseAmounts('almuerzo 25 mil y uber 12k').map((a) => a.value)).toEqual([25_000, 12_000])
+  })
+
+  it('formats in both languages', () => {
+    expect(formatMoney(8_105_000, 'COP', 'es')).toMatch(/8\.105\.000/)
+    expect(formatMoney(8_105_000, 'USD', 'en')).toBe('$8,105,000')
+    expect(formatMoney(1_250_000, 'USD', 'en', true)).toBe('$1.3M')
+    expect(formatMoney(9.5, 'USD', 'en')).toBe('$9.50')
+    expect(formatMoney(1_234.56, 'USD', 'en')).toBe('$1,235')
+    expect(formatMoney(9.5, 'COP', 'es')).not.toMatch(/,50/)
+  })
+})
+
+describe('progress, streak and impact', () => {
+  it('a day adds a 30th of the income minus what was spent', () => {
+    const p = progress(goal, [spend('2026-12-03', 40)], '2026-12-03')
+    expect(p.saved).toBe(1_000 + 300 - 40)
+    expect(p.today).toBe(60)
+    expect(p.leftToday).toBe(30)
+    expect(dailyAllowance(goal)).toBe(70)
+  })
+
+  it('a streak counts logged days within the allowance; an empty today does not break it', () => {
+    const entries = [spend('2026-12-01', 20), spend('2026-12-02', 30), spend('2026-12-03', 50)]
+    expect(streak(goal, entries, [], '2026-12-04')).toMatchObject({ current: 3, todayCounts: false })
+    expect(streak(goal, [...entries, spend('2026-12-04', 90)], [], '2026-12-04').current).toBe(3) // over today: not yet
+    expect(streak(goal, entries, [{ date: '2026-12-04' }], '2026-12-04')).toMatchObject({ current: 4, todayCounts: true })
+  })
+
+  it('an unlogged or overspent day breaks the streak', () => {
+    const entries = [spend('2026-12-01', 20), spend('2026-12-03', 30), spend('2026-12-04', 200), spend('2026-12-05', 10)]
+    expect(streak(goal, entries, [], '2026-12-05')).toMatchObject({ current: 1, best: 1 })
+  })
+
+  it('the give-back grows with each 10% reached', () => {
+    expect(impact(goal, 2_500)).toEqual({ promised: 2 * 1_000 * 0.02, reached: 2, next: 30 })
+    expect(impact(goal, 900).reached).toBe(0)
+  })
+})
+
+describe('forecast (the ML of the arrival date)', () => {
+  const steady = Array.from({ length: 40 }, (_, i) => ({ day: addDays('2026-11-01', i), net: 50 + (i % 3) * 5 }))
+
+  it('steady saving gives a date, a band around it and high confidence', () => {
+    const f = forecast(steady, 5_000, '2026-12-10')
+    expect(f.kind).toBe('eta')
+    if (f.kind !== 'eta') return
+    expect(f.days).toBeGreaterThan(85)
+    expect(f.days).toBeLessThan(100)
+    expect(f.early <= f.date && f.date <= f.late).toBe(true)
+    expect(f.confidence).toBeGreaterThan(0.5)
+  })
+
+  it('one day of history gives a wide band and calls itself early', () => {
+    const f = forecast([{ day: '2026-12-14', net: 100 }], 10_000, '2026-12-14')
+    expect(f.kind).toBe('eta')
+    if (f.kind !== 'eta') return
+    expect(f.sample).toBe(1)
+    expect(f.early < f.date && f.date < f.late).toBe(true)
+    expect(f.confidence).toBeLessThan(0.2)
+  })
+
+  it('losing money gives no date', () => {
+    expect(forecast([{ day: '2026-12-01', net: -10 }], 5_000, '2026-12-01').kind).toBe('not-yet')
+  })
+
+  it('recent days weigh more than old ones', () => {
+    const turned = [...steady.map((d) => ({ ...d, net: -20 })), ...steady.slice(0, 20).map((d, i) => ({ day: addDays('2026-12-11', i), net: 100 }))]
+    const f = forecast(turned, 5_000, '2026-12-31')
+    expect(f.kind).toBe('eta')
+  })
+
+  it('a shortcut brings the date closer', () => {
+    const s = shortcut(steady, 5_000, '2026-12-10', 10)
+    expect(s.daysSaved).toBeGreaterThan(5)
+  })
+
+  it('counts days across months', () => {
+    expect(daysBetween('2026-12-30', '2027-01-02')).toBe(3)
+  })
+})
+
+describe('the AI port, offline adapter', () => {
+  const ai = new LocalAi()
+
+  it('splits a sentence into entries with categories', async () => {
+    const out = await ai.parse('almuerzo 25 mil y uber 12k', 'es', [])
+    expect(out.map((e) => [e.amount, e.category, e.kind])).toEqual([
+      [25_000, 'food', 'expense'],
+      [12_000, 'transport', 'expense'],
+    ])
+  })
+
+  it('knows income and keeps decimals', async () => {
+    const [pay] = await ai.parse('me pagaron el freelance 1,5 millones', 'es', [])
+    expect(pay).toMatchObject({ amount: 1_500_000, kind: 'income', category: 'income' })
+  })
+
+  it('learns from the user’s own past choices', async () => {
+    const [e] = await ai.parse('corrientazo donde doña rosa 14 mil', 'es', [{ note: 'doña rosa', category: 'fun' }])
+    expect(e.category).toBe('fun')
+  })
+
+  it('never pretends to read a receipt', async () => {
+    await expect(ai.readReceipt()).rejects.toThrow(/Bedrock/)
+  })
+
+  it('coaches only with the snapshot’s numbers', async () => {
+    const text = await ai.coach('?', {
+      lang: 'en', goalTitle: 'Home', currency: 'USD', target: 10_000, saved: 2_500, ratio: 0.25,
+      allowance: 70, spentToday: 10, streak: 4, etaDate: '2027-06-01',
+      topCategories: [{ category: 'food', amount: 420 }], bigExpenses: [],
+    })
+    expect(text).toContain('25.0%')
+    expect(text).toContain('June 1, 2027')
+    expect(text).toContain('food: $420')
+    expect(text).toContain('Streak: 4 days')
+  })
+
+  it('keyword guesses cover Spanish slang', () => {
+    expect(guessCategory('domicilio de rappi').category).toBe('food')
+    expect(guessCategory('transmilenio').category).toBe('transport')
+  })
+})
+
+describe('reading Bedrock’s answer defensively', () => {
+  it('takes the JSON array out of prose and validates each item', () => {
+    const out = readEntries('Sure! [{"amount": 25000, "note": "almuerzo", "kind": "expense", "category": "food", "confidence": 0.9}, {"amount": "x"}, {"amount": 9, "category": "rocket"}]')
+    expect(out).toEqual([
+      { amount: 25_000, note: 'almuerzo', kind: 'expense', category: 'food', confidence: 0.9 },
+      { amount: 9, note: 'Expense', kind: 'expense', category: 'other', confidence: 0.7 },
+    ])
+  })
+
+  it('returns nothing for nonsense', () => {
+    expect(readEntries('no json here')).toEqual([])
+  })
+})
+
+describe('the demo', () => {
+  it('is the same every time and looks alive', () => {
+    const a = demoData('2026-12-14')
+    const b = demoData('2026-12-14')
+    expect(a).toEqual(b)
+    const p = progress(a.goal, a.entries, '2026-12-14')
+    expect(p.ratio).toBeGreaterThan(0.25)
+    expect(p.ratio).toBeLessThan(0.5)
+    expect(streak(a.goal, a.entries, a.quiet, '2026-12-14').best).toBeGreaterThan(3)
+  })
+})
