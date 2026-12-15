@@ -1,4 +1,4 @@
-# Rumbo — use cases and how we score them
+# Closer — use cases and how we score them
 
 Every use case is scored 0–100 on six criteria, and its score is their average. A criterion
 only gets 100 with **evidence**: an automated test, a check on the running app, or a
@@ -22,7 +22,7 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 
 | ID | Use case | Who | Where |
 |---|---|---|---|
-| UC-01 | Understand what Rumbo is in 10 seconds | judge, visitor, crawler | landing, metadata, `llms.txt` |
+| UC-01 | Understand what Closer is in 10 seconds | judge, visitor, crawler | landing, metadata, `llms.txt` |
 | UC-02 | Try it without signing up (demo as Alex) | judge, visitor | «Try it as Alex» |
 | UC-03 | Create an account, sign in, sign out | user | Amplify sign-in |
 | UC-04 | Choose a North Star goal | user | onboarding |

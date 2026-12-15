@@ -7,7 +7,7 @@ import { isoToday } from '@/lib/demo'
 import { formatMoney } from '@/lib/money'
 import type { Currency, Goal, GoalKind } from '@/lib/types'
 
-import { useRumbo } from './rumbo-context'
+import { useCloser } from './closer-context'
 import { Button, Card, focusRing } from './ui'
 
 const TEMPLATES: { kind: GoalKind; emoji: string; target: Record<Currency, number> }[] = [
@@ -21,7 +21,7 @@ const TEMPLATES: { kind: GoalKind; emoji: string; target: Record<Currency, numbe
 const INCOME: Record<Currency, number> = { USD: 3_500, COP: 4_500_000, MXN: 25_000, EUR: 2_800 }
 
 export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?: () => void }) {
-  const { t, lang, saveGoal } = useRumbo()
+  const { t, lang, saveGoal } = useCloser()
   const [step, setStep] = useState(initial ? 1 : 0)
   const [currency, setCurrency] = useState<Currency>(initial?.currency ?? (lang === 'es' ? 'COP' : 'USD'))
   const [kind, setKind] = useState<GoalKind>(initial?.kind ?? 'million')

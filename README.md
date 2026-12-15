@@ -1,14 +1,14 @@
-# Rumbo — your road to your first million
+# Closer — your road to your first million
 
 > **Stop tracking expenses. Start getting closer.**
 
-[![CI](https://github.com/javierguioc/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/javierguioc/rumbo/actions/workflows/ci.yml)
+[![CI](https://github.com/javierguioc/closer/actions/workflows/ci.yml/badge.svg)](https://github.com/javierguioc/closer/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-7c5cff)
 ![AWS Amplify Gen 3](https://img.shields.io/badge/AWS-Amplify%20Gen%203-ff9900)
 ![Amazon Bedrock](https://img.shields.io/badge/AI-Amazon%20Bedrock-22d3ee)
 
-Expense trackers are boring because they look backwards. Rumbo looks **forward**. Pick a goal
-that matters — **your first million, your own home, a safety net for your family** — tell Rumbo
+Expense trackers are boring because they look backwards. Closer looks **forward**. Pick a goal
+that matters — **your first million, your own home, a safety net for your family** — tell Closer
 what you spend the way you'd tell a friend (*«almuerzo 25 mil y uber 12k»*) or snap the receipt,
 and every day it shows you:
 
@@ -91,7 +91,7 @@ npm run verify         # lint + types + 109 unit tests + production build (CI ru
 
 ```bash
 npm run deploy:preview      # aws amplifygen3 deploy → preview URL
-aws amplifygen3 integration connect bedrock --name rumbo_ai --app rumbo --env preview --env production
+aws amplifygen3 integration connect bedrock --name closer_ai --app closer --env preview --env production
 npm run deploy:production   # after checking the preview
 ```
 
@@ -109,7 +109,7 @@ Spend is capped per user and per demo visitor each day; see [`docs/DEPLOY.md`](d
 
 Your data is yours: every table is owner-only (row level security). The coach only receives
 numbers the app computed (totals, categories, dates), never your raw entries. Alex, the demo
-person, is invented. Rumbo never moves money; the give-back is a promise you track.
+person, is invented. Closer never moves money; the give-back is a promise you track.
 
 ## Docs
 

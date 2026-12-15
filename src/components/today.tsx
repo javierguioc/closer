@@ -13,13 +13,13 @@ import { nextStreakMilestone } from '@/lib/progress'
 import { CATEGORIES, type Category, type Entry } from '@/lib/types'
 
 import { LogBox } from './log'
-import { useRumbo } from './rumbo-context'
+import { useCloser } from './closer-context'
 import { Button, Card, Counter, Flame, focusRing, Pill, Ring } from './ui'
 
-const TIP_KEY = 'rumbo.tip.firstLog'
+const TIP_KEY = 'closer.tip.firstLog'
 
 export function Today() {
-  const { t, lang, goal, derived, entries, deleteEntry, addEntries, markQuiet } = useRumbo()
+  const { t, lang, goal, derived, entries, deleteEntry, addEntries, markQuiet } = useCloser()
   const [cut, setCut] = useState(0)
   // Today only renders in the browser (a session needs one), so localStorage is safe here.
   const [tipOpen, setTipOpen] = useState(() => !localStorage.getItem(TIP_KEY))
@@ -300,7 +300,7 @@ export function Today() {
 
 /** Inline editor for one entry: amount, note and category; delete lives here too (with undo). */
 function EntryEditor({ entry, onClose, onDelete }: { entry: Entry; onClose: () => void; onDelete: () => void }) {
-  const { t, lang, goal, updateEntry } = useRumbo()
+  const { t, lang, goal, updateEntry } = useCloser()
   const [amount, setAmount] = useState(String(entry.amount))
   const [note, setNote] = useState(entry.note)
   const [category, setCategory] = useState<Category>(entry.category)

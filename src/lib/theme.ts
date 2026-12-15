@@ -5,7 +5,7 @@
 export type ThemePref = 'system' | 'light' | 'dark'
 export type Theme = 'light' | 'dark'
 
-export const THEME_KEY = 'rumbo.theme'
+export const THEME_KEY = 'closer.theme'
 export const THEME_PREFS: readonly ThemePref[] = ['system', 'light', 'dark']
 
 export function readThemePref(raw: string | null | undefined): ThemePref {

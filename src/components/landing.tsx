@@ -1,5 +1,5 @@
 'use client'
-// The landing: what Rumbo is in ten seconds (hero), how it works in three steps, what it runs on
+// The landing: what Closer is in ten seconds (hero), how it works in three steps, what it runs on
 // (AWS), and the questions people ask before trusting a money app. It renders on the server, so
 // it is in the first HTML; its entrance animations are CSS and end visible even without JS.
 import {
@@ -24,7 +24,7 @@ import { useEffect, useSyncExternalStore, type CSSProperties } from 'react'
 import { REPO_URL } from '@/app/site'
 import { nextThemePref, readThemePref, resolveTheme, THEME_KEY, type ThemePref } from '@/lib/theme'
 
-import { useRumbo } from './rumbo-context'
+import { useCloser } from './closer-context'
 import { Button, focusRing, Ring } from './ui'
 
 const FEATURE_ICONS = [Target, FlameIcon, Sparkles, MessageCircle, Camera, HeartHandshake]
@@ -39,13 +39,13 @@ export function Logo() {
       <span className="grid h-8 w-8 place-items-center rounded-xl btn-glow text-sm text-white" aria-hidden>
         R
       </span>
-      Rumbo
+      Closer
     </div>
   )
 }
 
 export function LangToggle() {
-  const { t, lang, setLang } = useRumbo()
+  const { t, lang, setLang } = useCloser()
   return (
     <button
       onClick={() => setLang(lang === 'en' ? 'es' : 'en')}
@@ -82,7 +82,7 @@ function applyTheme(pref: ThemePref) {
 }
 
 export function ThemeToggle() {
-  const { t } = useRumbo()
+  const { t } = useCloser()
   const pref = useSyncExternalStore(subscribeTheme, themePref, serverThemePref)
   useEffect(() => {
     applyTheme(pref)
@@ -122,7 +122,7 @@ export function Toggles() {
 }
 
 export function Landing({ onStart }: { onStart: () => void }) {
-  const { t, startDemo } = useRumbo()
+  const { t, startDemo } = useCloser()
   const link = `rounded-md text-sm text-muted transition hover:text-ink ${focusRing}`
 
   const ctas = (center = false) => (
@@ -143,7 +143,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
       </a>
       <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 pt-6">
         <Logo />
-        <nav aria-label="Rumbo" className="flex items-center gap-5">
+        <nav aria-label="Closer" className="flex items-center gap-5">
           <a href="#how" className={`hidden sm:inline ${link}`}>
             {t.nav.how}
           </a>

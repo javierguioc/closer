@@ -16,7 +16,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-# Rumbo — guide for coding agents
+# Closer — guide for coding agents
 
 Read `docs/GLOBAL.md` (the product), `docs/USE-CASES.md` (the bar: six criteria, 0–100, with
 evidence) and `docs/DEPLOY.md` (how it ships). The `aws-amplify` skill of the Agent Toolkit for AWS

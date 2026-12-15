@@ -1,18 +1,18 @@
-# Rumbo
+# Closer
 
-> Your road to your first million. Rumbo is a web app that turns expense tracking into progress
+> Your road to your first million. Closer is a web app that turns expense tracking into progress
 > towards one goal that matters: pick a North Star (your first million, your own home, a safety
 > net, a dream trip), log what you spend in plain words or with a receipt photo, and every day
 > see how far you are, your streak and the day you arrive.
 
-Rumbo is free and open source (MIT license), in English (default) and Spanish. It was built for
+Closer is free and open source (MIT license), in English (default) and Spanish. It was built for
 the AWS "Amplify Your Ideas" competition, category daily-life-enhancement.
 
 ## Try the demo (no sign-up)
 
 1. Open the home page and press "Try it as Alex". Alex is an invented person 74 days into saving
    a down payment; nothing you do in the demo is saved to a server.
-2. In "Today", type "lunch 14 and uber 9.50" in the log box and press Enter: Rumbo splits it into
+2. In "Today", type "lunch 14 and uber 9.50" in the log box and press Enter: Closer splits it into
    two categorized expenses. Confirm them and watch the ring and the streak update.
 3. Tap an entry under "Recent" to edit its amount, note or category, or delete it (with undo).
 4. Move the "Shortcuts" slider to see how spending a little less per day moves the arrival date.
@@ -31,7 +31,7 @@ the AWS "Amplify Your Ideas" competition, category daily-life-enhancement.
   confidence band; unit tested.
 - Shortcut simulator: "spend $X less per day, arrive N days earlier".
 - AI coach: answers built from a summary of your own numbers, never invented ones.
-- Give-back pledge: at every 10% milestone, a share you promise to a cause you choose. Rumbo never
+- Give-back pledge: at every 10% milestone, a share you promise to a cause you choose. Closer never
   moves money and never connects to a bank.
 
 ## Architecture on AWS
@@ -50,6 +50,6 @@ Each person reads only their own rows (row-level security). The demo lives in th
 
 ## Source
 
-Open source under the MIT license: https://github.com/javierguioc/rumbo
+Open source under the MIT license: https://github.com/javierguioc/closer
 The repository's README explains how to run it locally
 (`npm run dev`, demo and local mode with rules-only AI, no AWS account needed).

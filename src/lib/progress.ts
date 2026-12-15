@@ -14,7 +14,9 @@ export function dailyNet(goal: Goal, entries: Entry[], day: string): number {
   let net = goal.monthlyIncome / 30
   for (const e of entries) {
     if (e.date !== day) continue
-    net += e.kind === 'income' ? e.amount : -e.amount
+    if (e.kind === 'income') net += e.amount
+    else if (e.kind === 'expense') net -= e.amount
+    // Transfers between accounts and changes of value do not move the goal.
   }
   return net
 }

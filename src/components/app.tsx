@@ -1,7 +1,7 @@
 'use client'
 // The shell: landing → sign-in (or demo) → onboarding → the four tabs.
 // The landing renders on the server too (no «loading» screen), so people, crawlers and AI judges
-// see what Rumbo is in the first HTML; a saved session swaps in once the browser restores it.
+// see what Closer is in the first HTML; a saved session swaps in once the browser restores it.
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Compass, MessageCircle, PenLine, Target } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -13,25 +13,25 @@ import { Coach } from './coach'
 import { Landing, Logo, Toggles } from './landing'
 import { LogBox } from './log'
 import { Onboarding } from './onboarding'
-import { RumboProvider, useRumbo } from './rumbo-context'
+import { CloserProvider, useCloser } from './closer-context'
 import { Today } from './today'
 import { burst, Button, Card, focusRing } from './ui'
 
 export function App() {
   return (
-    <RumboProvider>
+    <CloserProvider>
       {/* «user»: transforms and layout animations stop when the OS asks for reduced motion. */}
       <MotionConfig reducedMotion="user">
         <Shell />
       </MotionConfig>
-    </RumboProvider>
+    </CloserProvider>
   )
 }
 
 type Tab = 'home' | 'log' | 'coach' | 'goal'
 
 function Shell() {
-  const { mode, goal, startLocal } = useRumbo()
+  const { mode, goal, startLocal } = useCloser()
   const [wantsAuth, setWantsAuth] = useState(false)
   const screen = !mode ? (wantsAuth && backend() ? 'auth' : 'landing') : !goal ? 'onboarding' : 'main'
 
@@ -51,7 +51,7 @@ function Shell() {
 }
 
 function Main() {
-  const { t, mode, exit, celebrate, clearCelebrate, goal } = useRumbo()
+  const { t, mode, exit, celebrate, clearCelebrate, goal } = useCloser()
   const [tab, setTab] = useState<Tab>('home')
 
   useEffect(() => {
@@ -96,7 +96,7 @@ function Main() {
 
       <main id="main">
         <h1 className="sr-only">
-          Rumbo — {t.tabs[tab]}
+          Closer — {t.tabs[tab]}
           {goal ? `: ${goal.title}` : ''}
         </h1>
         <AnimatePresence mode="wait">

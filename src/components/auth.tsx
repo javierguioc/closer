@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { backend } from '@/lib/store'
 
-import { useRumbo } from './rumbo-context'
+import { useCloser } from './closer-context'
 import { Button, Card } from './ui'
 
 const MESSAGES: Record<string, { en: string; es: string }> = {
@@ -16,7 +16,7 @@ const MESSAGES: Record<string, { en: string; es: string }> = {
 }
 
 export function Auth({ onBack }: { onBack: () => void }) {
-  const { t, lang, startCloud, startDemo } = useRumbo()
+  const { t, lang, startCloud, startDemo } = useCloser()
   const [signUp, setSignUp] = useState(true)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')

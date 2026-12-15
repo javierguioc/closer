@@ -45,7 +45,7 @@ const json = (body: unknown, headers: Record<string, string> = {}) =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   })
 
-const demo = (body: unknown) => json(body, { 'x-rumbo-demo': '1' })
+const demo = (body: unknown) => json(body, { 'x-closer-demo': '1' })
 
 function multipart(fields: Record<string, string | File>, headers: Record<string, string> = {}) {
   const form = new FormData()

@@ -3,13 +3,14 @@
 // its entries, and every number the screens show, computed once per change.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { netWorth, type NetWorth } from '@/lib/accounts'
 import { demoData, isoToday } from '@/lib/demo'
 import { addDays } from '@/lib/dates'
 import { forecast, type Forecast } from '@/lib/forecast'
 import { DICTS, type Dict, type Lang } from '@/lib/i18n'
 import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress } from '@/lib/progress'
-import { backend, CloudStore, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
-import type { Category, Entry, Goal } from '@/lib/types'
+import { backend, CloudStore, emptySnapshot, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
+import type { Account, Category, Entry, Goal } from '@/lib/types'
 
 export type Mode = 'demo' | 'local' | 'cloud'
 
@@ -25,6 +26,8 @@ type Derived = {
   milestones: { pct: number; reached: boolean; pledge: number }[]
   journeyDay: number
   last30: { byCategory: { category: Category; amount: number }[]; big: { note: string; amount: number }[] }
+  /** Balances, assets, debts and net worth across the user's accounts. */
+  wealth: NetWorth
 }
 
 type Ctx = {
@@ -35,6 +38,7 @@ type Ctx = {
   ready: boolean
   goal: Goal | null
   entries: Entry[]
+  accounts: Account[]
   derived: Derived | null
   /** Examples of the user's own categories, for the AI to learn from. */
   examples: { note: string; category: Category }[]
@@ -47,25 +51,27 @@ type Ctx = {
   deleteEntry: (id: string) => Promise<void>
   updateEntry: (e: Entry) => Promise<void>
   markQuiet: () => Promise<void>
+  saveAccount: (a: Account) => Promise<Account | null>
+  deleteAccount: (id: string) => Promise<void>
   celebrate: { kind: 'milestone' | 'streak'; value: number } | null
   clearCelebrate: () => void
 }
 
-const RumboContext = createContext<Ctx | null>(null)
+const CloserContext = createContext<Ctx | null>(null)
 
-export function useRumbo(): Ctx {
-  const ctx = useContext(RumboContext)
-  if (!ctx) throw new Error('useRumbo outside RumboProvider')
+export function useCloser(): Ctx {
+  const ctx = useContext(CloserContext)
+  if (!ctx) throw new Error('useCloser outside CloserProvider')
   return ctx
 }
 
-const MODE_KEY = 'rumbo.mode'
-const LANG_KEY = 'rumbo.lang'
+const MODE_KEY = 'closer.mode'
+const LANG_KEY = 'closer.lang'
 
-export function RumboProvider({ children }: { children: ReactNode }) {
+export function CloserProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>('en')
   const [store, setStore] = useState<Store | null>(null)
-  const [data, setData] = useState<Snapshot>({ goal: null, entries: [], quiet: [] })
+  const [data, setData] = useState<Snapshot>(emptySnapshot)
   const [ready, setReady] = useState(false)
   const [celebrate, setCelebrate] = useState<Ctx['celebrate']>(null)
   const today = isoToday()
@@ -90,13 +96,13 @@ export function RumboProvider({ children }: { children: ReactNode }) {
   }, [open])
 
   useEffect(() => {
-    // Restore the language and the last place the user was, after the first paint.
+    // Restore the language the user picked and the last place they were, after the first paint.
     const saved = localStorage.getItem(LANG_KEY)
-    const browser = navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
     const mode = localStorage.getItem(MODE_KEY)
     const go = async () => {
       await Promise.resolve() // after the first paint: the server rendered English
-      setLangState(saved === 'es' || saved === 'en' ? saved : browser)
+      // English unless the user picked Spanish themselves.
+      setLangState(saved === 'es' ? 'es' : 'en')
       try {
         if (mode === 'local' && !chosen.current) await startLocal()
         else if (mode === 'cloud' && backend()) {
@@ -125,7 +131,7 @@ export function RumboProvider({ children }: { children: ReactNode }) {
   const exit = useCallback(() => {
     localStorage.removeItem(MODE_KEY)
     setStore(null)
-    setData({ goal: null, entries: [], quiet: [] })
+    setData(emptySnapshot())
   }, [])
 
   const derived = useMemo<Derived | null>(() => {
@@ -151,6 +157,7 @@ export function RumboProvider({ children }: { children: ReactNode }) {
         byCategory: [...byCat].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
         big: [...recent].sort((a, b) => b.amount - a.amount).slice(0, 3).map((e) => ({ note: e.note, amount: e.amount })),
       },
+      wealth: netWorth(data.accounts, data.entries),
     }
   }, [data, today])
 
@@ -194,6 +201,7 @@ export function RumboProvider({ children }: { children: ReactNode }) {
     ready,
     goal: data.goal,
     entries: data.entries,
+    accounts: data.accounts,
     derived,
     examples,
     startDemo,
@@ -205,16 +213,22 @@ export function RumboProvider({ children }: { children: ReactNode }) {
     deleteEntry: (id) => mutate((s) => s.deleteEntry(id)),
     updateEntry: (e) => mutate((s) => s.updateEntry(e)),
     markQuiet: () => mutate((s) => s.addQuiet(today)),
+    saveAccount: async (a) => {
+      let saved: Account | null = null
+      await mutate(async (s) => void (saved = await s.saveAccount(a)))
+      return saved
+    },
+    deleteAccount: (id) => mutate((s) => s.deleteAccount(id)),
     celebrate,
     clearCelebrate: () => setCelebrate(null),
   }
-  return <RumboContext.Provider value={value}>{children}</RumboContext.Provider>
+  return <CloserContext.Provider value={value}>{children}</CloserContext.Provider>
 }
 
 /** Fetch an AI route, sending the demo flag when in the demo. */
 export async function callAi<T>(path: string, mode: Mode | null, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers)
-  if (mode === 'demo') headers.set('x-rumbo-demo', '1')
+  if (mode === 'demo') headers.set('x-closer-demo', '1')
   let res: Response
   try {
     res = await fetch(path, { ...init, headers, credentials: 'same-origin' })

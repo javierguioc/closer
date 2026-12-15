@@ -27,13 +27,13 @@ const entry = (over: Partial<Entry> = {}): Omit<Entry, 'id'> => ({
   ...over,
 })
 
-const empty = (): Snapshot => ({ goal: null, entries: [], quiet: [] })
+const empty = (): Snapshot => ({ goal: null, entries: [], quiet: [], accounts: [] })
 
 // ---- memory ----------------------------------------------------------------------------------
 
 describe('MemoryStore', () => {
   it('load returns a copy: changing it does not change the store', async () => {
-    const store = new MemoryStore('demo', { goal: { ...goal, id: 'g' }, entries: [], quiet: [] })
+    const store = new MemoryStore('demo', { goal: { ...goal, id: 'g' }, entries: [], quiet: [], accounts: [] })
     const a = await store.load()
     a.goal!.title = 'changed'
     a.entries.push({ ...entry(), id: 'x' })
@@ -83,7 +83,7 @@ describe('MemoryStore', () => {
 // ---- local -----------------------------------------------------------------------------------
 
 describe('localStore', () => {
-  const KEY = 'rumbo.local.v1'
+  const KEY = 'closer.local.v1'
   let items: Map<string, string>
 
   beforeEach(() => {
@@ -196,6 +196,7 @@ describe('CloudStore', () => {
       },
       entries: [{ id: 'e-1', date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }],
       quiet: [{ date: '2026-12-04' }],
+      accounts: [],
     })
     expect(calls.find((c) => c.table === 'goals')!.ops).toEqual([
       ['select', '*'],
@@ -206,7 +207,7 @@ describe('CloudStore', () => {
 
   it('load with no goal yet gives null', async () => {
     const { store } = fakeDb({ 'goals:select': { data: [] } })
-    expect(await store.load()).toEqual({ goal: null, entries: [], quiet: [] })
+    expect(await store.load()).toEqual({ goal: null, entries: [], quiet: [], accounts: [] })
   })
 
   it('load keeps a target date and a cause', async () => {
@@ -269,7 +270,7 @@ describe('CloudStore', () => {
     expect(added).toEqual([{ id: 'e-1', date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }])
     expect(calls[0].ops[0]).toEqual([
       'insert',
-      [{ day: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }],
+      [{ day: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text', account_id: null, to_account_id: null, tags: [] }],
     ])
     await expect(fakeDb({ 'entries:insert': { error: { code: '23514' } } }).store.addEntries([entry()])).rejects.toThrow('23514')
   })
@@ -281,7 +282,7 @@ describe('CloudStore', () => {
     expect(calls[0]).toEqual({
       table: 'entries',
       ops: [
-        ['update', { day: '2026-12-03', kind: 'expense', amount: 50, category: 'food', note: 'lunch' }],
+        ['update', { day: '2026-12-03', kind: 'expense', amount: 50, category: 'food', note: 'lunch', account_id: null, to_account_id: null, tags: [] }],
         ['eq', 'id', 'e-9'],
       ],
     })
@@ -295,6 +296,59 @@ describe('CloudStore', () => {
     await store.addQuiet('2026-12-04')
     expect(calls[0]).toEqual({ table: 'quiet_days', ops: [['upsert', { day: '2026-12-04' }, { onConflict: 'owner_id,day' }]] })
     await expect(fakeDb({ 'quiet_days:upsert': { error: { code: '23505' } } }).store.addQuiet('2026-12-04')).rejects.toThrow('23505')
+  })
+})
+
+describe('CloudStore accounts', () => {
+  it('load maps accounts and the account fields of entries', async () => {
+    const { store } = fakeDb({
+      'entries:select': { data: [{ ...entryRow, kind: 'transfer', category: 'transfer', account_id: 'a-1', to_account_id: 'a-2', tags: ['trip'] }] },
+      'accounts:select': { data: [{ id: 'a-1', name: 'Checking', kind: 'checking', opening_balance: '1200.50' }] },
+    })
+    const s = await store.load()
+    expect(s.accounts).toEqual([{ id: 'a-1', name: 'Checking', kind: 'checking', openingBalance: 1200.5 }])
+    expect(s.entries[0]).toMatchObject({ kind: 'transfer', accountId: 'a-1', toAccountId: 'a-2', tags: ['trip'] })
+  })
+
+  it('addEntries sends the destination only for transfers, and the labels', async () => {
+    const { store, calls } = fakeDb({ 'entries:insert': { data: [] } })
+    await store.addEntries([
+      entry({ kind: 'transfer', category: 'transfer', accountId: 'a-1', toAccountId: 'a-2' }),
+      entry({ accountId: 'a-1', toAccountId: 'a-2', tags: ['work'] }),
+    ])
+    const rows = calls[0].ops[0][1] as Record<string, unknown>[]
+    expect(rows[0]).toMatchObject({ kind: 'transfer', account_id: 'a-1', to_account_id: 'a-2' })
+    expect(rows[1]).toMatchObject({ kind: 'expense', account_id: 'a-1', to_account_id: null, tags: ['work'] })
+  })
+
+  it('saveAccount inserts without an id and updates by id; deleteAccount deletes by id', async () => {
+    const row = { id: 'a-1', name: 'Card', kind: 'credit', opening_balance: -400 }
+    const ins = fakeDb({ 'accounts:insert': { data: [row] } })
+    expect(await ins.store.saveAccount({ id: '', name: 'Card', kind: 'credit', openingBalance: -400 })).toEqual({ id: 'a-1', name: 'Card', kind: 'credit', openingBalance: -400 })
+    expect(ins.calls[0].ops[0]).toEqual(['insert', { name: 'Card', kind: 'credit', opening_balance: -400 }])
+    const upd = fakeDb({ 'accounts:update': { data: [row] } })
+    await upd.store.saveAccount({ id: 'a-1', name: 'Card', kind: 'credit', openingBalance: -400 })
+    expect(upd.calls[0].ops.slice(0, 2)).toEqual([['update', { name: 'Card', kind: 'credit', opening_balance: -400 }], ['eq', 'id', 'a-1']])
+    const del = fakeDb({})
+    await del.store.deleteAccount('a-1')
+    expect(del.calls[0]).toEqual({ table: 'accounts', ops: [['delete'], ['eq', 'id', 'a-1']] })
+    await expect(fakeDb({ 'accounts:insert': { data: [] } }).store.saveAccount({ id: '', name: 'x', kind: 'cash', openingBalance: 0 })).rejects.toThrow('save_failed')
+  })
+})
+
+describe('MemoryStore accounts', () => {
+  it('saves, updates and deletes accounts; deleting unlinks its entries but keeps them', async () => {
+    const store = new MemoryStore('local', empty())
+    const a = await store.saveAccount({ id: '', name: 'Cash', kind: 'cash', openingBalance: 50 })
+    const b = await store.saveAccount({ id: '', name: 'Bank', kind: 'checking', openingBalance: 500 })
+    await store.saveAccount({ ...a, name: 'Wallet' })
+    await store.addEntries([entry({ kind: 'transfer', category: 'transfer', accountId: b.id, toAccountId: a.id }), entry({ accountId: a.id })])
+    await store.deleteAccount(a.id)
+    const s = await store.load()
+    expect(s.accounts.map((x) => x.name)).toEqual(['Bank'])
+    expect(s.entries).toHaveLength(2)
+    expect(s.entries[0]).toMatchObject({ accountId: b.id, toAccountId: undefined })
+    expect(s.entries[1].accountId).toBeUndefined()
   })
 })
 

@@ -1,12 +1,12 @@
-// Live smoke test of every AI path against a running Rumbo (local dev server or a deployment):
+// Live smoke test of every AI path against a running Closer (local dev server or a deployment):
 //   node scripts/smoke-ai.mjs [base-url]          default http://localhost:3000
-// It calls the routes as the demo does (x-rumbo-demo: 1), so it needs no account, and it
+// It calls the routes as the demo does (x-closer-demo: 1), so it needs no account, and it
 // expects Bedrock (`/api/health` → ai: "bedrock"). Each check prints OK or FAIL; exit code 1
 // if any fails. Uses tests/fixtures/receipt.jpg: an invented café receipt whose total is 17.50.
 import { readFileSync } from 'node:fs'
 
 const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '')
-const headers = { 'content-type': 'application/json', 'x-rumbo-demo': '1' }
+const headers = { 'content-type': 'application/json', 'x-closer-demo': '1' }
 let failed = 0
 
 function check(name, ok, detail) {
@@ -37,7 +37,7 @@ check('parse: income stays income', pay?.kind === 'income' && pay?.amount === 1_
 const form = new FormData()
 form.set('image', new Blob([readFileSync(new URL('../tests/fixtures/receipt.jpg', import.meta.url))], { type: 'image/jpeg' }), 'receipt.jpg')
 form.set('lang', 'en')
-const receiptRes = await fetch(`${base}/api/ai/receipt`, { method: 'POST', headers: { 'x-rumbo-demo': '1' }, body: form })
+const receiptRes = await fetch(`${base}/api/ai/receipt`, { method: 'POST', headers: { 'x-closer-demo': '1' }, body: form })
 const receipt = await receiptRes.json().catch(() => ({}))
 check('receipt: reads the total 17.50', receiptRes.status === 200 && Math.abs((receipt.entry?.amount ?? 0) - 17.5) < 0.01, JSON.stringify(receipt.entry ?? receipt))
 check('receipt: a café is food', receipt.entry?.category === 'food', receipt.entry?.category)

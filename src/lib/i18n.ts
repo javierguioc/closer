@@ -5,7 +5,7 @@ const en = {
   tagline: 'Your road to your first million.',
   heroTitle: 'Stop tracking expenses. Start getting closer.',
   heroBody:
-    'Pick the dream that matters — your first million, your own home, a safety net for your family. Tell Rumbo what you spend like you would tell a friend, and every day it shows you how far you are, your streak, and the day you arrive.',
+    'Pick the dream that matters — your first million, your own home, a safety net for your family. Tell Closer what you spend like you would tell a friend, and every day it shows you how far you are, your streak, and the day you arrive.',
   tryDemo: 'Try it as Alex',
   start: 'Start my journey',
   free: 'Free and open source. Your data is only yours.',
@@ -33,7 +33,7 @@ const en = {
     },
     {
       title: 'Log like you talk — or snap a receipt',
-      body: 'Type “lunch 14 and uber 9.50” and Rumbo splits it into two categorized expenses. Or take a photo of the receipt and Amazon Bedrock reads the total.',
+      body: 'Type “lunch 14 and uber 9.50” and Closer splits it into two categorized expenses. Or take a photo of the receipt and Amazon Bedrock reads the total.',
     },
     {
       title: 'Watch the distance shrink',
@@ -66,12 +66,12 @@ const en = {
       a: 'Yes. With an account, your goal and entries live in Postgres behind row-level security, so only you can read them. The demo runs in your browser and saves nothing to a server. The AI only receives what it needs for each answer: the words or photo you log, and a summary of your own numbers for the coach.',
     },
     {
-      q: 'Does Rumbo move my money?',
-      a: 'No. Rumbo never connects to your bank and never moves money. It counts what you tell it and shows how close you are. The give-back pledge is a promise you track: you give, when and where you choose.',
+      q: 'Does Closer move my money?',
+      a: 'No. Closer never connects to your bank and never moves money. It counts what you tell it and shows how close you are. The give-back pledge is a promise you track: you give, when and where you choose.',
     },
     {
       q: 'What does it cost?',
-      a: 'Nothing. Rumbo is free and open source (MIT). It runs on the AWS Amplify Gen 3 Basic plan, and the AI costs about one cent per active user per month.',
+      a: 'Nothing. Closer is free and open source (MIT). It runs on the AWS Amplify Gen 3 Basic plan, and the AI costs about one cent per active user per month.',
     },
     {
       q: 'Which languages does it speak?',
@@ -210,7 +210,7 @@ const es: Dict = {
   tagline: 'Tu camino a tu primer millón.',
   heroTitle: 'Deja de anotar gastos. Empieza a acercarte.',
   heroBody:
-    'Elige el sueño que importa — tu primer millón, tu casa propia, un colchón para tu familia. Cuéntale a Rumbo lo que gastas como se lo dirías a un amigo, y cada día te muestra qué tan lejos estás, tu racha y el día en que llegas.',
+    'Elige el sueño que importa — tu primer millón, tu casa propia, un colchón para tu familia. Cuéntale a Closer lo que gastas como se lo dirías a un amigo, y cada día te muestra qué tan lejos estás, tu racha y el día en que llegas.',
   tryDemo: 'Pruébalo como Alex',
   start: 'Empezar mi camino',
   free: 'Gratis y de código abierto. Tus datos son sólo tuyos.',
@@ -238,7 +238,7 @@ const es: Dict = {
     },
     {
       title: 'Anota como hablas — o tómale foto al recibo',
-      body: 'Escribe «almuerzo 25 mil y uber 12k» y Rumbo lo separa en dos gastos con categoría. O tómale foto al recibo y Amazon Bedrock lee el total.',
+      body: 'Escribe «almuerzo 25 mil y uber 12k» y Closer lo separa en dos gastos con categoría. O tómale foto al recibo y Amazon Bedrock lee el total.',
     },
     {
       title: 'Mira cómo se acorta la distancia',
@@ -271,12 +271,12 @@ const es: Dict = {
       a: 'Sí. Con cuenta, tu meta y tus registros viven en Postgres con seguridad por fila: sólo tú puedes leerlos. El demo corre en tu navegador y no guarda nada en un servidor. La IA sólo recibe lo que necesita para cada respuesta: las palabras o la foto que registras, y un resumen de tus propios números para el coach.',
     },
     {
-      q: '¿Rumbo mueve mi dinero?',
-      a: 'No. Rumbo nunca se conecta a tu banco ni mueve dinero. Suma lo que le cuentas y te muestra qué tan cerca estás. La promesa de dar es un compromiso que sigues tú: das cuándo y dónde quieras.',
+      q: '¿Closer mueve mi dinero?',
+      a: 'No. Closer nunca se conecta a tu banco ni mueve dinero. Suma lo que le cuentas y te muestra qué tan cerca estás. La promesa de dar es un compromiso que sigues tú: das cuándo y dónde quieras.',
     },
     {
       q: '¿Cuánto cuesta?',
-      a: 'Nada. Rumbo es gratis y de código abierto (MIT). Corre en el plan Basic de AWS Amplify Gen 3, y la IA cuesta cerca de un centavo de dólar por usuario activo al mes.',
+      a: 'Nada. Closer es gratis y de código abierto (MIT). Corre en el plan Basic de AWS Amplify Gen 3, y la IA cuesta cerca de un centavo de dólar por usuario activo al mes.',
     },
     {
       q: '¿En qué idiomas habla?',

@@ -1,12 +1,17 @@
 // Alex, the invented person of the demo: 74 days into saving for a down payment, with a
-// believable month of lunches, rides and the occasional splurge. Seeded, so the demo looks the
-// same every time; dated relative to today, so it always looks alive.
+// believable month of lunches, rides and the occasional splurge, seven accounts (bank, savings,
+// cash, an index fund, crypto, a credit card and a student loan), monthly transfers to savings and
+// the card, market moves, and a few labels. Seeded, so the demo looks the same every time; dated
+// relative to today, so it always looks alive.
 import { addDays, isoDay } from './dates'
-import type { Entry, Goal, QuietDay } from './types'
+import type { Account, Entry, Goal, QuietDay } from './types'
 
 const DAYS = 74
 
-export function demoData(today = isoDay(new Date()), lang: 'en' | 'es' = 'en'): { goal: Goal; entries: Entry[]; quiet: QuietDay[] } {
+export function demoData(
+  today = isoDay(new Date()),
+  lang: 'en' | 'es' = 'en',
+): { goal: Goal; entries: Entry[]; quiet: QuietDay[]; accounts: Account[] } {
   const goal: Goal = {
     id: 'demo-goal',
     kind: 'home',
@@ -21,12 +26,31 @@ export function demoData(today = isoDay(new Date()), lang: 'en' | 'es' = 'en'): 
     pledgeRate: 0.02,
     cause: lang === 'es' ? 'Refrigerios escolares en mi barrio' : 'School meals for kids in my neighborhood',
   }
+  const es = lang === 'es'
+  const accounts: Account[] = [
+    { id: 'acc-checking', name: es ? 'Cuenta corriente' : 'Everyday checking', kind: 'checking', openingBalance: 3_150 },
+    { id: 'acc-savings', name: es ? 'Ahorro para la casa' : 'House fund savings', kind: 'savings', openingBalance: 12_400 },
+    { id: 'acc-cash', name: es ? 'Efectivo' : 'Cash wallet', kind: 'cash', openingBalance: 140 },
+    { id: 'acc-index', name: es ? 'Fondo indexado' : 'Index fund', kind: 'investment', openingBalance: 6_200 },
+    { id: 'acc-crypto', name: 'Bitcoin + Ether', kind: 'crypto', openingBalance: 2_050 },
+    { id: 'acc-card', name: es ? 'Tarjeta de crédito' : 'Credit card', kind: 'credit', openingBalance: -420 },
+    { id: 'acc-loan', name: es ? 'Crédito estudiantil' : 'Student loan', kind: 'loan', openingBalance: -9_300 },
+  ]
   const rand = mulberry32(42)
   const entries: Entry[] = []
   const quiet: QuietDay[] = []
   let id = 0
-  const push = (date: string, note: string, amount: number, category: Entry['category'], kind: Entry['kind'] = 'expense') =>
-    entries.push({ id: `demo-${++id}`, date, note, amount, category, kind, source: 'demo' })
+  const push = (
+    date: string,
+    note: string,
+    amount: number,
+    category: Entry['category'],
+    kind: Entry['kind'] = 'expense',
+    accountId = 'acc-checking',
+    extra: Partial<Entry> = {},
+  ) => entries.push({ id: `demo-${++id}`, date, note, amount, category, kind, source: 'demo', accountId, ...extra })
+  const transfer = (date: string, note: string, amount: number, from: string, to: string) =>
+    push(date, note, amount, 'transfer', 'transfer', from, { toAccountId: to })
 
   for (let i = 0; i < DAYS; i++) {
     const date = addDays(goal.startDate, i)
@@ -37,17 +61,36 @@ export function demoData(today = isoDay(new Date()), lang: 'en' | 'es' = 'en'): 
       quiet.push({ date })
       continue
     }
-    push(date, pick(rand, ['Lunch at the corner place', 'Salad bowl', 'Tacos with the team', 'Sushi lunch']), round(9 + rand() * 9), 'food')
-    if (rand() < 0.55) push(date, pick(rand, ['Uber to work', 'Bus card top-up', 'Metro']), round(3 + rand() * 11), 'transport')
-    if (rand() < 0.35) push(date, pick(rand, ['Coffee', 'Groceries', 'Bakery']), round(4 + rand() * 22), 'food')
-    if (rand() < 0.12) push(date, pick(rand, ['Movie night', 'Concert tickets', 'Streaming plan']), round(12 + rand() * 40), 'fun')
-    if (rand() < 0.08) push(date, pick(rand, ['Sneakers', 'Birthday gift', 'Headphones']), round(30 + rand() * 70), 'shopping')
-    if (i % 30 === 5) push(date, 'Rent', 1_250, 'home')
-    if (i % 30 === 12) push(date, 'Internet + phone', 68, 'bills')
-    if (i % 30 === 20) push(date, 'Pharmacy', round(14 + rand() * 20), 'health')
-    if (i === 40) push(date, 'Freelance logo design', 650, 'income', 'income')
+    const lunch = pick(rand, ['Lunch at the corner place', 'Salad bowl', 'Tacos with the team', 'Sushi lunch'])
+    push(date, lunch, round(9 + rand() * 9), 'food', 'expense', rand() < 0.3 ? 'acc-cash' : 'acc-card', lunch === 'Tacos with the team' ? { tags: ['work'] } : {})
+    if (rand() < 0.55) {
+      const ride = pick(rand, ['Uber to work', 'Bus card top-up', 'Metro'])
+      push(date, ride, round(3 + rand() * 11), 'transport', 'expense', 'acc-card', ride === 'Uber to work' ? { tags: ['work'] } : {})
+    }
+    if (rand() < 0.35) push(date, pick(rand, ['Coffee', 'Groceries', 'Bakery']), round(4 + rand() * 22), 'food', 'expense', 'acc-checking')
+    if (rand() < 0.12) push(date, pick(rand, ['Movie night', 'Concert tickets', 'Streaming plan']), round(12 + rand() * 40), 'fun', 'expense', 'acc-card', { tags: ['date-night'] })
+    if (rand() < 0.08) push(date, pick(rand, ['Sneakers', 'Birthday gift', 'Headphones']), round(30 + rand() * 70), 'shopping', 'expense', 'acc-card')
+    if (i % 30 === 5) push(date, 'Rent', 1_250, 'home', 'expense', 'acc-checking')
+    if (i % 30 === 6) transfer(date, es ? 'Ahorro del mes' : 'Monthly saving', 1_200, 'acc-checking', 'acc-savings')
+    if (i % 30 === 8) transfer(date, es ? 'Pago de la tarjeta' : 'Card payment', 560, 'acc-checking', 'acc-card')
+    if (i % 30 === 9) transfer(date, es ? 'Aporte al fondo' : 'Index fund contribution', 300, 'acc-checking', 'acc-index')
+    if (i % 30 === 9) transfer(date, es ? 'Cuota del crédito' : 'Student loan payment', 250, 'acc-checking', 'acc-loan')
+    if (i % 30 === 12) push(date, 'Internet + phone', 68, 'bills', 'expense', 'acc-checking')
+    if (i % 30 === 20) push(date, 'Pharmacy', round(14 + rand() * 20), 'health', 'expense', 'acc-card')
+    if (i === 40) push(date, 'Freelance logo design', 650, 'income', 'income', 'acc-checking', { tags: ['freelance'] })
+    if (i === 41) push(date, 'Weekend trip: bus tickets', 46, 'transport', 'expense', 'acc-card', { tags: ['trip'] })
+    if (i === 42) push(date, 'Weekend trip: cabin', 180, 'fun', 'expense', 'acc-card', { tags: ['trip'] })
+    if (i === 30 || i === 60) push(date, es ? 'Retiro de cajero' : 'ATM withdrawal', 100, 'transfer', 'transfer', 'acc-checking', { toAccountId: 'acc-cash' })
+    if (i % 14 === 13) push(date, es ? 'Cambio de precio' : 'Market move', round((rand() - 0.42) * 260), 'adjustment', 'adjustment', 'acc-crypto')
+    if (i % 30 === 29) push(date, es ? 'Rendimiento del mes' : 'Monthly return', round(40 + rand() * 90), 'adjustment', 'adjustment', 'acc-index')
   }
-  return { goal, entries, quiet }
+  // The salary is part of the goal's monthly income, so it never appears as an entry; it lands in
+  // checking as a value update so the account balances stay believable.
+  const real = entries.filter((e) => e.kind !== 'adjustment' || e.amount !== 0)
+  for (let m = 0; m * 30 + 1 < DAYS; m++) {
+    real.push({ id: `demo-pay-${m}`, date: addDays(goal.startDate, m * 30 + 1), note: es ? 'Nómina' : 'Paycheck', amount: 4_800, category: 'adjustment', kind: 'adjustment', source: 'demo', accountId: 'acc-checking' })
+  }
+  return { goal, entries: real.sort((a, b) => a.date.localeCompare(b.date)), quiet, accounts }
 }
 
 function round(n: number): number {

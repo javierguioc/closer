@@ -7,13 +7,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Snapshot } from '@/lib/ai/port'
 import { errorMessage } from '@/lib/i18n'
 
-import { callAi, useRumbo } from './rumbo-context'
+import { callAi, useCloser } from './closer-context'
 import { Card, focusRing } from './ui'
 
 type Msg = { role: 'me' | 'coach' | 'error'; text: string; retry?: string }
 
 export function Coach() {
-  const { t, lang, goal, derived, mode } = useRumbo()
+  const { t, lang, goal, derived, mode } = useCloser()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)

@@ -1,5 +1,6 @@
-// The domain of Rumbo: one North Star goal and the money that moves towards it or away from it.
-// Amounts are plain numbers in the goal's currency (whole units: pesos, dollars).
+// The domain of Closer: one North Star goal, the accounts the money lives in, and the money that
+// moves towards the goal or away from it. Amounts are plain numbers in the goal's currency
+// (whole units: dollars, pesos).
 
 export type Currency = 'COP' | 'USD' | 'MXN' | 'EUR'
 
@@ -26,7 +27,9 @@ export type Goal = {
   cause?: string
 }
 
-export type EntryKind = 'expense' | 'income'
+/** expense and income move the goal; a transfer moves money between two accounts; an adjustment
+ * records a change of value (an investment or crypto that went up or down). */
+export type EntryKind = 'expense' | 'income' | 'transfer' | 'adjustment'
 
 export type EntrySource = 'text' | 'photo' | 'manual' | 'demo'
 
@@ -42,8 +45,13 @@ export type Category =
   | 'giving'
   | 'other'
   | 'income'
+  | 'transfer'
+  | 'adjustment'
 
-export const CATEGORIES: Category[] = [
+/** The categories an expense can have (income, transfers and value updates have their own). */
+export type SpendCategory = Exclude<Category, 'income' | 'transfer' | 'adjustment'>
+
+export const CATEGORIES: SpendCategory[] = [
   'food',
   'transport',
   'home',
@@ -65,6 +73,28 @@ export type Entry = {
   category: Category
   note: string
   source: EntrySource
+  /** The account the money left (expense, transfer) or arrived in (income, adjustment). */
+  accountId?: string
+  /** For a transfer: the account the money arrived in. */
+  toAccountId?: string
+  /** Free labels such as «work» or «trip», for filtering. Lower case, no «#». */
+  tags?: string[]
+}
+
+export type AccountKind = 'cash' | 'checking' | 'savings' | 'investment' | 'crypto' | 'retirement' | 'property' | 'credit' | 'loan'
+
+export const ACCOUNT_KINDS: AccountKind[] = ['cash', 'checking', 'savings', 'investment', 'crypto', 'retirement', 'property', 'credit', 'loan']
+
+/** Kinds whose balance is money owed: stored as a negative number. */
+export const LIABILITY_KINDS: ReadonlySet<AccountKind> = new Set(['credit', 'loan'])
+
+/** Where money lives. Its balance is the opening balance plus every entry that touches it. */
+export type Account = {
+  id: string
+  name: string
+  kind: AccountKind
+  /** Positive for what you own, negative for what you owe. */
+  openingBalance: number
 }
 
 /** A day with no spending that the user marked on purpose: it keeps the streak alive. */

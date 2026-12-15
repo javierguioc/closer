@@ -7,7 +7,7 @@ import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type LanguageModel } from 'ai'
 
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
-import type { Category, ParsedEntry } from '../types'
+import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
 import type { AiPort, Example, Snapshot } from './port'
 
@@ -79,7 +79,7 @@ export class BedrockAi implements AiPort {
 
   async categorize(notes: string[], examples: Example[]) {
     if (notes.length === 0) return []
-    const protoKeys = Object.keys(CATEGORY_PROTOTYPES) as Exclude<Category, 'income'>[]
+    const protoKeys = Object.keys(CATEGORY_PROTOTYPES) as SpendCategory[]
     const memory = examples.slice(0, 60)
     const vectors = await this.embed([
       ...notes,
@@ -113,7 +113,7 @@ export class BedrockAi implements AiPort {
   async coach(question: string, s: Snapshot): Promise<string> {
     const { text } = await generateText({
       model: this.model,
-      instructions: `You are Rumbo, a warm, upbeat money coach for people in Latin America and beyond. Answer in ${s.lang === 'es' ? 'Spanish' : 'English'}, in at most 90 words, no markdown headings, at most 3 short bullet points. Use ONLY the numbers in the JSON snapshot; never invent amounts, dates or facts. Give one concrete, doable action for this week and say how it moves the arrival date when the snapshot allows. Encourage, never shame. If asked for investment advice, say you are not a licensed advisor and stick to spending and saving habits.`,
+      instructions: `You are Closer, a warm, upbeat money coach for people in Latin America and beyond. Answer in ${s.lang === 'es' ? 'Spanish' : 'English'}, in at most 90 words, no markdown headings, at most 3 short bullet points. Use ONLY the numbers in the JSON snapshot; never invent amounts, dates or facts. Give one concrete, doable action for this week and say how it moves the arrival date when the snapshot allows. Encourage, never shame. If asked for investment advice, say you are not a licensed advisor and stick to spending and saving habits.`,
       prompt: `Snapshot: ${JSON.stringify(s)}\nQuestion: """${question.slice(0, 400)}"""`,
       maxOutputTokens: 350,
       temperature: 0.5,

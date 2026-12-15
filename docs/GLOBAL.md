@@ -1,8 +1,8 @@
-# Rumbo — global document
+# Closer — global document
 
 > **Your road to your first million.** Pick a goal that matters (your first $1,000,000, your
 > own home, a safety net for your family), log what you spend in plain words or with a photo,
-> and Rumbo tells you every day how far you are, how long your streak is and when, at your
+> and Closer tells you every day how far you are, how long your streak is and when, at your
 > pace, you will get there.
 
 Built for the AWS **Amplify Your Ideas** competition (Dec 7, 2026 – Jan 15, 2027), category
@@ -16,7 +16,7 @@ month ends with the same question: *where did the money go?* Budget apps ask her
 she doesn't have time for, and none of them tells her the only thing she cares about: **how far
 is my dream, today?**
 
-Expense trackers are boring because they look backwards. Rumbo looks **forward**: every peso
+Expense trackers are boring because they look backwards. Closer looks **forward**: every peso
 you don't spend is a step towards the goal, and the app shows that step.
 
 ## 2. The hooks (why people come back every day)
@@ -32,7 +32,7 @@ you don't spend is a step towards the goal, and the app shows that step.
 | **AI coach** | «How do I get there faster?»: an answer built from *your* numbers, never invented ones |
 | **Give-back pledge** | At every 10% milestone you choose to give 1% to a cause you pick: your **impact meter** grows with your goal |
 
-The give-back pledge is a promise the user makes to themselves and tracks in the app; Rumbo
+The give-back pledge is a promise the user makes to themselves and tracks in the app; Closer
 never moves money.
 
 ## 3. Architecture

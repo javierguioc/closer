@@ -1,7 +1,7 @@
 // What each category is called and looks like, and the words that hint at it (English and
 // Spanish, the slang of Colombia and Mexico included). The keyword guess is the offline fallback;
 // with AWS, Titan embeddings decide (src/lib/ai/bedrock.ts) and learn from the user's corrections.
-import type { Category } from './types'
+import type { Category, SpendCategory } from './types'
 
 export const CATEGORY_META: Record<Category, { emoji: string; color: string; en: string; es: string }> = {
   food: { emoji: '🍽️', color: '#ff8a3d', en: 'Food', es: 'Comida' },
@@ -15,6 +15,8 @@ export const CATEGORY_META: Record<Category, { emoji: string; color: string; en:
   giving: { emoji: '💛', color: '#ffd23d', en: 'Giving', es: 'Dar' },
   other: { emoji: '✨', color: '#94a3b8', en: 'Other', es: 'Otro' },
   income: { emoji: '💰', color: '#22c55e', en: 'Income', es: 'Ingreso' },
+  transfer: { emoji: '🔁', color: '#94a3b8', en: 'Transfer', es: 'Transferencia' },
+  adjustment: { emoji: '📈', color: '#94a3b8', en: 'Value update', es: 'Cambio de valor' },
 }
 
 const KEYWORDS: [Category, string[]][] = [
@@ -42,7 +44,7 @@ export function guessCategory(text: string): { category: Category; confidence: n
 
 /** Short descriptions the embedding model compares an expense with, when the user has no
  * history yet: one «prototype» per category. */
-export const CATEGORY_PROTOTYPES: Record<Exclude<Category, 'income'>, string> = {
+export const CATEGORY_PROTOTYPES: Record<SpendCategory, string> = {
   food: 'food, lunch, dinner, restaurant, groceries, coffee, delivery — comida, almuerzo, mercado, domicilio',
   transport: 'transport, taxi, uber, bus, metro, fuel, parking, flight — transporte, gasolina, peaje',
   home: 'home, rent, mortgage, furniture, building fee — arriendo, administración, hogar',

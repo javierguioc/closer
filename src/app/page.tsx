@@ -2,7 +2,7 @@ import { App } from '@/components/app'
 
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site'
 
-// Structured data for search engines and AI crawlers: what Rumbo is, that it is free and open.
+// Structured data for search engines and AI crawlers: what Closer is, that it is free and open.
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',

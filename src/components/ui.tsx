@@ -66,9 +66,9 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="h-full w-full overflow-visible" aria-hidden>
         <defs>
           <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#7c5cff" />
-            <stop offset="50%" stopColor="#22d3ee" />
-            <stop offset="100%" stopColor="#ffcf4a" />
+            <stop offset="0%" stopColor="var(--ring-a)" />
+            <stop offset="55%" stopColor="var(--ring-b)" />
+            <stop offset="100%" stopColor="var(--ring-c)" />
           </linearGradient>
           <filter id={`f${id}`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="6" />
@@ -84,7 +84,7 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
               cx={size / 2 + (r + stroke) * Math.cos(a)}
               cy={size / 2 + (r + stroke) * Math.sin(a)}
               r={reached ? 3.2 : 2}
-              fill={reached ? '#ffcf4a' : 'var(--tick)'}
+              fill={reached ? 'var(--gold)' : 'var(--tick)'}
             />
           )
         })}
@@ -101,7 +101,7 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
           initial={reduce ? false : { strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - clamped) }}
           transition={{ duration: reduce ? 0 : 1.6, ease: [0.16, 1, 0.3, 1] }}
-          style={{ filter: 'drop-shadow(0 0 14px rgba(124,92,255,.55))' }}
+          style={{ filter: 'drop-shadow(0 0 12px var(--glow))' }}
         />
         <motion.circle
           cx={head.x}
@@ -141,7 +141,7 @@ export function Flame({ size = 28, lit = true }: { size?: number; lit?: boolean 
 
 export function burst(kind: 'milestone' | 'streak') {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const colors = kind === 'milestone' ? ['#ffcf4a', '#7c5cff', '#22d3ee', '#ffffff'] : ['#ff7a3d', '#ffcf4a', '#ff4d2e']
+  const colors = kind === 'milestone' ? ['#f5c451', '#10b981', '#6ee7b7', '#ffffff'] : ['#ff7a3d', '#f5c451', '#ff4d2e']
   confetti({ particleCount: 140, spread: 90, startVelocity: 45, origin: { y: 0.35 }, colors, scalar: 1.1 })
   setTimeout(() => confetti({ particleCount: 80, angle: 60, spread: 70, origin: { x: 0, y: 0.6 }, colors }), 220)
   setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 70, origin: { x: 1, y: 0.6 }, colors }), 380)

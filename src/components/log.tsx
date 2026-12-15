@@ -10,14 +10,14 @@ import { errorMessage } from '@/lib/i18n'
 import { formatMoney } from '@/lib/money'
 import { CATEGORIES, type Category, type EntrySource, type ParsedEntry } from '@/lib/types'
 
-import { callAi, useRumbo } from './rumbo-context'
+import { callAi, useCloser } from './closer-context'
 import { Button, Card, focusRing } from './ui'
 
 type Pending = ParsedEntry & { source: EntrySource }
 type Note = { text: string; tone: 'info' | 'error' }
 
 export function LogBox({ compact = false, initialText = '', onAdded }: { compact?: boolean; initialText?: string; onAdded?: () => void }) {
-  const { t, lang, goal, mode, examples, addEntries } = useRumbo()
+  const { t, lang, goal, mode, examples, addEntries } = useCloser()
   const [text, setText] = useState(initialText)
   const [pending, setPending] = useState<Pending[]>([])
   const [busy, setBusy] = useState<'text' | 'photo' | 'save' | null>(null)

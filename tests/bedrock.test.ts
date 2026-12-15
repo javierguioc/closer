@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { BedrockAi } from '@/lib/ai/bedrock'
 import type { Snapshot } from '@/lib/ai/port'
 import { CATEGORY_PROTOTYPES } from '@/lib/categories'
-import type { Category } from '@/lib/types'
+import type { Category, SpendCategory } from '@/lib/types'
 
 ;(globalThis as { AI_SDK_LOG_WARNINGS?: boolean }).AI_SDK_LOG_WARNINGS = false
 
@@ -27,7 +27,7 @@ function answer(text: string): LanguageModelV4GenerateResult {
 const llm = (text: string) => new MockLanguageModelV4({ doGenerate: answer(text) })
 
 // A tiny vector space: one axis per category (the prototypes are its unit vectors) plus two free axes.
-const PROTO_KEYS = Object.keys(CATEGORY_PROTOTYPES) as Exclude<Category, 'income'>[]
+const PROTO_KEYS = Object.keys(CATEGORY_PROTOTYPES) as SpendCategory[]
 const DIM = PROTO_KEYS.length + 2
 const FREE_A = PROTO_KEYS.length
 const FREE_B = PROTO_KEYS.length + 1
@@ -38,7 +38,7 @@ function axis(i: number, weight = 1): number[] {
   return v
 }
 const add = (a: number[], b: number[]) => a.map((x, i) => x + b[i])
-const cat = (c: Exclude<Category, 'income'>, weight = 1) => axis(PROTO_KEYS.indexOf(c), weight)
+const cat = (c: SpendCategory, weight = 1) => axis(PROTO_KEYS.indexOf(c), weight)
 
 /** An embedder that knows the prototypes and the vectors a test gives it; anything else sits on FREE_B. */
 function embedder(known: Record<string, number[]> = {}) {

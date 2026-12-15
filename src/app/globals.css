@@ -1,55 +1,65 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #07060f;
-  --ink: #f4f2ff;
-  --muted: #bcb8d6; /* ≥ 4.5:1 even on the brightest aurora glow under a glass card */
+  --bg: #070b0a;
+  --ink: #eef4f1;
+  --muted: #a7b5af; /* ≥ 4.5:1 on the glass cards */
   --line: rgba(255, 255, 255, 0.09);
-  --glass: rgba(255, 255, 255, 0.055);
-  --glass-strong: rgba(255, 255, 255, 0.09);
-  --brand: #7c5cff;
-  --brand-2: #22d3ee;
-  --gold: #ffcf4a;
-  --flame: #ff7a3d;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.075);
+  /* One calm brand hue (emerald: money that grows), gold only for milestones, orange only for streaks. */
+  --brand: #10b981;
+  --brand-2: #34d399;
+  --brand-strong: #047857; /* button fills: white text stays ≥ 4.5:1 */
+  --gold: #f5c451;
+  --flame: #fb923c;
   --good: #34d399;
   --bad: #fb7185;
-  /* Surfaces drawn as a tint over the background: white in the dark theme, ink in the light one. */
   --fill: 255 255 255;
-  --panel: #16112c;
-  --panel-2: #0d0b1c;
+  --panel: #0f1714;
+  --panel-2: #0a100e;
   --track: rgba(255, 255, 255, 0.07);
-  --tick: rgba(255, 255, 255, 0.25);
-  --ring-head: #ffffff;
-  --headline: linear-gradient(100deg, #fff 0%, #c9bcff 40%, #7dd9ff 70%, #ffd27a 100%);
+  --tick: rgba(255, 255, 255, 0.22);
+  --ring-head: #ecfdf5;
+  --ring-a: #6ee7b7;
+  --ring-b: #10b981;
+  --ring-c: #047857;
+  --glow: rgba(16, 185, 129, 0.45);
+  --headline: linear-gradient(100deg, #ffffff 0%, #d1fae5 55%, #6ee7b7 100%);
   --aurora-strength: 1;
-  --grain: 0.06;
+  --grain: 0.05;
   color-scheme: dark;
 }
 
 /* The light theme: the same tokens, re-tuned so text keeps ≥ 4.5:1 on the pale glass. The theme
    is chosen before the first paint by the inline script in layout.tsx (system, light or dark). */
 :root[data-theme='light'] {
-  --bg: #f6f4ff;
-  --ink: #17132e;
-  --muted: #565170;
-  --line: rgba(23, 19, 46, 0.12);
-  --glass: rgba(255, 255, 255, 0.55);
-  --glass-strong: rgba(255, 255, 255, 0.8);
-  --brand: #6544f5;
-  --brand-2: #0e7490;
+  --bg: #f4f7f5;
+  --ink: #0f1a16;
+  --muted: #4b5a54;
+  --line: rgba(15, 26, 22, 0.12);
+  --glass: rgba(255, 255, 255, 0.6);
+  --glass-strong: rgba(255, 255, 255, 0.85);
+  --brand: #047857;
+  --brand-2: #047857;
+  --brand-strong: #047857;
   --gold: #a16207;
   --flame: #c2410c;
   --good: #047857;
   --bad: #be123c;
-  --fill: 23 19 46;
+  --fill: 15 26 22;
   --panel: #ffffff;
   --panel-2: #ffffff;
-  --track: rgba(23, 19, 46, 0.08);
-  --tick: rgba(23, 19, 46, 0.25);
-  --ring-head: #6544f5;
-  --headline: linear-gradient(100deg, #2a1f6b 0%, #6544f5 45%, #0e7490 75%, #a16207 100%);
-  --aurora-strength: 0.55;
-  --grain: 0.03;
+  --track: rgba(15, 26, 22, 0.08);
+  --tick: rgba(15, 26, 22, 0.25);
+  --ring-head: #047857;
+  --ring-a: #34d399;
+  --ring-b: #059669;
+  --ring-c: #065f46;
+  --glow: rgba(4, 120, 87, 0.25);
+  --headline: linear-gradient(100deg, #0f1a16 0%, #065f46 60%, #047857 100%);
+  --aurora-strength: 0.6;
+  --grain: 0.025;
   /* The tinted status text the components use (Tailwind palette), darkened for a light page. */
   --color-emerald-100: #065f46;
   --color-emerald-300: #047857;
@@ -69,6 +79,7 @@
   --color-line: var(--line);
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
+  --color-brand-strong: var(--brand-strong);
   --color-gold: var(--gold);
   --color-flame: var(--flame);
   --color-good: var(--good);
@@ -98,10 +109,9 @@ body {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(40vmax 40vmax at 15% 20%, rgba(124, 92, 255, 0.35), transparent 60%),
-    radial-gradient(35vmax 35vmax at 85% 15%, rgba(34, 211, 238, 0.22), transparent 60%),
-    radial-gradient(45vmax 45vmax at 70% 85%, rgba(255, 122, 61, 0.18), transparent 60%),
-    radial-gradient(30vmax 30vmax at 20% 90%, rgba(255, 207, 74, 0.12), transparent 60%);
+    radial-gradient(42vmax 42vmax at 18% 18%, rgba(16, 185, 129, 0.20), transparent 62%),
+    radial-gradient(36vmax 36vmax at 85% 12%, rgba(20, 184, 166, 0.10), transparent 60%),
+    radial-gradient(40vmax 40vmax at 75% 90%, rgba(245, 196, 81, 0.07), transparent 60%);
   filter: blur(20px);
   opacity: var(--aurora-strength);
   animation: drift 28s ease-in-out infinite alternate;
@@ -137,8 +147,8 @@ body {
 }
 
 .btn-glow {
-  background: linear-gradient(100deg, var(--brand), #a855f7 45%, var(--brand-2));
-  box-shadow: 0 10px 30px -10px rgba(124, 92, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: linear-gradient(180deg, #059669, var(--brand-strong));
+  box-shadow: 0 10px 28px -12px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .shine {
@@ -158,7 +168,7 @@ body {
 }
 
 .flame {
-  filter: drop-shadow(0 0 12px rgba(255, 122, 61, 0.7));
+  filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.6));
   animation: flicker 1.6s ease-in-out infinite;
   transform-origin: 50% 90%;
 }

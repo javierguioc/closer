@@ -1,13 +1,15 @@
 'use client'
 // Where the user's goal and entries live. One interface, three places:
 //   demo  — Alex's invented data, in memory (judges try it with one click; nothing is sent anywhere)
-//   local — this browser only, for trying Rumbo without an account or offline development
+//   local — this browser only, for trying Closer without an account or offline development
 //   cloud — Amplify Gen 3: Postgres through the Data API, each row owned by its user (RLS)
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 
-import type { Entry, Goal, QuietDay } from './types'
+import type { Account, Entry, Goal, QuietDay } from './types'
 
-export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[] }
+export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[]; accounts: Account[] }
+
+export const emptySnapshot = (): Snapshot => ({ goal: null, entries: [], quiet: [], accounts: [] })
 
 export interface Store {
   readonly mode: 'demo' | 'local' | 'cloud'
@@ -17,6 +19,8 @@ export interface Store {
   deleteEntry(id: string): Promise<void>
   updateEntry(entry: Entry): Promise<void>
   addQuiet(date: string): Promise<void>
+  saveAccount(account: Account): Promise<Account>
+  deleteAccount(id: string): Promise<void>
 }
 
 const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).toString()
@@ -53,18 +57,37 @@ export class MemoryStore implements Store {
     if (!this.data.quiet.some((q) => q.date === date)) this.data.quiet.push({ date })
     this.save()
   }
+  async saveAccount(account: Account) {
+    const saved = { ...account, id: account.id || uid() }
+    const i = this.data.accounts.findIndex((a) => a.id === saved.id)
+    if (i >= 0) this.data.accounts[i] = saved
+    else this.data.accounts.push(saved)
+    this.save()
+    return saved
+  }
+  async deleteAccount(id: string) {
+    this.data.accounts = this.data.accounts.filter((a) => a.id !== id)
+    // Its entries stay (they still count for the goal) but no longer point at it.
+    this.data.entries = this.data.entries.map((e) =>
+      e.accountId === id || e.toAccountId === id
+        ? { ...e, accountId: e.accountId === id ? undefined : e.accountId, toAccountId: e.toAccountId === id ? undefined : e.toAccountId }
+        : e,
+    )
+    this.save()
+  }
   private save() {
     this.persist?.(this.data)
   }
 }
 
-const LOCAL_KEY = 'rumbo.local.v1'
+const LOCAL_KEY = 'closer.local.v1'
 
 export function localStore(): MemoryStore {
-  let data: Snapshot = { goal: null, entries: [], quiet: [] }
+  let data: Snapshot = emptySnapshot()
   try {
     const raw = localStorage.getItem(LOCAL_KEY)
-    if (raw) data = JSON.parse(raw) as Snapshot
+    // Copies saved before accounts existed simply start with none.
+    if (raw) data = { ...emptySnapshot(), ...(JSON.parse(raw) as Partial<Snapshot>) }
   } catch {
     // A broken copy starts clean rather than blocking the app.
   }
@@ -109,7 +132,16 @@ type EntryRow = {
   category: Entry['category']
   note: string
   source: Entry['source']
+  account_id: string | null
+  to_account_id: string | null
+  tags: string[] | null
 }
+
+type AccountRow = { id: string; name: string; kind: Account['kind']; opening_balance: number }
+
+const ENTRY_COLUMNS = 'id, day, kind, amount, category, note, source, account_id, to_account_id, tags'
+
+const fromAccount = (r: AccountRow): Account => ({ id: r.id, name: r.name, kind: r.kind, openingBalance: Number(r.opening_balance) })
 
 const fromGoal = (r: GoalRow): Goal => ({
   id: r.id,
@@ -148,6 +180,21 @@ const fromEntry = (r: EntryRow): Entry => ({
   category: r.category,
   note: r.note,
   source: r.source,
+  accountId: r.account_id ?? undefined,
+  toAccountId: r.to_account_id ?? undefined,
+  tags: r.tags?.length ? r.tags : undefined,
+})
+
+const toEntry = (e: Omit<Entry, 'id'>) => ({
+  day: e.date,
+  kind: e.kind,
+  amount: e.amount,
+  category: e.category,
+  note: e.note,
+  source: e.source,
+  account_id: e.accountId ?? null,
+  to_account_id: e.kind === 'transfer' ? (e.toAccountId ?? null) : null,
+  tags: e.tags ?? [],
 })
 
 export class CloudStore implements Store {
@@ -155,16 +202,18 @@ export class CloudStore implements Store {
   constructor(private readonly db: Backend) {}
 
   async load(): Promise<Snapshot> {
-    const [g, e, q] = await Promise.all([
+    const [g, e, q, a] = await Promise.all([
       this.db.from('goals').select('*').order('created_at', { ascending: false }).limit(1),
-      this.db.from('entries').select('id, day, kind, amount, category, note, source').order('day').limit(5000),
+      this.db.from('entries').select(ENTRY_COLUMNS).order('day').limit(5000),
       this.db.from('quiet_days').select('day').limit(2000),
+      this.db.from('accounts').select('id, name, kind, opening_balance').order('created_at').limit(200),
     ])
-    for (const r of [g, e, q]) if (r.error) throw new Error(r.error.code ?? 'load_failed')
+    for (const r of [g, e, q, a]) if (r.error) throw new Error(r.error.code ?? 'load_failed')
     return {
       goal: g.data?.[0] ? fromGoal(g.data[0] as GoalRow) : null,
       entries: (e.data as EntryRow[]).map(fromEntry),
       quiet: (q.data as { day: string }[]).map((x) => ({ date: x.day })),
+      accounts: (a.data as AccountRow[]).map(fromAccount),
     }
   }
 
@@ -178,8 +227,7 @@ export class CloudStore implements Store {
   }
 
   async addEntries(entries: Omit<Entry, 'id'>[]): Promise<Entry[]> {
-    const rows = entries.map((e) => ({ day: e.date, kind: e.kind, amount: e.amount, category: e.category, note: e.note, source: e.source }))
-    const res = await this.db.from('entries').insert(rows).select('id, day, kind, amount, category, note, source')
+    const res = await this.db.from('entries').insert(entries.map(toEntry)).select(ENTRY_COLUMNS)
     if (res.error) throw new Error(res.error.code ?? 'save_failed')
     return (res.data as EntryRow[]).map(fromEntry)
   }
@@ -192,7 +240,7 @@ export class CloudStore implements Store {
   async updateEntry(entry: Entry) {
     const res = await this.db
       .from('entries')
-      .update({ day: entry.date, kind: entry.kind, amount: entry.amount, category: entry.category, note: entry.note })
+      .update((({ source: _source, ...row }) => row)(toEntry(entry)))
       .eq('id', entry.id)
     if (res.error) throw new Error(res.error.code ?? 'update_failed')
   }
@@ -200,5 +248,20 @@ export class CloudStore implements Store {
   async addQuiet(date: string) {
     const res = await this.db.from('quiet_days').upsert({ day: date }, { onConflict: 'owner_id,day' })
     if (res.error) throw new Error(res.error.code ?? 'save_failed')
+  }
+
+  async saveAccount(account: Account): Promise<Account> {
+    const row = { name: account.name, kind: account.kind, opening_balance: account.openingBalance }
+    const res = account.id
+      ? await this.db.from('accounts').update(row).eq('id', account.id).select('id, name, kind, opening_balance')
+      : await this.db.from('accounts').insert(row).select('id, name, kind, opening_balance')
+    if (res.error || !res.data?.[0]) throw new Error(res.error?.code ?? 'save_failed')
+    return fromAccount(res.data[0] as AccountRow)
+  }
+
+  async deleteAccount(id: string) {
+    // The foreign keys set the entries' account to null: they stay and keep counting for the goal.
+    const res = await this.db.from('accounts').delete().eq('id', id)
+    if (res.error) throw new Error(res.error.code ?? 'delete_failed')
   }
 }

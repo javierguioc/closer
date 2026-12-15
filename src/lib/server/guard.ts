@@ -48,7 +48,7 @@ export async function admit(request: Request): Promise<Caller> {
 async function identify(request: Request): Promise<Caller> {
   const url = process.env.AMPLIFY_BACKEND_URL
   const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
-  const demo = request.headers.get('x-rumbo-demo') === '1'
+  const demo = request.headers.get('x-closer-demo') === '1'
 
   if (url && key && !demo) {
     const auth = createServerAuth({

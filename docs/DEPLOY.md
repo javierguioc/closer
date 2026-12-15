@@ -1,6 +1,6 @@
-# Deploying Rumbo on AWS
+# Deploying Closer on AWS
 
-Rumbo runs on **AWS Amplify Gen 3** (hosting, Postgres, sign-in, Data API) on the **Basic plan
+Closer runs on **AWS Amplify Gen 3** (hosting, Postgres, sign-in, Data API) on the **Basic plan
 ($0)**, with **Amazon Bedrock** for the AI. A person or a coding agent can follow these steps;
 each says what it changes.
 
@@ -44,7 +44,7 @@ The first deploy with a backend waits while its database is created (minutes, up
 ## 3. Connect Bedrock (once)
 
 ```bash
-aws amplifygen3 integration connect bedrock --name rumbo_ai --app rumbo --env preview --env production
+aws amplifygen3 integration connect bedrock --name closer_ai --app closer --env preview --env production
 aws amplifygen3 var set AI_MODEL_ID us.amazon.nova-lite-v1:0 -e preview -e production
 aws amplifygen3 var set AI_PROVIDER bedrock -e preview -e production
 npm run deploy:preview
@@ -59,7 +59,7 @@ the playground, so the account has access before the app calls them.
 and the per-user cap are the real ceilings. Also create an AWS Budgets alarm:
 
 ```bash
-aws budgets create-budget --account-id <id> --budget '{"BudgetName":"rumbo","BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
+aws budgets create-budget --account-id <id> --budget '{"BudgetName":"closer","BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
   --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":80},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"<you@example.com>"}]}]'
 ```
 
