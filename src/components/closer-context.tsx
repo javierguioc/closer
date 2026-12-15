@@ -4,13 +4,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { netWorth, type NetWorth } from '@/lib/accounts'
-import { demoData, isoToday } from '@/lib/demo'
+import { demoFor, isoToday, type DemoPersona } from '@/lib/demo'
 import { addDays } from '@/lib/dates'
 import { forecast, type Forecast } from '@/lib/forecast'
 import { DICTS, type Dict, type Lang } from '@/lib/i18n'
 import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress } from '@/lib/progress'
 import { backend, CloudStore, emptySnapshot, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
-import type { Account, Category, Entry, Goal } from '@/lib/types'
+import { startupMetrics, type StartupMetrics } from '@/lib/startup'
+import { dailyTips, type Tip } from '@/lib/tips'
+import { goalMode, type Account, type Category, type Entry, type Goal, type GoalMode } from '@/lib/types'
 
 export type Mode = 'demo' | 'local' | 'cloud'
 
@@ -28,6 +30,13 @@ type Derived = {
   last30: { byCategory: { category: Category; amount: number }[]; big: { note: string; amount: number }[] }
   /** Balances, assets, debts and net worth across the user's accounts. */
   wealth: NetWorth
+  mode: GoalMode
+  /** Startup mode: burn, revenue, runway, CAC, LTV… (null otherwise). */
+  startup: StartupMetrics | null
+  /** Startup mode: months of runway against the months the goal wants, 0–1 (1 when profitable). */
+  runwayRatio: number | null
+  /** Today's two or three recommendations, from the user's own numbers. */
+  tips: Tip[]
 }
 
 type Ctx = {
@@ -42,7 +51,7 @@ type Ctx = {
   derived: Derived | null
   /** Examples of the user's own categories, for the AI to learn from. */
   examples: { note: string; category: Category }[]
-  startDemo: () => Promise<void>
+  startDemo: (persona?: DemoPersona) => Promise<void>
   startLocal: () => Promise<void>
   startCloud: () => Promise<void>
   exit: () => void
@@ -85,9 +94,12 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(MODE_KEY, s.mode)
   }, [])
 
-  const startDemo = useCallback(async () => {
-    await open(new MemoryStore('demo', demoData(today, lang)))
-  }, [open, today, lang])
+  const startDemo = useCallback(
+    async (persona: DemoPersona = 'alex') => {
+      await open(new MemoryStore('demo', demoFor(persona, today, lang)))
+    },
+    [open, today, lang],
+  )
   const startLocal = useCallback(async () => open(localStore()), [open])
   const startCloud = useCallback(async () => {
     const db = backend()
@@ -107,7 +119,10 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       setLangState(lang)
       try {
         // A shared link straight into the demo: /?demo (with &tab=wealth to open a tab).
-        if (params.has('demo') && !chosen.current) await open(new MemoryStore('demo', demoData(today, lang)))
+        const persona = params.get('demo')
+        if (params.has('demo') && !chosen.current) {
+          await open(new MemoryStore('demo', demoFor(persona === 'family' || persona === 'startup' ? persona : 'alex', today, lang)))
+        }
         else if (mode === 'local' && !chosen.current) await startLocal()
         else if (mode === 'cloud' && backend()) {
           const { data: s } = await backend()!.auth.getSession()
@@ -161,9 +176,9 @@ export function CloserProvider({ children }: { children: ReactNode }) {
         byCategory: [...byCat].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
         big: [...recent].sort((a, b) => b.amount - a.amount).slice(0, 3).map((e) => ({ note: e.note, amount: e.amount })),
       },
-      wealth: netWorth(data.accounts, data.entries),
+      ...modeDerived(goal, data, today, p, series, lang),
     }
-  }, [data, today])
+  }, [data, today, lang])
 
   const examples = useMemo(
     () =>
@@ -227,6 +242,38 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     clearCelebrate: () => setCelebrate(null),
   }
   return <CloserContext.Provider value={value}>{children}</CloserContext.Provider>
+}
+
+/** What depends on the goal's mode: net worth, startup metrics and runway, and today's tips. */
+function modeDerived(
+  goal: Goal,
+  data: Snapshot,
+  today: string,
+  p: Progress,
+  series: { day: string; net: number }[],
+  lang: Lang,
+): Pick<Derived, 'wealth' | 'mode' | 'startup' | 'runwayRatio' | 'tips'> {
+  const wealth = netWorth(data.accounts, data.entries)
+  const mode = goalMode(goal)
+  // A startup's cash is its bank accounts when it has them; otherwise the goal's running balance.
+  const startup = mode === 'startup' ? startupMetrics(goal, data.entries, today, data.accounts.length ? wealth.liquid : p.saved) : null
+  const runwayRatio = startup ? (startup.runwayMonths === null ? 1 : Math.min(1, startup.runwayMonths / Math.max(1, goal.target))) : null
+  const st = streak(goal, data.entries, data.quiet, today)
+  const tips = dailyTips({
+    goal,
+    entries: data.entries,
+    quiet: data.quiet,
+    today,
+    lang,
+    series,
+    remaining: p.remaining,
+    allowance: p.allowance,
+    spentToday: p.spentToday,
+    streak: st.current,
+    wealth: data.accounts.length ? wealth : null,
+    startup,
+  })
+  return { wealth, mode, startup, runwayRatio, tips }
 }
 
 /** Fetch an AI route, sending the demo flag when in the demo. */

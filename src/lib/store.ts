@@ -5,7 +5,7 @@
 //   cloud — Amplify Gen 3: Postgres through the Data API, each row owned by its user (RLS)
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 
-import type { Account, Entry, Goal, QuietDay } from './types'
+import type { Account, Entry, Goal, QuietDay, StartupProfile } from './types'
 
 export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[]; accounts: Account[] }
 
@@ -122,6 +122,9 @@ type GoalRow = {
   target_date: string | null
   pledge_rate: number
   cause: string | null
+  mode?: Goal['mode'] | null
+  members?: string[] | null
+  startup?: StartupProfile | null
 }
 
 type EntryRow = {
@@ -156,6 +159,9 @@ const fromGoal = (r: GoalRow): Goal => ({
   targetDate: r.target_date ?? undefined,
   pledgeRate: Number(r.pledge_rate),
   cause: r.cause ?? undefined,
+  mode: r.mode ?? 'personal',
+  members: r.members?.length ? r.members : undefined,
+  startup: r.startup ?? undefined,
 })
 
 const toGoal = (g: Goal) => ({
@@ -170,6 +176,9 @@ const toGoal = (g: Goal) => ({
   target_date: g.targetDate ?? null,
   pledge_rate: g.pledgeRate,
   cause: g.cause ?? null,
+  mode: g.mode ?? 'personal',
+  members: g.members ?? [],
+  startup: g.startup ?? null,
 })
 
 const fromEntry = (r: EntryRow): Entry => ({

@@ -14,6 +14,11 @@ export const CATEGORY_META: Record<Category, { emoji: string; color: string; en:
   education: { emoji: '📚', color: '#2ec5d6', en: 'Learning', es: 'Aprendizaje' },
   giving: { emoji: '💛', color: '#ffd23d', en: 'Giving', es: 'Dar' },
   other: { emoji: '✨', color: '#94a3b8', en: 'Other', es: 'Otro' },
+  payroll: { emoji: '👥', color: '#10b981', en: 'Payroll', es: 'Nómina' },
+  software: { emoji: '💻', color: '#3d8bff', en: 'Software', es: 'Software' },
+  marketing: { emoji: '📣', color: '#f5b83d', en: 'Marketing', es: 'Marketing' },
+  contractors: { emoji: '🧑‍💻', color: '#8f6bff', en: 'Contractors', es: 'Contratistas' },
+  taxes: { emoji: '🏛️', color: '#94a3b8', en: 'Taxes', es: 'Impuestos' },
   income: { emoji: '💰', color: '#22c55e', en: 'Income', es: 'Ingreso' },
   transfer: { emoji: '🔁', color: '#94a3b8', en: 'Transfer', es: 'Transferencia' },
   adjustment: { emoji: '📈', color: '#94a3b8', en: 'Value update', es: 'Cambio de valor' },
@@ -28,6 +33,11 @@ const KEYWORDS: [Category, string[]][] = [
   ['health', ['farmacia', 'droguería', 'drogueria', 'medicina', 'médico', 'medico', 'eps', 'gimnasio', 'gym', 'pharmacy', 'doctor', 'dentista', 'dentist']],
   ['bills', ['luz', 'agua', 'internet', 'claro', 'movistar', 'tigo', 'plan', 'factura', 'servicios', 'electricity', 'water', 'bill', 'celular plan', 'seguro', 'insurance']],
   ['education', ['curso', 'libro', 'universidad', 'colegio', 'matricula', 'matrícula', 'platzi', 'udemy', 'course', 'book', 'tuition', 'school']],
+  ['payroll', ['nomina de', 'payroll', 'salaries', 'salarios', 'sueldos del equipo', 'prestaciones', 'benefits']],
+  ['software', ['aws', 'gcp', 'azure', 'vercel', 'github', 'slack', 'notion', 'figma', 'google workspace', 'saas', 'hosting', 'dominio', 'domain', 'openai', 'anthropic', 'licencia', 'license']],
+  ['marketing', ['ads', 'google ads', 'meta ads', 'facebook ads', 'linkedin ads', 'publicidad', 'pauta', 'campaign', 'campaña', 'influencer', 'seo', 'marketing']],
+  ['contractors', ['freelancer', 'contractor', 'contratista', 'upwork', 'fiverr', 'consultor', 'consultant', 'agencia', 'agency']],
+  ['taxes', ['impuesto', 'impuestos', 'iva', 'retencion', 'retención', 'dian', 'sat', 'tax', 'taxes', 'irs']],
   ['giving', ['donacion', 'donación', 'donate', 'donation', 'ofrenda', 'propina', 'tip', 'caridad', 'charity']],
 ]
 
@@ -55,6 +65,11 @@ export const CATEGORY_PROTOTYPES: Record<SpendCategory, string> = {
   education: 'education, course, book, tuition, school — curso, libro, universidad',
   giving: 'giving, donation, charity, tip — donación, caridad, propina',
   other: 'other, miscellaneous — otro, varios',
+  payroll: 'payroll, salaries, team benefits — nómina, salarios del equipo, prestaciones',
+  software: 'software, SaaS subscriptions, cloud hosting, AWS, tools — software, suscripciones, nube',
+  marketing: 'marketing, ads, Google Ads, Meta ads, campaigns, SEO — publicidad, pauta, campañas',
+  contractors: 'contractors, freelancers, agencies, consultants — contratistas, freelancers, agencias',
+  taxes: 'taxes, VAT, withholding, tax authority — impuestos, IVA, retención',
 }
 
 function escape(s: string): string {

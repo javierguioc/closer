@@ -157,3 +157,103 @@ function mulberry32(seed: number): () => number {
 }
 
 export const isoToday = (): string => isoDay(new Date())
+
+export type DemoPersona = 'alex' | 'family' | 'startup'
+type DemoData = ReturnType<typeof demoData>
+
+/** Every demo, by who it shows: Alex (personal), the Riveras (a household), Nova Labs (a startup). */
+export function demoFor(persona: DemoPersona, today = isoDay(new Date()), lang: 'en' | 'es' = 'en'): DemoData {
+  if (persona === 'family') return familyDemo(today, lang)
+  if (persona === 'startup') return startupDemo(today, lang)
+  return demoData(today, lang)
+}
+
+/** The Riveras: two incomes saving for their first home; everyday entries tagged with who spent. */
+function familyDemo(today: string, lang: 'en' | 'es'): DemoData {
+  const base = demoData(today, lang)
+  const es = lang === 'es'
+  const members = ['Ana', 'Leo']
+  const rand = mulberry32(7)
+  return {
+    ...base,
+    goal: {
+      ...base.goal,
+      id: 'demo-family',
+      mode: 'family',
+      kind: 'home',
+      title: es ? 'Nuestra primera casa' : 'Our first home',
+      target: 90_000,
+      startingAmount: 21_500,
+      monthlyIncome: 7_400,
+      savingsRate: 0.3,
+      members,
+      cause: es ? 'Biblioteca del colegio del barrio' : 'Our neighborhood school library',
+    },
+    entries: base.entries.map((e) => {
+      if (e.kind !== 'expense' || e.category === 'home' || e.category === 'bills') return e
+      const who = members[rand() < 0.55 ? 0 : 1].toLowerCase()
+      return { ...e, tags: [...new Set([...(e.tags ?? []), who])] }
+    }),
+  }
+}
+
+/** Nova Labs: a seed-stage startup with paying customers, a team, ads and a cap table. Its goal is
+ * runway: the ring shows months of cash against the 18 it wants. */
+function startupDemo(today: string, lang: 'en' | 'es'): DemoData {
+  const es = lang === 'es'
+  const goal: Goal = {
+    id: 'demo-startup',
+    mode: 'startup',
+    kind: 'runway',
+    title: es ? '18 meses de runway' : '18 months of runway',
+    target: 18,
+    currency: 'USD',
+    startingAmount: 420_000,
+    monthlyIncome: 26_400,
+    savingsRate: 0,
+    startDate: addDays(today, -(DAYS - 1)),
+    pledgeRate: 0.01,
+    cause: es ? 'Becas de programación para jóvenes' : 'Coding scholarships for teens',
+    startup: {
+      customers: 220,
+      newCustomers: 18,
+      churn: 0.035,
+      capTable: [
+        { holder: 'Maya (CEO)', kind: 'founder', pct: 38 },
+        { holder: 'Tomás (CTO)', kind: 'founder', pct: 32 },
+        { holder: 'Seed fund', kind: 'investor', pct: 15 },
+        { holder: 'Angels', kind: 'investor', pct: 5 },
+        { holder: es ? 'Pool de opciones' : 'Option pool', kind: 'pool', pct: 10 },
+      ],
+    },
+  }
+  const accounts: Account[] = [
+    { id: 'acc-op', name: es ? 'Cuenta operativa' : 'Operating account', kind: 'checking', openingBalance: 120_000 },
+    { id: 'acc-reserve', name: es ? 'Reserva (CDT)' : 'Cash reserve (T-bills)', kind: 'savings', openingBalance: 300_000 },
+    { id: 'acc-corp-card', name: es ? 'Tarjeta corporativa' : 'Company card', kind: 'credit', openingBalance: -6_200 },
+  ]
+  const rand = mulberry32(11)
+  const entries: Entry[] = []
+  let id = 0
+  const push = (date: string, note: string, amount: number, category: Entry['category'], kind: Entry['kind'] = 'expense', accountId = 'acc-op', extra: Partial<Entry> = {}) =>
+    entries.push({ id: `nova-${++id}`, date, note, amount, category, kind, source: 'demo', accountId, ...extra })
+  for (let i = 0; i < DAYS; i++) {
+    const date = addDays(goal.startDate, i)
+    if (i % 30 === 1) push(date, es ? 'Nómina del equipo (6)' : 'Team payroll (6)', 41_000, 'payroll')
+    if (i % 30 === 3) push(date, 'AWS', round(2_900 + rand() * 600), 'software', 'expense', 'acc-corp-card', { tags: ['infra'] })
+    if (i % 30 === 3) push(date, 'Google Workspace + Slack + Figma', 640, 'software', 'expense', 'acc-corp-card')
+    if (i % 30 === 4) push(date, es ? 'Herramientas de IA' : 'AI tools', 1_450, 'software', 'expense', 'acc-corp-card')
+    if (i % 7 === 2) push(date, 'Google Ads', round(1_300 + rand() * 500), 'marketing', 'expense', 'acc-corp-card', { tags: ['growth'] })
+    if (i % 7 === 5) push(date, 'LinkedIn Ads', round(700 + rand() * 300), 'marketing', 'expense', 'acc-corp-card', { tags: ['growth'] })
+    if (i % 30 === 10) push(date, es ? 'Diseñador freelance' : 'Freelance designer', 3_200, 'contractors')
+    if (i % 30 === 12) push(date, es ? 'Coworking' : 'Coworking', 1_800, 'home')
+    if (i % 30 === 15) push(date, es ? 'Contador e impuestos' : 'Accountant + taxes', 2_100, 'taxes')
+    if (rand() < 0.12) push(date, es ? 'Cena con cliente' : 'Customer dinner', round(60 + rand() * 120), 'food', 'expense', 'acc-corp-card', { tags: ['sales'] })
+    if (i === 33) push(date, es ? 'Proyecto de implementación' : 'Implementation project', 9_500, 'income', 'income', 'acc-op', { tags: ['services'] })
+    if (i === 61) push(date, es ? 'Plan anual por adelantado' : 'Annual plan prepaid', 14_400, 'income', 'income', 'acc-op', { tags: ['sales'] })
+    if (i % 30 === 20) push(date, es ? 'Pago tarjeta corporativa' : 'Company card payment', 9_000, 'transfer', 'transfer', 'acc-op', { toAccountId: 'acc-corp-card' })
+    // MRR lands in the operating account; it is the goal's monthly income, so a value update here.
+    if (i % 30 === 0) push(date, es ? 'Ingresos recurrentes (MRR)' : 'Recurring revenue (MRR)', 26_400, 'adjustment', 'adjustment', 'acc-op')
+  }
+  return { goal, entries, quiet: [], accounts }
+}

@@ -4,10 +4,39 @@
 
 export type Currency = 'COP' | 'USD' | 'MXN' | 'EUR'
 
-export type GoalKind = 'million' | 'home' | 'safety' | 'trip' | 'custom'
+/** Who the money is for: one person, a household, or a startup. It shapes the goals on offer,
+ * the categories, the metrics and the advice. */
+export type GoalMode = 'personal' | 'family' | 'startup'
+
+export const GOAL_MODES: GoalMode[] = ['personal', 'family', 'startup']
+
+export type GoalKind = 'million' | 'home' | 'safety' | 'trip' | 'custom' | 'car' | 'debt' | 'education' | 'runway'
+
+/** The goals each mode offers first (any mode can still pick «custom»). */
+export const KINDS_BY_MODE: Record<GoalMode, GoalKind[]> = {
+  personal: ['million', 'safety', 'trip', 'custom'],
+  family: ['home', 'car', 'debt', 'education', 'custom'],
+  startup: ['runway', 'custom'],
+}
+
+export type CapTableRow = { holder: string; kind: 'founder' | 'investor' | 'pool' | 'other'; pct: number }
+
+/** What a startup tracks besides money in and out. */
+export type StartupProfile = {
+  /** Paying customers today. */
+  customers: number
+  /** New paying customers in the last 30 days (for CAC). */
+  newCustomers: number
+  /** Share of customers lost per month, 0–1 (for LTV). */
+  churn: number
+  /** Who owns the company, in percent (0–100). */
+  capTable: CapTableRow[]
+}
 
 export type Goal = {
   id: string
+  /** Absent on goals saved before modes existed: they are personal. */
+  mode?: GoalMode
   kind: GoalKind
   title: string
   target: number
@@ -25,7 +54,13 @@ export type Goal = {
   /** Give-back pledge: share of each 10 % milestone the user promises to give (0–0.1). */
   pledgeRate: number
   cause?: string
+  /** Family mode: the people in the household; entries are tagged with their names. */
+  members?: string[]
+  /** Startup mode: customers, churn and the cap table. Its monthly income is recurring revenue. */
+  startup?: StartupProfile
 }
+
+export const goalMode = (g: Pick<Goal, 'mode'> | null | undefined): GoalMode => g?.mode ?? 'personal'
 
 /** expense and income move the goal; a transfer moves money between two accounts; an adjustment
  * records a change of value (an investment or crypto that went up or down). */
@@ -44,6 +79,11 @@ export type Category =
   | 'education'
   | 'giving'
   | 'other'
+  | 'payroll'
+  | 'software'
+  | 'marketing'
+  | 'contractors'
+  | 'taxes'
   | 'income'
   | 'transfer'
   | 'adjustment'
@@ -62,7 +102,18 @@ export const CATEGORIES: SpendCategory[] = [
   'education',
   'giving',
   'other',
+  'payroll',
+  'software',
+  'marketing',
+  'contractors',
+  'taxes',
 ]
+
+/** The spending categories each mode offers, most used first. */
+export function categoriesFor(mode: GoalMode): SpendCategory[] {
+  if (mode === 'startup') return ['payroll', 'software', 'marketing', 'contractors', 'home', 'transport', 'bills', 'taxes', 'food', 'other']
+  return ['food', 'transport', 'home', 'shopping', 'fun', 'health', 'bills', 'education', 'giving', 'other']
+}
 
 export type Entry = {
   id: string

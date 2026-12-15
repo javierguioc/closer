@@ -193,6 +193,9 @@ describe('CloudStore', () => {
         targetDate: undefined,
         pledgeRate: 0.02,
         cause: undefined,
+        mode: 'personal',
+        members: undefined,
+        startup: undefined,
       },
       entries: [{ id: 'e-1', date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }],
       quiet: [{ date: '2026-12-04' }],
@@ -242,6 +245,9 @@ describe('CloudStore', () => {
           target_date: null,
           pledge_rate: 0.02,
           cause: 'School meals',
+          mode: 'personal',
+          members: [],
+          startup: null,
         },
       ],
       ['select'],
@@ -296,6 +302,18 @@ describe('CloudStore', () => {
     await store.addQuiet('2026-12-04')
     expect(calls[0]).toEqual({ table: 'quiet_days', ops: [['upsert', { day: '2026-12-04' }, { onConflict: 'owner_id,day' }]] })
     await expect(fakeDb({ 'quiet_days:upsert': { error: { code: '23505' } } }).store.addQuiet('2026-12-04')).rejects.toThrow('23505')
+  })
+})
+
+describe('CloudStore goal modes', () => {
+  it('saves and loads a startup goal with its profile, and a family goal with members', async () => {
+    const startup = { customers: 10, newCustomers: 2, churn: 0.03, capTable: [{ holder: 'Maya', kind: 'founder' as const, pct: 60 }] }
+    const ins = fakeDb({ 'goals:insert': { data: [{ ...goalRow, kind: 'runway', mode: 'startup', members: [], startup }] } })
+    const saved = await ins.store.saveGoal({ ...goal, kind: 'runway', mode: 'startup', startup })
+    expect(saved).toMatchObject({ mode: 'startup', kind: 'runway', startup })
+    expect(ins.calls[0].ops[0][1]).toMatchObject({ mode: 'startup', startup, members: [] })
+    const fam = fakeDb({ 'goals:select': { data: [{ ...goalRow, mode: 'family', members: ['Ana', 'Leo'], startup: null }] } })
+    expect((await fam.store.load()).goal).toMatchObject({ mode: 'family', members: ['Ana', 'Leo'], startup: undefined })
   })
 })
 
