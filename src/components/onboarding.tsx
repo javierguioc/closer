@@ -70,7 +70,7 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
   }
 
   const m = (n: number) => formatMoney(n, currency, lang)
-  const field = 'w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-base outline-none focus:border-brand'
+  const field = 'w-full rounded-2xl border border-fill/10 bg-fill/5 px-4 py-3 text-base outline-none focus:border-brand'
   // Standalone (first run) it is the page's <main>; inside the «Goal» tab it is a section of it.
   const Root = initial ? 'div' : 'main'
 
@@ -79,7 +79,7 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
       {!initial && step > 0 && <h1 className="sr-only">{t.pickGoal}</h1>}
       <div className="mb-6 flex gap-1.5" role="progressbar" aria-label={t.pickGoal} aria-valuemin={1} aria-valuemax={3} aria-valuenow={step + 1}>
         {[0, 1, 2].map((i) => (
-          <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'btn-glow' : 'bg-white/10'}`} />
+          <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'btn-glow' : 'bg-fill/10'}`} />
         ))}
       </div>
       <AnimatePresence mode="wait">
@@ -92,7 +92,7 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
                   <button
                     key={g.kind}
                     onClick={() => choose(g.kind)}
-                    className={`glass flex items-center gap-4 rounded-3xl p-4 text-left transition hover:border-brand/60 hover:bg-white/10 ${focusRing}`}
+                    className={`glass flex items-center gap-4 rounded-3xl p-4 text-left transition hover:border-brand/60 hover:bg-fill/10 ${focusRing}`}
                   >
                     <span className="text-3xl" aria-hidden>
                       {g.emoji}
@@ -115,7 +115,7 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
               </label>
               <div className="flex gap-2" role="group" aria-label={t.currency}>
                 {(['USD', 'COP', 'MXN', 'EUR'] as Currency[]).map((c) => (
-                  <button key={c} onClick={() => switchCurrency(c)} aria-pressed={c === currency} className={`flex-1 rounded-xl py-2 text-sm font-semibold ${focusRing} ${c === currency ? 'btn-glow text-white' : 'bg-white/5 text-muted hover:text-ink'}`}>
+                  <button key={c} onClick={() => switchCurrency(c)} aria-pressed={c === currency} className={`flex-1 rounded-xl py-2 text-sm font-semibold ${focusRing} ${c === currency ? 'btn-glow text-white' : 'bg-fill/5 text-muted hover:text-ink'}`}>
                     {c}
                   </button>
                 ))}

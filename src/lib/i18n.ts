@@ -199,6 +199,8 @@ const en = {
   streakKept: 'Streak alive!',
   language: 'Español',
   switchLanguage: 'Cambiar el idioma a español',
+  theme: { system: 'System theme', light: 'Light theme', dark: 'Dark theme' },
+  themeNext: 'switch to',
 }
 
 export type Dict = typeof en
@@ -402,6 +404,8 @@ const es: Dict = {
   streakKept: '¡Racha viva!',
   language: 'English',
   switchLanguage: 'Switch the language to English',
+  theme: { system: 'Tema del sistema', light: 'Tema claro', dark: 'Tema oscuro' },
+  themeNext: 'cambiar a',
 }
 
 export const DICTS: Record<Lang, Dict> = { en, es }

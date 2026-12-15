@@ -9,7 +9,7 @@ document a stranger can follow. This file is the bar the project is held to.
 | # | Criterion | What 100 means |
 |---|---|---|
 | **W** | **Works** | The whole flow runs end to end on the real stack (local Amplify stack or AWS), with no manual workaround. |
-| **U** | **UX** | A first-time user (or a judge in 60 seconds) understands it without help: clear copy in English and Spanish, obvious next step, mobile and desktop, accessible (labels, focus, contrast, reduced motion). |
+| **U** | **UX** | A first-time user (or a judge in 60 seconds) understands it without help: clear copy in English and Spanish, obvious next step, mobile and desktop, light and dark, accessible (labels, focus, contrast, reduced motion). |
 | **R** | **Resilience** | Empty, loading, error and limit states are handled and explained; a failing dependency (Bedrock, the network) degrades instead of breaking. |
 | **V** | **Verified** | Automated tests cover the logic and the edge cases, and the flow was checked on the running app. CI runs them on every push. |
 | **E** | **Explained** | README, docs and in-app text say what it does and how; crawlers and AI judges can read it (server-rendered HTML, metadata, `llms.txt`). |
@@ -40,6 +40,7 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 | UC-16 | Trust it with my data | user, auditor | RLS, caps, privacy |
 | UC-17 | Run it and contribute | developer, judge | README, tests, CI |
 | UC-18 | Deploy it on AWS | developer, agent | `amplify.jsonc`, deploy guide |
+| UC-19 | Use it in light or dark | user | theme switch: system, light, dark |
 
 ## Scores
 
@@ -88,10 +89,12 @@ Average before: **76 / 100**.
 | UC-14 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Pledge in onboarding, impact meter, milestones bar, on the landing; `impact` tested |
 | UC-15 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Every string in `i18n.ts`, errors included; `<html lang>` follows the choice; browser check in both |
 | UC-16 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run check:rls` on the real backend: each table owner-only, cross-user writes blocked, anon sees nothing, bad values refused; guard and caps tested (`tests/routes.test.ts`); spoofable per-IP demo cap documented, global cap is the ceiling |
-| UC-17 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run verify`; 104 tests; CI green on GitHub (`.github/workflows/ci.yml`), reproduced in a clean clone |
+| UC-17 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run verify`; 109 tests; CI green on GitHub (`.github/workflows/ci.yml`), reproduced in a clean clone |
 | UC-18 | 60 | 100 | 100 | 70 | 100 | 100 | **88** | `npm run local` boots the same backend `deploy` ships (migrations applied, sign-in on); `docs/DEPLOY.md` and `npm run deploy:*` scripts. **Left:** the first `deploy` to AWS (needs `aws login`) |
+| UC-19 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Follows the system by default; the switch next to the language one cycles system → light → dark, named in both languages; chosen before the first paint (no flash); light tokens keep text ≥ 4.5:1; `tests/theme.test.ts`; browser check of the landing and the app in both themes |
 
-Average after: **98.6 / 100** (before: 76). Every gap left is the same one: the AWS session
+Average after: **98.8 / 100** (before: 76; UC-19, light mode, was added on 2026-12-14 after the
+first pass). Every gap left is the same one: the AWS session
 expired, so nothing has called Bedrock live or deployed yet. After `aws login`: `npm run
 deploy:preview`, connect Bedrock (`docs/DEPLOY.md` §3), `npm run smoke:ai -- <preview-url>` (one
 command: live parse, income, receipt with a known total, categorizer, coach), and UC-09, 10, 11, 13

@@ -9,4 +9,5 @@ export const SITE_TAGLINE = 'Stop tracking expenses. Start getting closer.'
 export const SITE_DESCRIPTION =
   'Pick a goal that matters, log what you spend in plain words or with a receipt photo, and see every day how far you are, your streak and the day you arrive. Free and open source, built on AWS Amplify Gen 3 and Amazon Bedrock.'
 export const THEME = '#07060f'
+export const THEME_LIGHT = '#f6f4ff'
 export const REPO_URL = 'https://github.com/javierguioc/rumbo'

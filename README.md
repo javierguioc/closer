@@ -20,7 +20,7 @@ and every day it shows you:
 - 💛 **your impact** — at every 10 % milestone, a give-back pledge to a cause you choose
 
 Built for the AWS **Amplify Your Ideas** competition · category `#daily-life-enhancement` ·
-English and Spanish · MIT license.
+English and Spanish · light and dark · MIT license.
 
 | Landing | Today | Log like you talk | Coach |
 |---|---|---|---|
@@ -74,10 +74,10 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 104 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 109 unit tests + production build (CI runs the same)
 ```
 
-- **104 tests**: money words, progress, streak, forecast, the offline AI, the Bedrock adapter
+- **109 tests**: money words, progress, streak, forecast, the offline AI, the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.
 - **Row level security checked on the real backend** (`npm run check:rls`): each user sees only

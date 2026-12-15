@@ -99,12 +99,12 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
           aria-label={t.logLabel}
           aria-describedby={hintId}
           autoFocus={Boolean(initialText)}
-          className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-base outline-none placeholder:truncate placeholder:text-muted/80 focus:border-brand sm:px-4"
+          className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-fill/10 bg-fill/5 px-3 py-3 text-base outline-none placeholder:truncate placeholder:text-muted/80 focus:border-brand sm:px-4"
           maxLength={500}
         />
         <button
           onClick={() => fileRef.current?.click()}
-          className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/8 hover:bg-white/12 disabled:opacity-50 ${focusRing}`}
+          className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-fill/8 hover:bg-fill/12 disabled:opacity-50 ${focusRing}`}
           aria-label={t.photoLabel}
           title={t.photo}
           disabled={busy !== null}
@@ -135,7 +135,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${p.confidence < 0.6 ? 'border-amber-300/40 bg-amber-300/5' : 'border-white/10 bg-white/5'}`}
+                className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${p.confidence < 0.6 ? 'border-amber-300/40 bg-amber-300/5' : 'border-fill/10 bg-fill/5'}`}
               >
                 <select
                   value={p.category}
@@ -145,7 +145,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
                   title={p.confidence < 0.6 ? t.confirmCheck : undefined}
                 >
                   {(p.kind === 'income' ? (['income'] as Category[]) : CATEGORIES).map((c) => (
-                    <option key={c} value={c} className="bg-neutral-900 text-sm">
+                    <option key={c} value={c} className="bg-bg text-sm text-ink">
                       {CATEGORY_META[c].emoji} {lang === 'es' ? CATEGORY_META[c].es : CATEGORY_META[c].en}
                     </option>
                   ))}
@@ -153,7 +153,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
                 <input
                   value={p.note}
                   onChange={(e) => setPending((all) => all.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))}
-                  className="min-w-0 flex-1 rounded-md bg-transparent text-sm outline-none focus:bg-white/5"
+                  className="min-w-0 flex-1 rounded-md bg-transparent text-sm outline-none focus:bg-fill/5"
                   aria-label={t.note}
                 />
                 <span className={`text-sm font-bold tabular-nums ${p.kind === 'income' ? 'text-emerald-300' : ''}`}>

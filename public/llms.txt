@@ -17,7 +17,8 @@ the AWS "Amplify Your Ideas" competition, category daily-life-enhancement.
 3. Tap an entry under "Recent" to edit its amount, note or category, or delete it (with undo).
 4. Move the "Shortcuts" slider to see how spending a little less per day moves the arrival date.
 5. Open "Coach" and ask "How do I get there faster?": the answer uses only your own numbers.
-6. Switch language with the "Español" button.
+6. Switch language with the "Español" button, and the theme (system, light, dark) with the
+   button next to it.
 
 ## Features
 

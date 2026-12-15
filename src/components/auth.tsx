@@ -46,7 +46,7 @@ export function Auth({ onBack }: { onBack: () => void }) {
     }
   }
 
-  const field = 'w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-brand'
+  const field = 'w-full rounded-2xl border border-fill/10 bg-fill/5 px-4 py-3 outline-none focus:border-brand'
   return (
     <main className="mx-auto max-w-sm px-5 pt-16">
       <Card className="space-y-4">
@@ -65,7 +65,7 @@ export function Auth({ onBack }: { onBack: () => void }) {
         <button className="w-full text-sm text-muted hover:text-ink" onClick={() => setSignUp(!signUp)}>
           {signUp ? t.signIn : t.signUp}
         </button>
-        <div className="flex justify-between border-t border-white/10 pt-3 text-sm">
+        <div className="flex justify-between border-t border-fill/10 pt-3 text-sm">
           <button className="text-muted hover:text-ink" onClick={onBack}>
             ← {t.back}
           </button>

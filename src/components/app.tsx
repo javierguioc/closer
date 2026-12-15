@@ -10,7 +10,7 @@ import { backend } from '@/lib/store'
 
 import { Auth } from './auth'
 import { Coach } from './coach'
-import { Landing, LangToggle, Logo } from './landing'
+import { Landing, Logo, Toggles } from './landing'
 import { LogBox } from './log'
 import { Onboarding } from './onboarding'
 import { RumboProvider, useRumbo } from './rumbo-context'
@@ -91,7 +91,7 @@ function Main() {
       )}
       <header className="mb-4 flex items-center justify-between">
         <Logo />
-        <LangToggle />
+        <Toggles />
       </header>
 
       <main id="main">
@@ -126,7 +126,7 @@ function Main() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9 }}
               role="status"
-              className="rounded-2xl border border-white/20 bg-[#16112c]/95 px-6 py-3 text-center shadow-2xl shadow-black/60 backdrop-blur-xl"
+              className="rounded-2xl border border-fill/20 bg-panel/95 px-6 py-3 text-center shadow-2xl shadow-black/60 backdrop-blur-xl"
             >
               <div className="text-2xl font-black text-gradient">{celebrate.kind === 'milestone' ? `${celebrate.value}% 🏆` : `🔥 ${celebrate.value}`}</div>
               <div className="text-sm font-semibold text-ink">{celebrate.kind === 'milestone' ? t.milestoneReached : t.streakKept}</div>
@@ -136,7 +136,7 @@ function Main() {
       </div>
 
       <nav aria-label={t.tabsLabel} className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="glass grid grid-cols-4 rounded-3xl bg-[#0d0b1c]/80 p-1.5">
+        <div className="glass grid grid-cols-4 rounded-3xl bg-panel-2/80 p-1.5">
           {tabs.map((x) => (
             <button
               key={x.id}
@@ -144,7 +144,7 @@ function Main() {
               aria-current={tab === x.id ? 'page' : undefined}
               className={`relative flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold transition ${focusRing} ${tab === x.id ? 'text-ink' : 'text-muted hover:text-ink'}`}
             >
-              {tab === x.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-2xl bg-white/10" transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }} />}
+              {tab === x.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-2xl bg-fill/10" transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }} />}
               <x.icon size={20} className="relative" aria-hidden />
               <span className="relative">{x.label}</span>
             </button>

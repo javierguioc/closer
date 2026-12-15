@@ -70,7 +70,7 @@ export function Coach() {
             <p className="text-sm text-muted">{t.coachIntro}</p>
             <div className="flex flex-wrap gap-2">
               {t.coachChips.map((c) => (
-                <button key={c} onClick={() => void ask(c)} className={`rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-sm hover:bg-white/10 ${focusRing}`}>
+                <button key={c} onClick={() => void ask(c)} className={`rounded-full border border-fill/12 bg-fill/5 px-3 py-1.5 text-sm hover:bg-fill/10 ${focusRing}`}>
                   {c}
                 </button>
               ))}
@@ -82,7 +82,7 @@ export function Coach() {
             key={i}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${m.role === 'me' ? 'ml-auto btn-glow text-white' : m.role === 'error' ? 'border border-rose-400/30 bg-rose-400/10 text-rose-100' : 'bg-white/8'}`}
+            className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${m.role === 'me' ? 'ml-auto btn-glow text-white' : m.role === 'error' ? 'border border-rose-400/30 bg-rose-400/10 text-rose-100' : 'bg-fill/8'}`}
           >
             {m.text}
             {m.role === 'error' && m.retry && !busy && (
@@ -93,7 +93,7 @@ export function Coach() {
           </motion.div>
         ))}
         {busy && (
-          <div className="inline-flex items-center gap-2 rounded-2xl bg-white/8 px-4 py-3 text-sm text-muted">
+          <div className="inline-flex items-center gap-2 rounded-2xl bg-fill/8 px-4 py-3 text-sm text-muted">
             <Loader2 size={14} className="animate-spin" aria-hidden /> {t.thinking}
           </div>
         )}
@@ -106,7 +106,7 @@ export function Coach() {
         }}
         className="mt-4 flex gap-2"
       >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.coachPlaceholder} aria-label={t.coachPlaceholder} maxLength={400} className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none placeholder:text-muted/80 focus:border-brand" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.coachPlaceholder} aria-label={t.coachPlaceholder} maxLength={400} className="min-w-0 flex-1 rounded-2xl border border-fill/10 bg-fill/5 px-4 py-3 outline-none placeholder:text-muted/80 focus:border-brand" />
         <button className={`btn-glow grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white disabled:opacity-50 ${focusRing}`} disabled={busy || !text.trim()} aria-label={t.send} title={t.send}>
           {busy ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Send size={18} aria-hidden />}
         </button>

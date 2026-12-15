@@ -26,7 +26,7 @@ Status: ✅ done · 🟡 in progress · ⬜ to do · 🔒 needs the maintainer (
 - ✅ Log: text box with live parsing chips, photo button, quick categories
 - ✅ Coach: chat grounded on the user's numbers
 - ✅ Shortcuts: slider «what if I cut X» → new date
-- ✅ Confetti at milestones; EN/ES; mobile first; dark theme
+- ✅ Confetti at milestones; EN/ES; mobile first; light and dark themes (follows the system)
 
 ## 3. AI on AWS (server routes)
 - ✅ AI port + local adapter (tests, offline) + Bedrock adapter (AI SDK, `@ai-sdk/amazon-bedrock`)

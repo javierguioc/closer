@@ -113,7 +113,7 @@ export function Today() {
                 </p>
                 <button
                   onClick={() => setPrefill((x) => ({ text: t.tipExample, n: x.n + 1 }))}
-                  className={`mt-2 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/15 ${focusRing}`}
+                  className={`mt-2 rounded-xl bg-fill/10 px-3 py-1.5 text-xs font-semibold hover:bg-fill/15 ${focusRing}`}
                 >
                   {t.tipTry}
                 </button>
@@ -135,7 +135,7 @@ export function Today() {
             <Counter value={s.current} format={(n) => String(Math.round(n))} className="text-4xl font-black" />
           </div>
           <div className="mt-1 text-sm text-muted">{t.streak}</div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={t.nextMilestone} aria-valuemin={0} aria-valuemax={nextStreak} aria-valuenow={s.current}>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-fill/10" role="progressbar" aria-label={t.nextMilestone} aria-valuemin={0} aria-valuemax={nextStreak} aria-valuenow={s.current}>
             <motion.div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-300" initial={{ width: 0 }} animate={{ width: `${Math.min(100, (s.current / nextStreak) * 100)}%` }} transition={{ duration: 1.2 }} />
           </div>
           <div className="mt-1.5 flex justify-between text-[11px] text-muted">
@@ -160,9 +160,9 @@ export function Today() {
             </span>
           </p>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-fill/10 bg-fill/[0.04] px-4 py-3">
             <p className="min-w-0 flex-1 basis-48 text-sm text-muted">{t.quietHelp}</p>
-            <button onClick={() => void markQuiet()} className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/15 ${focusRing}`}>
+            <button onClick={() => void markQuiet()} className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-fill/10 px-3 py-2 text-xs font-semibold hover:bg-fill/15 ${focusRing}`}>
               <CalendarCheck size={14} aria-hidden /> {t.quietDay}
             </button>
           </div>
@@ -192,7 +192,7 @@ export function Today() {
             )}
           </div>
         </div>
-        <div className="mt-5 border-t border-white/10 pt-4">
+        <div className="mt-5 border-t border-fill/10 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
             <span className="font-semibold">
               <span aria-hidden>⚡</span> {t.shortcuts}
@@ -231,7 +231,7 @@ export function Today() {
         )}
         <div className="mt-4 flex gap-1" role="img" aria-label={`${t.milestones}: ${derived.milestones.filter((x) => x.reached).length} / ${derived.milestones.length}`}>
           {derived.milestones.map((ms) => (
-            <div key={ms.pct} title={`${ms.pct}%`} className={`h-2 flex-1 rounded-full ${ms.reached ? 'bg-gradient-to-r from-amber-300 to-yellow-200' : 'bg-white/10'}`} />
+            <div key={ms.pct} title={`${ms.pct}%`} className={`h-2 flex-1 rounded-full ${ms.reached ? 'bg-gradient-to-r from-amber-300 to-yellow-200' : 'bg-fill/10'}`} />
           ))}
         </div>
         <div className="mt-1 flex justify-between text-[11px] text-muted">
@@ -247,7 +247,7 @@ export function Today() {
           {recent.length > 0 && <span className="text-xs text-muted">{t.recentHint}</span>}
         </div>
         {recent.length === 0 && <p className="text-sm text-muted">{t.nothingYet}</p>}
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-y divide-fill/5">
           {recent.map((e) =>
             editing === e.id ? (
               <li key={e.id} className="py-2">
@@ -255,7 +255,7 @@ export function Today() {
               </li>
             ) : (
               <li key={e.id}>
-                <button onClick={() => setEditing(e.id)} className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-left transition hover:bg-white/[0.04] ${focusRing}`} aria-label={`${t.edit}: ${e.note}, ${e.kind === 'income' ? '+' : '−'}${m(e.amount)}`}>
+                <button onClick={() => setEditing(e.id)} className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-left transition hover:bg-fill/[0.04] ${focusRing}`} aria-label={`${t.edit}: ${e.note}, ${e.kind === 'income' ? '+' : '−'}${m(e.amount)}`}>
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg" style={{ background: `${CATEGORY_META[e.category].color}22` }} aria-hidden>
                     {CATEGORY_META[e.category].emoji}
                   </span>
@@ -284,7 +284,7 @@ export function Today() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               role="status"
-              className="pointer-events-auto flex items-center gap-4 rounded-2xl border border-white/15 bg-[#16112c]/95 px-4 py-2.5 text-sm shadow-2xl shadow-black/60 backdrop-blur-xl"
+              className="pointer-events-auto flex items-center gap-4 rounded-2xl border border-fill/15 bg-panel/95 px-4 py-2.5 text-sm shadow-2xl shadow-black/60 backdrop-blur-xl"
             >
               <span>{t.deleted}</span>
               <button onClick={() => void restore()} className={`inline-flex items-center gap-1 rounded-lg font-semibold text-brand-2 hover:underline ${focusRing}`}>
@@ -307,7 +307,7 @@ function EntryEditor({ entry, onClose, onDelete }: { entry: Entry; onClose: () =
   const [busy, setBusy] = useState(false)
   const value = Number(amount.replace(/[^\d.,]/g, '').replace(',', '.'))
   const valid = Number.isFinite(value) && value > 0
-  const field = `w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-brand ${focusRing}`
+  const field = `w-full rounded-xl border border-fill/10 bg-fill/5 px-3 py-2 text-sm outline-none focus:border-brand ${focusRing}`
   const options = entry.kind === 'income' ? (['income'] as Category[]) : CATEGORIES
 
   const save = async () => {
@@ -330,7 +330,7 @@ function EntryEditor({ entry, onClose, onDelete }: { entry: Entry; onClose: () =
       onKeyDown={(ev) => {
         if (ev.key === 'Escape') onClose()
       }}
-      className="space-y-2 rounded-2xl border border-brand/40 bg-white/[0.04] p-3"
+      className="space-y-2 rounded-2xl border border-brand/40 bg-fill/[0.04] p-3"
       aria-label={`${t.edit}: ${entry.note}`}
     >
       <div className="grid grid-cols-[1fr_7rem] gap-2">
@@ -349,7 +349,7 @@ function EntryEditor({ entry, onClose, onDelete }: { entry: Entry; onClose: () =
         <span className="text-xs text-muted">{t.category}</span>
         <select className={field} value={category} onChange={(ev) => setCategory(ev.target.value as Category)}>
           {options.map((c) => (
-            <option key={c} value={c} className="bg-neutral-900">
+            <option key={c} value={c} className="bg-bg text-ink">
               {CATEGORY_META[c].emoji} {lang === 'es' ? CATEGORY_META[c].es : CATEGORY_META[c].en}
             </option>
           ))}

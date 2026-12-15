@@ -22,8 +22,8 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'soft' }) {
   const styles = {
     primary: 'btn-glow shine text-white',
-    ghost: 'border border-white/15 text-ink hover:bg-white/5',
-    soft: 'bg-white/8 text-ink hover:bg-white/12',
+    ghost: 'border border-fill/15 text-ink hover:bg-fill/5',
+    soft: 'bg-fill/8 text-ink hover:bg-fill/12',
   }[variant]
   return (
     <button
@@ -74,7 +74,7 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
             <feGaussianBlur stdDeviation="6" />
           </filter>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.07)" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--track)" strokeWidth={stroke} fill="none" />
         {Array.from({ length: 10 }, (_, i) => {
           const a = ((i + 1) / 10) * 2 * Math.PI - Math.PI / 2
           const reached = (i + 1) / 10 <= ratio
@@ -84,7 +84,7 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
               cx={size / 2 + (r + stroke) * Math.cos(a)}
               cy={size / 2 + (r + stroke) * Math.sin(a)}
               r={reached ? 3.2 : 2}
-              fill={reached ? '#ffcf4a' : 'rgba(255,255,255,0.25)'}
+              fill={reached ? '#ffcf4a' : 'var(--tick)'}
             />
           )
         })}
@@ -107,7 +107,7 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
           cx={head.x}
           cy={head.y}
           r={stroke / 1.6}
-          fill="#fff"
+          fill="var(--ring-head)"
           filter={`url(#f${id})`}
           initial={reduce ? false : { opacity: 0 }}
           animate={{ opacity: 0.9 }}
@@ -149,7 +149,7 @@ export function burst(kind: 'milestone' | 'streak') {
 
 export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'bad' | 'gold' }) {
   const t = {
-    neutral: 'bg-white/8 text-muted',
+    neutral: 'bg-fill/8 text-muted',
     good: 'bg-emerald-400/15 text-emerald-300',
     bad: 'bg-rose-400/15 text-rose-300',
     gold: 'bg-amber-300/15 text-amber-200',

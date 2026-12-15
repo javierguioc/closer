@@ -13,12 +13,16 @@ import {
   Footprints,
   HeartHandshake,
   MessageCircle,
+  Monitor,
+  Moon,
   Sparkles,
+  Sun,
   Target,
 } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { useEffect, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { REPO_URL } from '@/app/site'
+import { nextThemePref, readThemePref, resolveTheme, THEME_KEY, type ThemePref } from '@/lib/theme'
 
 import { useRumbo } from './rumbo-context'
 import { Button, focusRing, Ring } from './ui'
@@ -47,10 +51,73 @@ export function LangToggle() {
       onClick={() => setLang(lang === 'en' ? 'es' : 'en')}
       aria-label={t.switchLanguage}
       lang={lang === 'en' ? 'es' : 'en'}
-      className={`rounded-full border border-white/15 px-3 py-1.5 text-xs text-muted transition hover:text-ink ${focusRing}`}
+      className={`rounded-full border border-fill/15 px-3 py-1.5 text-xs text-muted transition hover:text-ink ${focusRing}`}
     >
       {t.language}
     </button>
+  )
+}
+
+// The theme preference lives in localStorage; this store lets every switch on the page share it.
+const themeListeners = new Set<() => void>()
+function subscribeTheme(cb: () => void) {
+  themeListeners.add(cb)
+  window.addEventListener('storage', cb)
+  return () => {
+    themeListeners.delete(cb)
+    window.removeEventListener('storage', cb)
+  }
+}
+function themePref(): ThemePref {
+  try {
+    return readThemePref(localStorage.getItem(THEME_KEY))
+  } catch {
+    return 'system'
+  }
+}
+const serverThemePref = (): ThemePref => 'system'
+const LIGHT_QUERY = '(prefers-color-scheme: light)'
+function applyTheme(pref: ThemePref) {
+  document.documentElement.dataset.theme = resolveTheme(pref, window.matchMedia(LIGHT_QUERY).matches)
+}
+
+export function ThemeToggle() {
+  const { t } = useRumbo()
+  const pref = useSyncExternalStore(subscribeTheme, themePref, serverThemePref)
+  useEffect(() => {
+    applyTheme(pref)
+    if (pref !== 'system') return
+    // Following the system: repaint when the OS switches between light and dark.
+    const media = window.matchMedia(LIGHT_QUERY)
+    const onChange = () => applyTheme('system')
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [pref])
+  const next = nextThemePref(pref)
+  const Icon = pref === 'light' ? Sun : pref === 'dark' ? Moon : Monitor
+  const label = `${t.theme[pref]} · ${t.themeNext} ${t.theme[next].toLowerCase()}`
+  return (
+    <button
+      onClick={() => {
+        localStorage.setItem(THEME_KEY, next)
+        themeListeners.forEach((l) => l())
+      }}
+      aria-label={label}
+      title={label}
+      className={`grid h-8 w-8 place-items-center rounded-full border border-fill/15 text-muted transition hover:text-ink ${focusRing}`}
+    >
+      <Icon size={15} aria-hidden />
+    </button>
+  )
+}
+
+/** Theme and language, side by side, for the landing and the app headers. */
+export function Toggles() {
+  return (
+    <div className="flex items-center gap-2">
+      <ThemeToggle />
+      <LangToggle />
+    </div>
   )
 }
 
@@ -86,7 +153,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
           <a href="#faq" className={`hidden sm:inline ${link}`}>
             {t.nav.faq}
           </a>
-          <LangToggle />
+          <Toggles />
         </nav>
       </header>
 
@@ -94,7 +161,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
         {/* Hero */}
         <section aria-labelledby="hero-title" className="mt-10 grid items-center gap-10 md:grid-cols-[1.1fr_1fr]">
           <div className="rise">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-fill/10 bg-fill/5 px-3 py-1 text-xs text-muted">
               <Sparkles size={14} className="text-gold" aria-hidden /> {t.tagline}
             </p>
             <h1 id="hero-title" className="text-4xl font-black leading-[1.05] tracking-tight md:text-6xl">
@@ -115,13 +182,13 @@ export function Landing({ onStart }: { onStart: () => void }) {
                 <div className="mt-2 text-xs font-semibold text-emerald-300">+$118 {t.closerToday}</div>
               </Ring>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-2xl bg-white/5 p-3">
+                <div className="rounded-2xl bg-fill/5 p-3">
                   <div className="text-2xl font-bold">
                     <span aria-hidden>🔥</span> 12
                   </div>
                   <div className="text-xs text-muted">{t.streak}</div>
                 </div>
-                <div className="rounded-2xl bg-white/5 p-3">
+                <div className="rounded-2xl bg-fill/5 p-3">
                   <div className="text-2xl font-bold">2029</div>
                   <div className="text-xs text-muted">{t.arrival}</div>
                 </div>
@@ -184,7 +251,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
             {t.aws.map((a, i) => {
               const Icon = AWS_ICONS[i]
               return (
-                <li key={a.name} className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+                <li key={a.name} className="rounded-3xl border border-fill/10 bg-fill/[0.03] p-5">
                   <div className="flex items-center gap-2">
                     <Icon className="text-brand-2" size={20} aria-hidden />
                     <h3 className="font-bold">{a.name}</h3>
@@ -192,7 +259,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
                   <p className="mt-2 text-sm leading-relaxed text-muted">{a.body}</p>
                   <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={a.name}>
                     {a.tags.map((tag) => (
-                      <li key={tag} className="rounded-full bg-white/8 px-2.5 py-1 text-xs font-medium text-ink/90">
+                      <li key={tag} className="rounded-full bg-fill/8 px-2.5 py-1 text-xs font-medium text-ink/90">
                         {tag}
                       </li>
                     ))}

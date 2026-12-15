@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { Geist, Geist_Mono } from 'next/font/google'
 
 import './globals.css'
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, THEME } from './site'
+import { THEME_SCRIPT } from '@/lib/theme'
+
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, THEME, THEME_LIGHT } from './site'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
@@ -36,8 +38,11 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: THEME,
-  colorScheme: 'dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: THEME_LIGHT },
+    { media: '(prefers-color-scheme: dark)', color: THEME },
+  ],
+  colorScheme: 'dark light',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -45,8 +50,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // English on the server; the browser switches `lang` when the user picks Spanish.
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    // English on the server; the browser switches `lang` when the user picks Spanish. The theme
+    // script sets `data-theme` before the body paints, so React must not warn about it.
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full">
         <div className="aurora" aria-hidden />
         <div className="grain" aria-hidden />
