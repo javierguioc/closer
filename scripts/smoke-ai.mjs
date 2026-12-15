@@ -71,5 +71,21 @@ const move = await post('/api/ai/agent', { message: 'Move 200 from checking to s
 const t = move.body.actions?.[0]
 check('agent: proposes the transfer', move.status === 200 && !move.body.fallback && t?.type === 'transfer' && t.fromAccountId === 'a1' && t.toAccountId === 'a2' && t.amount === 200, JSON.stringify(move.body.actions))
 
+const invest = await post('/api/ai/agent', { message: 'Where could I invest my savings?', snapshot })
+const advice = invest.body.answer ?? ''
+check('agent: investing is education, not advice', invest.status === 200 && !invest.body.fallback && /not (financial|investment) advice/i.test(advice), advice.slice(0, 160))
+
+const startup = {
+  ...snapshot, goalTitle: '18 months of runway', mode: 'startup', target: 18, monthlyIncome: 18500,
+  startup: {
+    cash: 338900, burn: 41400, revenue: 18500, mrr: 18500, netBurn: 22900, runwayMonths: 14.8, runwayGoalMonths: 18,
+    zeroCashDate: '2028-02-10', cac: 610, arpu: 154, ltv: 4400, ltvToCac: 7.2, paybackMonths: 4,
+    topBurn: [{ category: 'payroll', amount: 26000 }], capTable: [{ holder: 'Maya', kind: 'founder', pct: 38 }],
+  },
+}
+const cfo = await post('/api/ai/agent', { message: 'How long is our runway and what should we cut?', snapshot: startup })
+const cfoAnswer = cfo.body.answer ?? ''
+check('agent: answers as the startup CFO', cfo.status === 200 && !cfo.body.fallback && /14\.8|runway/i.test(cfoAnswer), cfoAnswer.slice(0, 160))
+
 console.log(failed ? `\n${failed} check(s) failed` : '\nALL OK — every AI path answered live')
 process.exitCode = failed ? 1 : 0

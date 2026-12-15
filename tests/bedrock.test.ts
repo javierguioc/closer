@@ -172,6 +172,16 @@ describe('BedrockAi.categorize', () => {
     expect(c.confidence).toBeCloseTo(0.9) // min(0.9, 0.8 + 0.3)
   })
 
+  it('uses the memory below 0.82 when it is clearly closer than every category', async () => {
+    // Titan v2's real shape: cos(note, memory) ≈ 0.55, cos(note, food) ≈ 0.15, the rest is noise.
+    const note = add(add(cat('food', 0.15), axis(FREE_A, 0.55)), axis(FREE_B, 0.82))
+    const memory = axis(FREE_A)
+    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ 'corrientazo donde doña rosa': note, 'almuerzo donde doña rosa': memory }) })
+    const [c] = await ai.categorize(['corrientazo donde doña rosa'], [{ note: 'almuerzo donde doña rosa', category: 'fun' }])
+    expect(c.category).toBe('fun')
+    expect(c.confidence).toBeCloseTo(0.6) // max(0.6, 0.55)
+  })
+
   it('a weak prototype match gets a floor of 0.35 confidence', async () => {
     const note = add(cat('bills', 0.03), axis(FREE_A, 1))
     const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ 'cosa rara': note }) })

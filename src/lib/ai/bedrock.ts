@@ -14,8 +14,12 @@ import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
 const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
 const DEFAULT_EMBED = 'amazon.titan-embed-text-v2:0'
+/** Cosine thresholds for the categorizer's memory of the user's own notes. */
+const MEMORY_SURE = 0.82
+const MEMORY_CLOSE = 0.5
+const MEMORY_MARGIN = 0.25
 
-const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (whole units, no thousands separators), "note": string (2-6 words, in the user's language), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
+const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (currency units: drop thousands separators but keep cents as decimals — a receipt total "17.50" is 17.5, "$1,234.56" is 1234.56, "45.000" pesos is 45000), "note": string (2-6 words, in the user's language), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
 Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000.
 Salary, payment received, freelance, bonus → kind "income", category "income". Never invent an amount that is not in the input.`
 
@@ -76,7 +80,7 @@ export class BedrockAi implements AiPort {
   async readReceipt(image: Uint8Array, mediaType: string, lang: 'en' | 'es'): Promise<ParsedEntry> {
     const { text: out } = await generateText({
       model: this.model,
-      instructions: `You read a photo of a receipt or invoice. ${ENTRY_RULES} Return an array with ONE item: the TOTAL paid (not a line item), the merchant's name as the note. If the image is not a receipt, return [].`,
+      instructions: `You read a photo of a receipt or invoice. ${ENTRY_RULES} Return an array with ONE item: the TOTAL paid (not a line item), exactly as printed including its cents, the merchant's name as the note. If the image is not a receipt, return [].`,
       messages: [
         {
           role: 'user',
@@ -108,19 +112,23 @@ export class BedrockAi implements AiPort {
     const memVecs = vectors.slice(notes.length + protoKeys.length)
 
     return noteVecs.map((v, i) => {
-      // The user's own history first: a near-identical past note decides (it learns from corrections).
       let best: { category: Category; score: number } = { category: 'other', score: -1 }
       memVecs.forEach((m, j) => {
         const score = cosineSimilarity(v, m)
         if (score > best.score) best = { category: memory[j].category, score }
       })
-      if (best.score >= 0.82) return { category: best.category, confidence: Math.min(0.97, best.score) }
-      // Then the category prototypes, with the keyword guess as a tie-breaker.
       let proto: { category: Category; score: number } = { category: 'other', score: -1 }
       protoVecs.forEach((p, j) => {
         const score = cosineSimilarity(v, p)
         if (score > proto.score) proto = { category: protoKeys[j], score }
       })
+      // The user's own history first (it learns from corrections): a near-identical past note
+      // decides, and so does one clearly closer than any category. Titan v2 scores
+      // «corrientazo donde doña rosa» 0.55 against «almuerzo donde doña rosa» and 0.15 against food.
+      if (best.score >= MEMORY_SURE || (best.score >= MEMORY_CLOSE && best.score - proto.score >= MEMORY_MARGIN)) {
+        return { category: best.category, confidence: Math.min(0.97, Math.max(0.6, best.score)) }
+      }
+      // Then the category prototypes, with the keyword guess as a tie-breaker.
       const keyword = guessCategory(notes[i])
       if (keyword.confidence >= 0.9 && proto.score < 0.45) return keyword
       return { category: proto.category, confidence: Math.max(0.35, Math.min(0.9, proto.score + 0.3)) }

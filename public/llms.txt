@@ -7,7 +7,7 @@
 
 Closer is free and open source (MIT license), in English (default) and Spanish, with light and
 dark themes. It was built for the AWS "Amplify Your Ideas" competition, category
-daily-life-enhancement.
+daily-life-enhancement. Live at https://preview-fm62--closer.amplify.app
 
 ## Try the demo (no sign-up)
 
