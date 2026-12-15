@@ -11,6 +11,7 @@ import { formatMoney } from '@/lib/money'
 import { nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
+import { ShareButton } from './share'
 import { LogBox } from './log'
 import { useCloser } from './closer-context'
 import { Card, Counter, Flame, focusRing, Pill, Ring } from './ui'
@@ -70,6 +71,9 @@ export function Today() {
             <div className="text-xl font-bold">{m(p.remaining, true)}</div>
             <div className="text-xs text-muted">{t.toGo}</div>
           </div>
+        </div>
+        <div className="mt-4 flex justify-center">
+          <ShareButton />
         </div>
       </Card>
 

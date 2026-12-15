@@ -65,7 +65,7 @@ export function IconArt({ size }: { size: number }) {
       <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <RingSvg size={Math.round(size * 0.86)} ratio={0.72} stroke={Math.max(3, Math.round(size * 0.09))} />
       </div>
-      <div style={{ display: 'flex', color: '#ffffff', fontSize: Math.round(size * 0.42), fontWeight: 800, lineHeight: 1 }}>R</div>
+      <div style={{ display: 'flex', color: '#ffffff', fontSize: Math.round(size * 0.42), fontWeight: 800, lineHeight: 1 }}>C</div>
     </div>
   )
 }

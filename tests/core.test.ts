@@ -218,3 +218,17 @@ describe('the forecast with a monthly bill', () => {
     expect(f.confidence).toBeGreaterThan(0.6)
   })
 })
+
+describe('the streak and planned bills', () => {
+  it('rent and bills paid on their day do not break the streak; a splurge does', () => {
+    const goal = { ...demoData('2026-12-14').goal, startDate: '2026-12-01', monthlyIncome: 3_000, savingsRate: 0.2 } // allowance 80
+    const day = (d: number) => `2026-12-${String(d).padStart(2, '0')}`
+    const lunch = (d: number): Entry => ({ id: `l${d}`, date: day(d), kind: 'expense', amount: 20, category: 'food', note: 'lunch', source: 'manual' })
+    const entries: Entry[] = [1, 2, 3, 4, 5].map(lunch)
+    entries.push({ ...lunch(3), id: 'rent', amount: 1_200, category: 'home', note: 'rent' })
+    entries.push({ ...lunch(4), id: 'net', amount: 90, category: 'bills', note: 'internet' })
+    expect(streak(goal, entries, [], day(5)).current).toBe(5)
+    entries.push({ ...lunch(4), id: 'tv', amount: 300, category: 'shopping', note: 'tv' })
+    expect(streak(goal, entries, [], day(5)).current).toBe(1)
+  })
+})

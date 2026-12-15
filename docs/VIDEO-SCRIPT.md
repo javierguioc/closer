@@ -18,8 +18,8 @@ the latest each part should end.
 "+$116.98 closer today", the streak, the arrival date.
 
 > "This is Alex, an invented person saving for a down payment. 31 % of the way, 117 dollars
-> closer today, a streak to protect, and a forecast — a small model in TypeScript — that says
-> June 2028, with a confidence band."
+> closer today, an 18-day streak — rent and bills never break it — and a forecast, a small model
+> in TypeScript, that says June 2028, with a confidence band."
 
 **On screen:** drag the **Shortcuts** slider to $15.
 
@@ -61,7 +61,7 @@ and `migrations/` on GitHub.
 
 ## 2:20–2:45 · Give back and close
 
-**On screen:** the impact meter on Today, then the dark theme toggle and the Spanish switch.
+**On screen:** the impact meter on Today, tap **Share my progress** (the card shows percentages, never money), then the dark theme toggle and the Spanish switch.
 
 > "At every 10 % milestone, Alex's pledge to school meals in the neighbourhood grows. English
 > and Spanish, light and dark, free and open source. Closer: every day, closer. Hashtag AWS

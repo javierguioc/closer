@@ -4,6 +4,8 @@
 // it is in the first HTML; its entrance animations are CSS and end visible even without JS.
 import {
   ArrowRight,
+  ChartColumn,
+  Check,
   BrainCircuit,
   Camera,
   ChevronDown,
@@ -12,9 +14,11 @@ import {
   Flame as FlameIcon,
   Footprints,
   HeartHandshake,
+  Landmark,
   MessageCircle,
   Monitor,
   Moon,
+  Plus,
   Sparkles,
   Sun,
   Target,
@@ -27,7 +31,8 @@ import { nextThemePref, readThemePref, resolveTheme, THEME_KEY, type ThemePref }
 import { useCloser } from './closer-context'
 import { Button, focusRing, Ring } from './ui'
 
-const FEATURE_ICONS = [Target, FlameIcon, Sparkles, MessageCircle, Camera, HeartHandshake]
+// In the order of `features` in i18n.ts: agent, net worth, charts, logging, streak, give-back.
+const FEATURE_ICONS = [Sparkles, Landmark, ChartColumn, Camera, FlameIcon, HeartHandshake]
 const STEP_ICONS = [Target, MessageCircle, Footprints]
 const AWS_ICONS = [Cloud, BrainCircuit, Code]
 
@@ -37,7 +42,7 @@ export function Logo() {
   return (
     <div className="flex items-center gap-2 text-lg font-bold tracking-tight">
       <span className="grid h-8 w-8 place-items-center rounded-xl btn-glow text-sm text-white" aria-hidden>
-        R
+        C
       </span>
       Closer
     </div>
@@ -195,6 +200,56 @@ export function Landing({ onStart }: { onStart: () => void }) {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Closer AI, in action: what a judge should see in ten seconds */}
+        <section id="agent" aria-labelledby="agent-title" className="mt-20 grid items-center gap-8 scroll-mt-6 md:grid-cols-2">
+          <div className="rise" style={delay(0.05)}>
+            <p className="inline-flex items-center gap-2 text-sm font-semibold text-brand-2">
+              <Sparkles size={16} aria-hidden /> {t.agentShowTitle}
+            </p>
+            <h2 id="agent-title" className="mt-2 text-2xl font-black tracking-tight md:text-3xl">
+              {t.agentShowLead}
+            </h2>
+            <ul className="mt-5 space-y-2">
+              {t.agentShowPoints.map((x) => (
+                <li key={x} className="flex gap-2 text-sm text-muted">
+                  <Check size={16} className="mt-0.5 shrink-0 text-brand-2" aria-hidden /> {x}
+                </li>
+              ))}
+            </ul>
+            {/* A full page load on purpose: the demo link (?demo&agent) is read on the first paint. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/?demo&agent" className={`mt-6 inline-flex items-center gap-2 rounded-2xl btn-glow px-5 py-3 text-sm font-semibold text-white ${focusRing}`}>
+              <Sparkles size={16} aria-hidden /> {t.agentShowTry}
+            </a>
+          </div>
+          <figure className="rise glass rounded-[2rem] p-5" style={delay(0.15)} aria-label={t.agentShowTitle}>
+            <div className="flex items-center gap-2 border-b border-fill/8 pb-3 font-semibold">
+              <Sparkles size={16} className="text-brand-2" aria-hidden /> Closer AI
+            </div>
+            <div className="mt-4 space-y-3 text-sm">
+              <p className="ml-auto w-fit max-w-[85%] rounded-2xl btn-glow px-4 py-2.5 text-white">{t.agentShowChat.user1}</p>
+              <p className="max-w-[90%] rounded-2xl bg-fill/8 px-4 py-2.5">{t.agentShowChat.reply1}</p>
+              <div className="max-w-[90%] rounded-2xl border border-brand/40 bg-brand/[0.06] p-3">
+                <div className="flex items-center gap-1.5 font-semibold text-brand-2">
+                  <Plus size={14} aria-hidden /> {t.actionLog}
+                </div>
+                <ul className="mt-1 space-y-0.5">
+                  {t.agentShowChat.lines1.map((l) => (
+                    <li key={l} className="tabular-nums">
+                      {l}
+                    </li>
+                  ))}
+                </ul>
+                <span className="mt-2 inline-flex items-center gap-1.5 rounded-xl btn-glow px-3 py-1.5 text-xs font-semibold text-white">
+                  <Check size={13} aria-hidden /> {t.doIt}
+                </span>
+              </div>
+              <p className="ml-auto w-fit max-w-[85%] rounded-2xl btn-glow px-4 py-2.5 text-white">{t.agentShowChat.user2}</p>
+              <p className="max-w-[90%] rounded-2xl bg-fill/8 px-4 py-2.5">{t.agentShowChat.reply2}</p>
+            </div>
+          </figure>
         </section>
 
         {/* Features */}

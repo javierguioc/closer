@@ -49,6 +49,7 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 | UC-25 | Tell Closer AI to do things for me | user | agent actions, confirmed with one tap |
 | UC-26 | Learn investing basics from my own numbers | user | Closer AI («Where could I invest?») |
 | UC-27 | Open the demo from a link | judge, visitor | `/?demo`, `&tab=`, `&agent`, `&lang=es` |
+| UC-28 | Share my progress without sharing my money | user | «Share my progress» on Today |
 
 ## Scores
 
@@ -86,7 +87,7 @@ Average before: **76 / 100**.
 | UC-03 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | On the Amplify local stack: sign up, set a goal, reload (still signed in), sign out, sign in (data intact); errors translated; `check:rls` signs two users up and in |
 | UC-04 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Goal saved to Postgres and read back; templates in four currencies; labelled inputs and sliders; `tests/store.test.ts` |
 | UC-05 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Ring with `role="img"` and its %; «closer today»; `tests/core.test.ts` progress cases |
-| UC-06 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Streak, best, next milestone; quiet day explained and confirmed; tests for empty today, overspent and unlogged days |
+| UC-06 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Streak, best, next milestone; quiet day explained and confirmed; tests for empty today, overspent and unlogged days; rent and bills are planned and never break it (tested) |
 | UC-07 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | EW forecast with band and confidence; «early estimate» under 7 days (a floor on uncertainty, tested); method in README |
 | UC-08 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Slider recomputes the date («36 days earlier»); `shortcut` tested |
 | UC-09 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | End to end with the offline reader on the real stack; Bedrock path tested with mock models (`tests/bedrock.test.ts`) and routes (`tests/routes.test.ts`). **Left:** one live call to Nova Lite (needs `aws login`) |
@@ -108,10 +109,11 @@ Average before: **76 / 100**.
 | UC-25 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Actions: log, transfer, new account, value update, open a screen; the server keeps only valid ones (`sanitizeActions`: own accounts, sane amounts, known kinds, at most six — tested); nothing runs until Confirm; offline rules understand EN/ES (`tests/agent.test.ts`); checked in the browser. **Left:** one live Nova Lite proposal (`npm run smoke:ai` checks it) |
 | UC-26 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Card debt first, emergency-fund months, short-term goal money in savings, index funds for the long run, crypto share — from the user's numbers, always «not financial advice» (tested in EN/ES); Bedrock rules forbid product picks and promises. **Left:** one live Nova Lite answer |
 | UC-27 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `/?demo` opens Alex, `&tab=` a tab, `&agent` Closer AI, `&lang=es` Spanish; used for the README screenshots; listed in `llms.txt` and the video script |
+| UC-28 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | A 1080×1350 card drawn in the browser: %, today's step, streak, arrival month — never an amount (`src/lib/share.ts`, tested in EN/ES, edge cases); share sheet on phones, PNG download elsewhere; checked in the browser |
 
-Average after: **99.0 / 100** over 27 use cases (before: 76 over 18; UC-19, light mode, and
+Average after: **99.0 / 100** over 28 use cases (before: 76 over 18; UC-19, light mode, and
 UC-20–27 — accounts, transfers, value updates, labels, charts, agent actions, investing basics and
-demo links — were added on 2026-12-14 and 2026-12-15). Every gap left is the same one: the AWS session
+demo links — and UC-28, the share card, were added on 2026-12-14 and 2026-12-15). Every gap left is the same one: the AWS session
 expired, so nothing has called Bedrock live or deployed yet. After `aws login`: `npm run
 deploy:preview`, connect Bedrock (`docs/DEPLOY.md` §3), `npm run smoke:ai -- <preview-url>` (one
 command: live parse, income, receipt with a known total, categorizer, the agent's answer and a

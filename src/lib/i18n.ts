@@ -21,7 +21,7 @@ const en = {
     { title: 'Every account, one net worth', body: 'Bank, savings, cash, investments, crypto, cards and loans, with transfers between them, add up to one number.' },
     { title: 'Charts and an arrival forecast', body: 'Spending by month and category, net worth over time, and a small ML model that projects the day you arrive, with a confidence band.' },
     { title: 'Log like you talk — or snap it', body: '“lunch 14 and uber 9.50 #work” becomes two labeled expenses. A receipt photo works too.' },
-    { title: 'Daily streak', body: 'Log and stay under your daily allowance to keep the flame alive.' },
+    { title: 'Daily streak', body: 'Log and keep everyday spending under your daily allowance to keep the flame alive. Rent and bills are planned: they never break it.' },
     { title: 'Give back', body: 'At every 10% you reach, your pledge to a cause grows too.' },
   ],
   howTitle: 'How it works',
@@ -273,6 +273,24 @@ const en = {
   remindLeft: 'left to spend today',
   remindOver: 'over today',
   notAdvice: 'General education, not financial advice.',
+  agentShowTitle: 'Meet Closer AI',
+  agentShowLead: 'Talk to it like a friend. It answers from your own numbers and does the busywork — only after you say yes.',
+  agentShowPoints: [
+    'Logs spending and income on the right account, with #labels',
+    'Moves money between accounts and updates what your crypto is worth',
+    'Tells you your net worth and how to get closer, faster',
+    'Teaches investing basics with your numbers — never a sales pitch',
+  ],
+  agentShowChat: {
+    user1: 'lunch 14 and uber 9 on my card #work',
+    reply1: 'Logging these 2 on your credit card (−$23). Confirm it:',
+    lines1: ['🍽️ lunch −$14 · Credit card · #work', '🚕 uber −$9 · Credit card · #work'],
+    user2: 'what’s my net worth?',
+    reply2: 'Your net worth is $23,448: $32,246 in assets and $8,797 in debts. Crypto is 6.6% of your assets.',
+  },
+  agentShowTry: 'Try Closer AI with Alex',
+  shareProgress: 'Share my progress',
+  shareDone: 'Ready to share',
 }
 
 export type Dict = typeof en
@@ -298,7 +316,7 @@ const es: Dict = {
     { title: 'Todas tus cuentas, un patrimonio', body: 'Banco, ahorros, efectivo, inversiones, cripto, tarjetas y préstamos, con transferencias entre ellas, suman un solo número.' },
     { title: 'Gráficas y pronóstico de llegada', body: 'Gastos por mes y categoría, patrimonio en el tiempo y un pequeño modelo de ML que proyecta el día en que llegas, con margen de confianza.' },
     { title: 'Anota como hablas — o tómale foto', body: '«almuerzo 25 mil y uber 12k #trabajo» se vuelven dos gastos con etiqueta. También sirve la foto del recibo.' },
-    { title: 'Racha diaria', body: 'Registra y quédate en tu tope del día para mantener la llama.' },
+    { title: 'Racha diaria', body: 'Registra y mantén tu gasto del día bajo tu tope para mantener la llama. El arriendo y los servicios son planeados: nunca la rompen.' },
     { title: 'Devolver', body: 'Cada 10 % que logras, crece también tu promesa a una causa.' },
   ],
   howTitle: 'Cómo funciona',
@@ -550,6 +568,24 @@ const es: Dict = {
   remindLeft: 'te quedan hoy',
   remindOver: 'por encima hoy',
   notAdvice: 'Educación general, no asesoría financiera.',
+  agentShowTitle: 'Conoce a Closer AI',
+  agentShowLead: 'Háblale como a un amigo. Responde con tus propios números y hace el trabajo pesado — sólo cuando tú dices que sí.',
+  agentShowPoints: [
+    'Anota gastos e ingresos en la cuenta correcta, con #etiquetas',
+    'Mueve plata entre cuentas y actualiza cuánto vale tu cripto',
+    'Te dice tu patrimonio y cómo acercarte más rápido',
+    'Te enseña lo básico de invertir con tus números — nunca te vende nada',
+  ],
+  agentShowChat: {
+    user1: 'almuerzo 25 mil y uber 12k con la tarjeta #trabajo',
+    reply1: 'Anoto estas 2 cosas en tu tarjeta de crédito (−$37.000). Confírmalo:',
+    lines1: ['🍽️ almuerzo −$25.000 · Tarjeta · #trabajo', '🚕 uber −$12.000 · Tarjeta · #trabajo'],
+    user2: '¿cuál es mi patrimonio?',
+    reply2: 'Tu patrimonio neto es US$23.448: US$32.246 en activos y US$8.797 en deudas. La cripto es el 6,6 % de tus activos.',
+  },
+  agentShowTry: 'Prueba Closer AI con Alex',
+  shareProgress: 'Compartir mi avance',
+  shareDone: 'Listo para compartir',
 }
 
 export const DICTS: Record<Lang, Dict> = { en, es }

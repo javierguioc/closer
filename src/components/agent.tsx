@@ -36,6 +36,21 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
   const [seen, setSeen] = useState(() => (typeof localStorage === 'undefined' ? true : localStorage.getItem(SEEN_KEY) === derived?.today))
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // The button steps aside while you scroll down through a list (it would cover the amounts) and
+  // comes back as soon as you scroll up or reach the end of the page.
+  const [tucked, setTucked] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 24
+      if (atEnd || y < 120 || y < last - 4) setTucked(false)
+      else if (y > last + 4) setTucked(true)
+      last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -172,7 +187,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
   return (
     <>
       <AnimatePresence>
-        {!open && (
+        {!open && !tucked && (
           <motion.button
             key="fab"
             initial={{ opacity: 0, scale: 0.8 }}

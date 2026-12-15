@@ -25,6 +25,16 @@ export function spentOn(entries: Entry[], day: string): number {
   return entries.filter((e) => e.date === day && e.kind === 'expense').reduce((s, e) => s + e.amount, 0)
 }
 
+/** Planned monthly costs: paying them on their day is not a slip, so they never break a streak. */
+export const FIXED_CATEGORIES: ReadonlySet<Entry['category']> = new Set(['home', 'bills'])
+
+/** Everyday spending on a day: what the streak compares with the daily allowance. */
+export function everydaySpentOn(entries: Entry[], day: string): number {
+  return entries
+    .filter((e) => e.date === day && e.kind === 'expense' && !FIXED_CATEGORIES.has(e.category))
+    .reduce((s, e) => s + e.amount, 0)
+}
+
 /** The net of every day from the goal's start to `today` (both included), oldest first. */
 export function netSeries(goal: Goal, entries: Entry[], today: string): { day: string; net: number }[] {
   if (today < goal.startDate) return []
@@ -61,8 +71,8 @@ export function progress(goal: Goal, entries: Entry[], today: string): Progress 
   }
 }
 
-/** A day counts for the streak when the user logged something (or marked it quiet) and stayed
- * within the allowance. Today still counts as «in play»: the streak includes it only once it is
+/** A day counts for the streak when the user logged something (or marked it quiet) and kept
+ * everyday spending within the allowance (rent and bills are planned: they don't count). Today still counts as «in play»: the streak includes it only once it is
  * on track, and an empty today does not break yesterday's streak. */
 export function streak(goal: Goal, entries: Entry[], quiet: QuietDay[], today: string): {
   current: number
@@ -71,7 +81,7 @@ export function streak(goal: Goal, entries: Entry[], quiet: QuietDay[], today: s
 } {
   const allowance = dailyAllowance(goal)
   const logged = new Set([...entries.map((e) => e.date), ...quiet.map((q) => q.date)])
-  const onTrack = (day: string) => logged.has(day) && spentOn(entries, day) <= allowance
+  const onTrack = (day: string) => logged.has(day) && everydaySpentOn(entries, day) <= allowance
 
   let best = 0
   let run = 0

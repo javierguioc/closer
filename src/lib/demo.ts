@@ -4,6 +4,7 @@
 // the card, market moves, and a few labels. Seeded, so the demo looks the same every time; dated
 // relative to today, so it always looks alive.
 import { addDays, isoDay } from './dates'
+import { dailyAllowance, everydaySpentOn, FIXED_CATEGORIES } from './progress'
 import type { Account, Entry, Goal, QuietDay } from './types'
 
 const DAYS = 74
@@ -48,7 +49,10 @@ export function demoData(
     kind: Entry['kind'] = 'expense',
     accountId = 'acc-checking',
     extra: Partial<Entry> = {},
-  ) => entries.push({ id: `demo-${++id}`, date, note, amount, category, kind, source: 'demo', accountId, ...extra })
+  ) => {
+    const tags = extra.tags && es ? extra.tags.map((t) => ES_TAGS[t] ?? t) : extra.tags
+    entries.push({ id: `demo-${++id}`, date, note: es ? (ES_NOTES[note] ?? note) : note, amount, category, kind, source: 'demo', accountId, ...extra, ...(tags ? { tags } : {}) })
+  }
   const transfer = (date: string, note: string, amount: number, from: string, to: string) =>
     push(date, note, amount, 'transfer', 'transfer', from, { toAccountId: to })
 
@@ -86,12 +90,51 @@ export function demoData(
   }
   // The salary is part of the goal's monthly income, so it never appears as an entry; it lands in
   // checking as a value update so the account balances stay believable.
-  const real = entries.filter((e) => e.kind !== 'adjustment' || e.amount !== 0)
+  let real = entries.filter((e) => e.kind !== 'adjustment' || e.amount !== 0)
+  // Since the streak broke (19 days ago) Alex has kept every day within the allowance: drop the
+  // splurges that would say otherwise, so the demo shows a streak worth protecting.
+  const allowance = dailyAllowance(goal)
+  for (let i = DAYS - 18; i < DAYS; i++) {
+    const date = addDays(goal.startDate, i)
+    while (everydaySpentOn(real, date) > allowance) {
+      const biggest = real
+        .filter((e) => e.date === date && e.kind === 'expense' && !FIXED_CATEGORIES.has(e.category))
+        .sort((a, b) => b.amount - a.amount)[0]
+      real = real.filter((e) => e !== biggest)
+    }
+  }
   for (let m = 0; m * 30 + 1 < DAYS; m++) {
     real.push({ id: `demo-pay-${m}`, date: addDays(goal.startDate, m * 30 + 1), note: es ? 'Nómina' : 'Paycheck', amount: 4_800, category: 'adjustment', kind: 'adjustment', source: 'demo', accountId: 'acc-checking' })
   }
   return { goal, entries: real.sort((a, b) => a.date.localeCompare(b.date)), quiet, accounts }
 }
+
+// Alex speaks the user's language: the same invented month, in Spanish.
+const ES_NOTES: Record<string, string> = {
+  'Lunch at the corner place': 'Almuerzo en la esquina',
+  'Salad bowl': 'Ensalada',
+  'Tacos with the team': 'Tacos con el equipo',
+  'Sushi lunch': 'Almuerzo de sushi',
+  'Uber to work': 'Uber al trabajo',
+  'Bus card top-up': 'Recarga del bus',
+  Metro: 'Metro',
+  Coffee: 'Café',
+  Groceries: 'Mercado',
+  Bakery: 'Panadería',
+  'Movie night': 'Noche de cine',
+  'Concert tickets': 'Boletas de concierto',
+  'Streaming plan': 'Plan de streaming',
+  Sneakers: 'Tenis',
+  'Birthday gift': 'Regalo de cumpleaños',
+  Headphones: 'Audífonos',
+  Rent: 'Arriendo',
+  'Internet + phone': 'Internet + celular',
+  Pharmacy: 'Droguería',
+  'Freelance logo design': 'Diseño de logo freelance',
+  'Weekend trip: bus tickets': 'Paseo: pasajes de bus',
+  'Weekend trip: cabin': 'Paseo: cabaña',
+}
+const ES_TAGS: Record<string, string> = { work: 'trabajo', 'date-night': 'cita', trip: 'viaje', freelance: 'freelance' }
 
 function round(n: number): number {
   return Math.round(n * 100) / 100

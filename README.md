@@ -21,9 +21,10 @@ every day it shows you:
   loans, with transfers between them and value updates for what moves with the market
 - 📊 **insights** — spending by month and category, the last 30 days against your allowance,
   income vs. spending, net worth over time, and a projection to your goal with a 90 % band
-- 🔥 **your streak**, ⚡ **shortcuts** («spend $15 less a day → arrive 36 days earlier»), and
+- 🔥 **your streak** (rent and bills never break it), ⚡ **shortcuts** («spend $15 less a day → arrive 36 days earlier»), and
   🏷️ **labels** (`#work`, `#trip`) with filters by account, label and type
 - 💛 **your impact** — at every 10 % milestone, a give-back pledge to a cause you choose
+- 📣 **share your progress** — a card with your %, streak and arrival month, never your money
 
 Built for the AWS **Amplify Your Ideas** competition · category `#daily-life-enhancement` ·
 English (default) and Spanish · light and dark · MIT license.

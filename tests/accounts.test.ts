@@ -94,3 +94,14 @@ describe('the demo accounts', () => {
     expect(progress(d.goal, d.entries, today).saved).toBe(progress(d.goal, onlyFlows, today).saved)
   })
 })
+
+describe('the demo in Spanish', () => {
+  it('Alex writes notes and labels in Spanish, with the same numbers', () => {
+    const en = demoData('2026-12-14', 'en')
+    const es = demoData('2026-12-14', 'es')
+    expect(es.entries.map((e) => e.amount)).toEqual(en.entries.map((e) => e.amount))
+    expect(es.entries.some((e) => e.note === 'Arriendo')).toBe(true)
+    expect(es.entries.some((e) => /^[A-Z][a-z]+ (at|to|with|lunch|night)\b/.test(e.note))).toBe(false)
+    expect(allTags(es.entries)).toEqual(expect.arrayContaining(['trabajo', 'viaje', 'cita']))
+  })
+})
