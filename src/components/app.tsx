@@ -1,20 +1,22 @@
 'use client'
-// The shell: landing → sign-in (or demo) → onboarding → the four tabs.
+// The shell: landing → sign-in (or demo) → onboarding → the five tabs, with Closer AI floating on top.
 // The landing renders on the server too (no «loading» screen), so people, crawlers and AI judges
 // see what Closer is in the first HTML; a saved session swaps in once the browser restores it.
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { Compass, MessageCircle, PenLine, Target } from 'lucide-react'
+import { ChartColumn, Compass, Landmark, PenLine, Target } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { backend } from '@/lib/store'
 
 import { Auth } from './auth'
-import { Coach } from './coach'
+import { Activity } from './activity'
+import { Agent, type AgentTab } from './agent'
 import { Landing, Logo, Toggles } from './landing'
-import { LogBox } from './log'
+import { Insights } from './insights'
 import { Onboarding } from './onboarding'
 import { CloserProvider, useCloser } from './closer-context'
 import { Today } from './today'
+import { Wealth } from './wealth'
 import { burst, Button, Card, focusRing } from './ui'
 
 export function App() {
@@ -28,7 +30,7 @@ export function App() {
   )
 }
 
-type Tab = 'home' | 'log' | 'coach' | 'goal'
+type Tab = AgentTab
 
 function Shell() {
   const { mode, goal, startLocal } = useCloser()
@@ -52,7 +54,11 @@ function Shell() {
 
 function Main() {
   const { t, mode, exit, celebrate, clearCelebrate, goal } = useCloser()
-  const [tab, setTab] = useState<Tab>('home')
+  const [tab, setTab] = useState<Tab>(() => {
+    // A shared link can open a tab: /?demo&tab=insights
+    const wanted = new URLSearchParams(window.location.search).get('tab')
+    return (['home', 'log', 'insights', 'wealth', 'goal'] as const).find((x) => x === wanted) ?? 'home'
+  })
 
   useEffect(() => {
     if (!celebrate) return
@@ -69,7 +75,8 @@ function Main() {
   const tabs: { id: Tab; icon: typeof Compass; label: string }[] = [
     { id: 'home', icon: Compass, label: t.tabs.home },
     { id: 'log', icon: PenLine, label: t.tabs.log },
-    { id: 'coach', icon: MessageCircle, label: t.tabs.coach },
+    { id: 'insights', icon: ChartColumn, label: t.tabsMore.insights },
+    { id: 'wealth', icon: Landmark, label: t.tabsMore.wealth },
     { id: 'goal', icon: Target, label: t.tabs.goal },
   ]
 
@@ -80,7 +87,7 @@ function Main() {
 
   return (
     // The bottom padding clears the fixed tab bar (≈ 6 rem) plus the phone's home indicator.
-    <div className="mx-auto max-w-lg px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-4">
+    <div className="mx-auto max-w-lg px-4 pb-[calc(11rem+env(safe-area-inset-bottom))] pt-4">
       {mode === 'demo' && (
         <div role="note" className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-2 text-xs text-amber-100">
           <span>{t.demoBanner}</span>
@@ -96,14 +103,15 @@ function Main() {
 
       <main id="main">
         <h1 className="sr-only">
-          Closer — {t.tabs[tab]}
+          Closer — {tab === 'insights' || tab === 'wealth' ? t.tabsMore[tab] : t.tabs[tab]}
           {goal ? `: ${goal.title}` : ''}
         </h1>
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
             {tab === 'home' && <Today />}
-            {tab === 'log' && <LogBox />}
-            {tab === 'coach' && <Coach />}
+            {tab === 'log' && <Activity />}
+            {tab === 'insights' && <Insights />}
+            {tab === 'wealth' && <Wealth />}
             {tab === 'goal' && (
               <div className="space-y-4">
                 <Onboarding initial={goal} onDone={() => go('home')} />
@@ -135,8 +143,10 @@ function Main() {
         </AnimatePresence>
       </div>
 
+      <Agent onOpenTab={go} />
+
       <nav aria-label={t.tabsLabel} className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="glass grid grid-cols-4 rounded-3xl bg-panel-2/80 p-1.5">
+        <div className="grid grid-cols-5 rounded-3xl border border-fill/10 bg-panel-2/95 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-xl">
           {tabs.map((x) => (
             <button
               key={x.id}

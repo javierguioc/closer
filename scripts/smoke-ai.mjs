@@ -56,10 +56,20 @@ const snapshot = {
   lang: 'en', goalTitle: 'Down payment', currency: 'USD', target: 60000, saved: 20237, ratio: 0.337,
   allowance: 120, spentToday: 23, streak: 18, etaDate: '2027-11-06',
   topCategories: [{ category: 'food', amount: 495 }], bigExpenses: [{ note: 'Rent', amount: 1250 }],
+  today: new Date().toISOString().slice(0, 10), monthlyIncome: 4800, monthlySpend: 2900,
+  accounts: [
+    { id: 'a1', name: 'Everyday checking', kind: 'checking', balance: 6000 },
+    { id: 'a2', name: 'House fund savings', kind: 'savings', balance: 16000 },
+  ],
+  netWorth: { assets: 22000, debts: 0, net: 22000, liquid: 22000, invested: 0, crypto: 0, cryptoShare: 0 }, tags: [],
 }
-const coach = await post('/api/ai/coach', { question: 'How do I get there faster?', snapshot })
+const coach = await post('/api/ai/agent', { message: 'How do I get there faster?', snapshot })
 const answer = coach.body.answer ?? ''
-check('coach: answers with Bedrock', coach.status === 200 && !coach.body.fallback && answer.length > 40, answer.slice(0, 160))
+check('agent: answers with Bedrock', coach.status === 200 && !coach.body.fallback && answer.length > 40, answer.slice(0, 160))
+
+const move = await post('/api/ai/agent', { message: 'Move 200 from checking to savings', snapshot })
+const t = move.body.actions?.[0]
+check('agent: proposes the transfer', move.status === 200 && !move.body.fallback && t?.type === 'transfer' && t.fromAccountId === 'a1' && t.toAccountId === 'a2' && t.amount === 200, JSON.stringify(move.body.actions))
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nALL OK — every AI path answered live')
 process.exitCode = failed ? 1 : 0

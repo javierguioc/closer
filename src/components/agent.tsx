@@ -1,0 +1,325 @@
+'use client'
+// Closer AI, the floating agent. It answers from the user's own numbers (goal, accounts, net worth,
+// crypto, labels) and proposes actions — log spending, move money between accounts, add an
+// account, update a value — that the user confirms with one tap. The model never touches the data:
+// the server validates each proposal and only the user's tap runs it.
+import { AnimatePresence, motion } from 'motion/react'
+import { ArrowLeftRight, Check, Loader2, Plus, RefreshCw, Send, Sparkles, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import { allTags, signedOpening } from '@/lib/accounts'
+import type { AgentAction, AgentReply, ChatTurn, Snapshot } from '@/lib/ai/port'
+import { CATEGORY_META } from '@/lib/categories'
+import { addDays } from '@/lib/dates'
+import { errorMessage } from '@/lib/i18n'
+import { formatMoney } from '@/lib/money'
+
+import { callAi, useCloser } from './closer-context'
+import { focusRing } from './ui'
+
+export type AgentTab = Extract<AgentAction, { type: 'open' }>['tab']
+
+type Msg =
+  | { role: 'user'; text: string }
+  | { role: 'agent'; text: string; actions: { action: AgentAction; state: 'open' | 'done' | 'skipped' | 'failed' }[] }
+  | { role: 'error'; text: string; retry: string }
+
+const SEEN_KEY = 'closer.agent.seen'
+
+export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
+  const { t, lang, goal, derived, entries, accounts, mode, addEntries, saveAccount } = useCloser()
+  // A shared link can open the agent: /?demo&agent
+  const [open, setOpen] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('agent'))
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [seen, setSeen] = useState(() => (typeof localStorage === 'undefined' ? true : localStorage.getItem(SEEN_KEY) === derived?.today))
+  const endRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus()
+  }, [open])
+  useEffect(() => {
+    if (msgs.length > 0) endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [msgs, busy])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const snapshot = useMemo<Snapshot | null>(() => {
+    if (!goal || !derived) return null
+    const since = addDays(derived.today, -89) > goal.startDate ? addDays(derived.today, -89) : goal.startDate
+    const days = Math.max(1, Math.round((Date.parse(derived.today) - Date.parse(since)) / 86_400_000) + 1)
+    const spent = entries.filter((e) => e.kind === 'expense' && e.date >= since).reduce((s, e) => s + e.amount, 0)
+    const w = derived.wealth
+    return {
+      lang,
+      goalTitle: goal.title,
+      currency: goal.currency,
+      target: goal.target,
+      saved: Math.round(derived.progress.saved),
+      ratio: derived.progress.ratio,
+      allowance: Math.round(derived.progress.allowance),
+      spentToday: derived.progress.spentToday,
+      streak: derived.streak.current,
+      etaDate: derived.forecast.kind === 'eta' ? derived.forecast.date : null,
+      topCategories: derived.last30.byCategory.slice(0, 5).map((c) => ({ ...c, amount: Math.round(c.amount) })),
+      bigExpenses: derived.last30.big,
+      today: derived.today,
+      monthlyIncome: goal.monthlyIncome,
+      monthlySpend: Math.round((spent / days) * 30),
+      accounts: w.accounts.map((r) => ({ id: r.account.id, name: r.account.name, kind: r.account.kind, balance: r.balance })),
+      netWorth: { assets: w.assets, debts: w.debts, net: w.net, liquid: w.liquid, invested: w.invested, crypto: w.crypto, cryptoShare: Math.round(w.cryptoShare * 1000) / 1000 },
+      tags: allTags(entries).slice(0, 20),
+    }
+  }, [goal, derived, entries, lang])
+
+  if (!goal || !derived || !snapshot) return null
+  const m = (n: number) => formatMoney(n, goal.currency, lang)
+  const nameOf = (id?: string) => accounts.find((a) => a.id === id)?.name ?? '?'
+  const left = derived.progress.allowance - derived.progress.spentToday
+
+  const toggle = () => {
+    setOpen((o) => !o)
+    if (!seen) {
+      localStorage.setItem(SEEN_KEY, derived.today)
+      setSeen(true)
+    }
+  }
+
+  const ask = async (q: string) => {
+    if (!q.trim() || busy) return
+    const history: ChatTurn[] = msgs.filter((x) => x.role !== 'error').map((x) => ({ role: x.role === 'user' ? 'user' : 'agent', text: x.text }))
+    setMsgs((all) => [...all, { role: 'user', text: q }])
+    setText('')
+    setBusy(true)
+    try {
+      const res = await callAi<AgentReply>('/api/ai/agent', mode, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ message: q, snapshot, history }),
+      })
+      setMsgs((all) => [...all, { role: 'agent', text: res.answer, actions: res.actions.map((action) => ({ action, state: 'open' as const })) }])
+    } catch (e) {
+      setMsgs((all) => [...all, { role: 'error', text: errorMessage(t, e instanceof Error ? e.message : '', 'agent'), retry: q }])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const run = async (a: AgentAction) => {
+    const today = derived.today
+    switch (a.type) {
+      case 'add_entries':
+        return addEntries(a.entries.map((e) => ({ date: today, kind: e.kind, amount: e.amount, category: e.category, note: e.note, source: 'text' as const, accountId: e.accountId, ...(e.tags ? { tags: e.tags } : {}) })))
+      case 'transfer':
+        return addEntries([{ date: today, kind: 'transfer', amount: a.amount, category: 'transfer', note: a.note, source: 'text', accountId: a.fromAccountId, toAccountId: a.toAccountId }])
+      case 'add_account':
+        return void (await saveAccount({ id: '', name: a.name, kind: a.kind, openingBalance: signedOpening(a.kind, a.balance) }))
+      case 'update_balance': {
+        const acc = derived.wealth.accounts.find((r) => r.account.id === a.accountId)
+        if (!acc) throw new Error('missing')
+        const delta = Math.round((signedOpening(acc.account.kind, a.balance) - acc.balance) * 100) / 100
+        if (delta === 0) return
+        return addEntries([{ date: today, kind: 'adjustment', amount: delta, category: 'adjustment', note: lang === 'es' ? 'Saldo actualizado' : 'Balance updated', source: 'text', accountId: a.accountId }])
+      }
+      case 'open':
+        setOpen(false)
+        return onOpenTab(a.tab)
+    }
+  }
+
+  const settle = async (mi: number, ai: number, confirm: boolean) => {
+    const msg = msgs[mi]
+    if (msg?.role !== 'agent') return
+    let state: 'done' | 'skipped' | 'failed' = 'skipped'
+    if (confirm) {
+      try {
+        await run(msg.actions[ai].action)
+        state = 'done'
+      } catch {
+        state = 'failed'
+      }
+    }
+    setMsgs((all) => all.map((x, i) => (i === mi && x.role === 'agent' ? { ...x, actions: x.actions.map((y, j) => (j === ai ? { ...y, state } : y)) } : x)))
+  }
+
+  const describe = (a: AgentAction) => {
+    switch (a.type) {
+      case 'add_entries':
+        return {
+          icon: <Plus size={15} aria-hidden />,
+          title: t.actionLog,
+          lines: a.entries.map((e) => `${CATEGORY_META[e.category].emoji} ${e.note} ${e.kind === 'income' ? '+' : '−'}${m(e.amount)}${e.accountId ? ` · ${nameOf(e.accountId)}` : ''}${e.tags?.length ? ` · ${e.tags.map((x) => `#${x}`).join(' ')}` : ''}`),
+        }
+      case 'transfer':
+        return { icon: <ArrowLeftRight size={15} aria-hidden />, title: t.actionTransfer, lines: [`${nameOf(a.fromAccountId)} → ${nameOf(a.toAccountId)} · ${m(a.amount)}`] }
+      case 'add_account':
+        return { icon: <Plus size={15} aria-hidden />, title: t.actionNewAccount, lines: [`${a.name} · ${t.accountKinds[a.kind]} · ${m(a.balance)}`] }
+      case 'update_balance': {
+        const now = derived.wealth.accounts.find((r) => r.account.id === a.accountId)?.balance ?? 0
+        return { icon: <RefreshCw size={15} aria-hidden />, title: t.actionUpdate, lines: [`${nameOf(a.accountId)}: ${m(Math.abs(now))} → ${m(a.balance)}`] }
+      }
+      case 'open':
+        return { icon: <Sparkles size={15} aria-hidden />, title: t.actionOpen, lines: [a.tab === 'insights' || a.tab === 'wealth' ? t.tabsMore[a.tab] : t.tabs[a.tab === 'log' ? 'log' : a.tab]] }
+    }
+  }
+
+  return (
+    <>
+      <AnimatePresence>
+        {!open && (
+          <motion.button
+            key="fab"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            onClick={toggle}
+            aria-label={t.agentOpen}
+            title={t.agentOpen}
+            className={`btn-glow fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-14 w-14 place-items-center rounded-full text-white shadow-2xl sm:right-[max(1rem,calc(50vw-16rem-4.5rem))] ${focusRing}`}
+          >
+            <Sparkles size={22} aria-hidden />
+            {!seen && <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-bg bg-gold" aria-hidden />}
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="panel"
+            role="dialog"
+            aria-label={t.agentName}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] max-w-lg flex-col rounded-t-3xl border border-fill/12 bg-panel/95 shadow-2xl shadow-black/60 backdrop-blur-xl sm:bottom-4 sm:rounded-3xl"
+          >
+            <header className="flex items-center justify-between gap-2 border-b border-fill/8 px-5 py-3">
+              <h2 className="flex items-center gap-2 font-semibold">
+                <Sparkles size={18} className="text-brand-2" aria-hidden /> {t.agentName}
+              </h2>
+              <button onClick={() => setOpen(false)} aria-label={t.agentClose} className={`grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-fill/8 hover:text-ink ${focusRing}`}>
+                <X size={18} aria-hidden />
+              </button>
+            </header>
+
+            <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
+              <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                <div className="rounded-2xl bg-fill/5 p-2">
+                  <div className="font-bold tabular-nums text-ink">{(derived.progress.ratio * 100).toFixed(1)}%</div>
+                  <div className="text-muted">{goal.title.length > 18 ? `${goal.title.slice(0, 17)}…` : goal.title}</div>
+                </div>
+                <div className="rounded-2xl bg-fill/5 p-2">
+                  <div className={`font-bold tabular-nums ${left >= 0 ? 'text-ink' : 'text-rose-300'}`}>{m(Math.abs(Math.round(left)))}</div>
+                  <div className="text-muted">{left >= 0 ? t.remindLeft : t.remindOver}</div>
+                </div>
+                <div className="rounded-2xl bg-fill/5 p-2">
+                  <div className="font-bold tabular-nums text-ink">{accounts.length ? m(Math.round(derived.wealth.net)) : '—'}</div>
+                  <div className="text-muted">{t.netWorth}</div>
+                </div>
+              </div>
+
+              {msgs.length === 0 && (
+                <>
+                  <p className="text-sm text-muted">{t.agentIntro}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {t.agentChips.map((c) => (
+                      <button key={c} onClick={() => void ask(c)} className={`rounded-full border border-fill/12 bg-fill/5 px-3 py-1.5 text-left text-sm hover:bg-fill/10 ${focusRing}`}>
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {msgs.map((msg, mi) => (
+                <motion.div key={mi} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={msg.role === 'user' ? 'flex justify-end' : ''}>
+                  <div
+                    className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${msg.role === 'user' ? 'btn-glow text-white' : msg.role === 'error' ? 'border border-rose-400/30 bg-rose-400/10 text-rose-100' : 'bg-fill/8'}`}
+                  >
+                    {msg.text}
+                    {msg.role === 'error' && !busy && (
+                      <button onClick={() => void ask(msg.retry)} className={`ml-2 rounded-md font-semibold underline ${focusRing}`}>
+                        {t.retry}
+                      </button>
+                    )}
+                  </div>
+                  {msg.role === 'agent' &&
+                    msg.actions.map(({ action, state }, ai) => {
+                      const d = describe(action)
+                      return (
+                        <div key={ai} className="mt-2 max-w-[90%] rounded-2xl border border-brand/40 bg-brand/[0.06] p-3 text-sm">
+                          <div className="flex items-center gap-2 font-semibold text-brand-2">
+                            {d.icon} {d.title}
+                          </div>
+                          <ul className="mt-1 space-y-0.5 text-ink">
+                            {d.lines.map((l, k) => (
+                              <li key={k} className="tabular-nums">
+                                {l}
+                              </li>
+                            ))}
+                          </ul>
+                          <div className="mt-2 flex items-center gap-2">
+                            {state === 'open' ? (
+                              <>
+                                <button onClick={() => void settle(mi, ai, true)} className={`btn-glow inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-white ${focusRing}`}>
+                                  <Check size={14} aria-hidden /> {action.type === 'open' ? t.actionOpen : t.doIt}
+                                </button>
+                                {action.type !== 'open' && (
+                                  <button onClick={() => void settle(mi, ai, false)} className={`rounded-xl px-3 py-1.5 text-xs font-semibold text-muted hover:bg-fill/8 ${focusRing}`}>
+                                    {t.skip}
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <span className={`text-xs font-semibold ${state === 'done' ? 'text-emerald-300' : state === 'failed' ? 'text-rose-300' : 'text-muted'}`}>
+                                {state === 'done' ? `✓ ${t.doneAction}` : state === 'failed' ? t.errorGeneric : t.skippedAction}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                </motion.div>
+              ))}
+              {busy && (
+                <div className="inline-flex items-center gap-2 rounded-2xl bg-fill/8 px-4 py-3 text-sm text-muted">
+                  <Loader2 size={14} className="animate-spin" aria-hidden /> {t.thinking}
+                </div>
+              )}
+              <div ref={endRef} />
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                void ask(text)
+              }}
+              className="flex gap-2 border-t border-fill/8 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            >
+              <input
+                ref={inputRef}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={t.agentPlaceholder}
+                aria-label={t.agentPlaceholder}
+                maxLength={400}
+                className="min-w-0 flex-1 rounded-2xl border border-fill/10 bg-fill/5 px-4 py-3 text-base outline-none placeholder:text-muted/80 focus:border-brand sm:text-sm"
+              />
+              <button className={`btn-glow grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white disabled:opacity-50 ${focusRing}`} disabled={busy || !text.trim()} aria-label={t.send} title={t.send}>
+                {busy ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Send size={18} aria-hidden />}
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}

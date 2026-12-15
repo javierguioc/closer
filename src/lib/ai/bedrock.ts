@@ -9,7 +9,8 @@ import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type La
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
-import type { AiPort, Example, Snapshot } from './port'
+import { readAgentReply } from './agent'
+import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
 const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
 const DEFAULT_EMBED = 'amazon.titan-embed-text-v2:0'
@@ -17,6 +18,21 @@ const DEFAULT_EMBED = 'amazon.titan-embed-text-v2:0'
 const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (whole units, no thousands separators), "note": string (2-6 words, in the user's language), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
 Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000.
 Salary, payment received, freelance, bonus → kind "income", category "income". Never invent an amount that is not in the input.`
+
+/** The agent's rules: what it may say, and the only actions it may propose (as JSON the app checks). */
+function agentRules(lang: 'en' | 'es'): string {
+  return `You are Closer, a warm, upbeat money agent. The user tells you what they spent, earned or moved, or asks about their goal, accounts, net worth, crypto or investing.
+Reply with ONLY one JSON object: {"answer": string, "actions": array}.
+"answer": in ${lang === 'es' ? 'Spanish' : 'English'}, at most 90 words, plain text (no markdown headings). Use ONLY numbers from the snapshot; never invent amounts, balances, dates or prices. Encourage, never shame. Give one concrete, doable next step when it helps. When you propose actions, say in one sentence what will happen and ask the user to confirm.
+"actions": what to do for the user, from this list only (empty array when nothing to do):
+- {"type":"add_entries","entries":[{"kind":"expense"|"income","amount":number,"note":string (2-6 words),"category":one of ${JSON.stringify(CATEGORIES)} (or "income" for income),"accountId"?: an id from snapshot.accounts,"tags"?: string[]}]}
+- {"type":"transfer","fromAccountId":id,"toAccountId":id,"amount":number,"note":string} — money moved between two of the user's accounts (paying a card is a transfer to the card).
+- {"type":"add_account","name":string,"kind":"cash"|"checking"|"savings"|"investment"|"crypto"|"retirement"|"property"|"credit"|"loan","balance":number} — balance as the user says it (what is owed is positive).
+- {"type":"update_balance","accountId":id,"balance":number} — the account's new current value (e.g. crypto or a fund moved), as the user says it.
+- {"type":"open","tab":"home"|"log"|"insights"|"wealth"|"goal"} — show a screen.
+Use only account ids that exist in snapshot.accounts. Amounts are plain numbers in the snapshot's currency: "mil"/"k"/"lucas" = ×1000, "millón/millones" = ×1000000.
+Investing questions: give general education only (emergency fund of 3–6 months of spending, paying high-interest debt first, low-cost diversified index funds/ETFs for the long term, short-term goal money in savings, keeping volatile assets like crypto small), tie it to the snapshot's numbers, never recommend a specific product or promise returns, and end by saying it is not financial advice.`
+}
 
 /** The two models the adapter talks to. Tests pass mocks; production leaves them to the environment. */
 export type BedrockModels = { model: LanguageModel; embedder: EmbeddingModel }
@@ -110,15 +126,17 @@ export class BedrockAi implements AiPort {
     })
   }
 
-  async coach(question: string, s: Snapshot): Promise<string> {
+  async agent(message: string, s: Snapshot, history: ChatTurn[]): Promise<AgentReply> {
     const { text } = await generateText({
       model: this.model,
-      instructions: `You are Closer, a warm, upbeat money coach for people in Latin America and beyond. Answer in ${s.lang === 'es' ? 'Spanish' : 'English'}, in at most 90 words, no markdown headings, at most 3 short bullet points. Use ONLY the numbers in the JSON snapshot; never invent amounts, dates or facts. Give one concrete, doable action for this week and say how it moves the arrival date when the snapshot allows. Encourage, never shame. If asked for investment advice, say you are not a licensed advisor and stick to spending and saving habits.`,
-      prompt: `Snapshot: ${JSON.stringify(s)}\nQuestion: """${question.slice(0, 400)}"""`,
-      maxOutputTokens: 350,
-      temperature: 0.5,
+      instructions: agentRules(s.lang),
+      prompt: `Snapshot: ${JSON.stringify(s)}\nConversation so far: ${JSON.stringify(history.slice(-6))}\nUser: """${message.slice(0, 400)}"""`,
+      maxOutputTokens: 700,
+      temperature: 0.3,
     })
-    return text.trim()
+    const reply = readAgentReply(text, s)
+    if (!reply.answer && reply.actions.length === 0) throw new Error('empty_answer')
+    return reply
   }
 
   /** Model categories, overruled by the embedding categorizer when it is surer. */

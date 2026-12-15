@@ -29,7 +29,9 @@ you don't spend is a step towards the goal, and the app shows that step.
 | **Streak** 🔥 | Days in a row you logged and stayed under your daily allowance; milestones at 3, 7, 30, 100 |
 | **Shortcuts** | «Skip one delivery a week → arrive **4 months earlier**»: a slider that recomputes the date |
 | **Log like you talk** | «almuerzo 25 mil y uber 12k» → two expenses, categorized; or a photo of the receipt |
-| **AI coach** | «How do I get there faster?»: an answer built from *your* numbers, never invented ones |
+| **Closer AI agent** ✨ | «lunch 14 on my card», «move 200 to savings», «my bitcoin is worth 2,400», «what's my net worth?»: it answers from *your* numbers and proposes actions you confirm with one tap; investing basics as education, never advice |
+| **Net worth** | Every account (bank, savings, cash, investments, crypto, cards, loans) in one number, with transfers and value updates |
+| **Insights** | Spending by month and category, last 30 days vs. allowance, income vs. spending, net worth over time, projection to the goal |
 | **Give-back pledge** | At every 10% milestone you choose to give 1% to a cause you pick: your **impact meter** grows with your goal |
 
 The give-back pledge is a promise the user makes to themselves and tracks in the app; Closer
@@ -39,8 +41,9 @@ never moves money.
 
 ```
 Browser (Next.js, React)          Amplify Gen 3 (Basic plan, $0)          Amazon Bedrock
- ├─ dashboard, goal, streak  ──►   ├─ hosting (SSR + API routes)  ──►      ├─ Nova Lite: parse «25 mil», coach
- ├─ log by text / photo           ├─ sign-in (email + password)           ├─ Nova Lite (vision): read receipts
+ ├─ dashboard, goal, streak  ──►   ├─ hosting (SSR + API routes)  ──►      ├─ Nova Lite: Closer AI agent, «25 mil»
+ ├─ accounts, net worth, charts   ├─ sign-in (email + password)           ├─ Nova Lite (vision): read receipts
+ ├─ log by text / photo / agent   │                                       │
  └─ demo mode (no sign-up)        ├─ Postgres + Data API (RLS)            └─ Titan Embeddings v2: categorize
                                   └─ pgvector: category memory
 ```

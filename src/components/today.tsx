@@ -2,40 +2,31 @@
 // «Today»: the ring, how far today moved you, the log box, the streak, the arrival date, the
 // shortcut simulator, the impact meter and the latest entries (tap one to edit it).
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarCheck, Check, HeartHandshake, Lightbulb, Sparkles, Trash2, TrendingDown, TrendingUp, Undo2, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { CalendarCheck, HeartHandshake, Lightbulb, Sparkles, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
-import { CATEGORY_META } from '@/lib/categories'
 import { SETTLED_DAYS, shortcut } from '@/lib/forecast'
 import { formatDay } from '@/lib/i18n'
 import { formatMoney } from '@/lib/money'
 import { nextStreakMilestone } from '@/lib/progress'
-import { CATEGORIES, type Category, type Entry } from '@/lib/types'
 
+import { EntryList } from './activity'
 import { LogBox } from './log'
 import { useCloser } from './closer-context'
-import { Button, Card, Counter, Flame, focusRing, Pill, Ring } from './ui'
+import { Card, Counter, Flame, focusRing, Pill, Ring } from './ui'
 
 const TIP_KEY = 'closer.tip.firstLog'
 
 export function Today() {
-  const { t, lang, goal, derived, entries, deleteEntry, addEntries, markQuiet } = useCloser()
+  const { t, lang, goal, derived, entries, markQuiet } = useCloser()
   const [cut, setCut] = useState(0)
   // Today only renders in the browser (a session needs one), so localStorage is safe here.
   const [tipOpen, setTipOpen] = useState(() => !localStorage.getItem(TIP_KEY))
   const [prefill, setPrefill] = useState<{ text: string; n: number }>({ text: '', n: 0 })
-  const [editing, setEditing] = useState<string | null>(null)
-  const [undo, setUndo] = useState<Entry | null>(null)
   const sim = useMemo(
     () => (derived ? shortcut(derived.series, derived.progress.remaining, derived.today, cut) : null),
     [derived, cut],
   )
-
-  useEffect(() => {
-    if (!undo) return
-    const id = setTimeout(() => setUndo(null), 6000)
-    return () => clearTimeout(id)
-  }, [undo])
 
   if (!goal || !derived || !sim) return null
   const { progress: p, streak: s, forecast: f, impact: imp } = derived
@@ -49,17 +40,6 @@ export function Today() {
   const closeTip = () => {
     setTipOpen(false)
     localStorage.setItem(TIP_KEY, '1')
-  }
-  const remove = async (e: Entry) => {
-    setEditing(null)
-    await deleteEntry(e.id)
-    setUndo(e)
-  }
-  const restore = async () => {
-    if (!undo) return
-    const { date, kind, amount, category, note, source } = undo
-    setUndo(null)
-    await addEntries([{ date, kind, amount, category, note, source }])
   }
 
   return (
@@ -246,126 +226,9 @@ export function Today() {
           <h2 className="font-semibold">{t.recent}</h2>
           {recent.length > 0 && <span className="text-xs text-muted">{t.recentHint}</span>}
         </div>
-        {recent.length === 0 && <p className="text-sm text-muted">{t.nothingYet}</p>}
-        <ul className="divide-y divide-fill/5">
-          {recent.map((e) =>
-            editing === e.id ? (
-              <li key={e.id} className="py-2">
-                <EntryEditor entry={e} onClose={() => setEditing(null)} onDelete={() => void remove(e)} />
-              </li>
-            ) : (
-              <li key={e.id}>
-                <button onClick={() => setEditing(e.id)} className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-left transition hover:bg-fill/[0.04] ${focusRing}`} aria-label={`${t.edit}: ${e.note}, ${e.kind === 'income' ? '+' : '−'}${m(e.amount)}`}>
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg" style={{ background: `${CATEGORY_META[e.category].color}22` }} aria-hidden>
-                    {CATEGORY_META[e.category].emoji}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{e.note}</span>
-                    <span className="text-xs text-muted">
-                      {formatDay(e.date, lang, { day: 'numeric', month: 'short' })} · {lang === 'es' ? CATEGORY_META[e.category].es : CATEGORY_META[e.category].en}
-                    </span>
-                  </span>
-                  <span className={`pr-1 text-sm font-semibold tabular-nums ${e.kind === 'income' ? 'text-emerald-300' : ''}`}>
-                    {e.kind === 'income' ? '+' : '−'}
-                    {m(e.amount)}
-                  </span>
-                </button>
-              </li>
-            ),
-          )}
-        </ul>
+        <EntryList entries={recent} empty={t.nothingYet} />
       </Card>
 
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
-        <AnimatePresence>
-          {undo && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              role="status"
-              className="pointer-events-auto flex items-center gap-4 rounded-2xl border border-fill/15 bg-panel/95 px-4 py-2.5 text-sm shadow-2xl shadow-black/60 backdrop-blur-xl"
-            >
-              <span>{t.deleted}</span>
-              <button onClick={() => void restore()} className={`inline-flex items-center gap-1 rounded-lg font-semibold text-brand-2 hover:underline ${focusRing}`}>
-                <Undo2 size={15} aria-hidden /> {t.undo}
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
     </div>
-  )
-}
-
-/** Inline editor for one entry: amount, note and category; delete lives here too (with undo). */
-function EntryEditor({ entry, onClose, onDelete }: { entry: Entry; onClose: () => void; onDelete: () => void }) {
-  const { t, lang, goal, updateEntry } = useCloser()
-  const [amount, setAmount] = useState(String(entry.amount))
-  const [note, setNote] = useState(entry.note)
-  const [category, setCategory] = useState<Category>(entry.category)
-  const [busy, setBusy] = useState(false)
-  const value = Number(amount.replace(/[^\d.,]/g, '').replace(',', '.'))
-  const valid = Number.isFinite(value) && value > 0
-  const field = `w-full rounded-xl border border-fill/10 bg-fill/5 px-3 py-2 text-sm outline-none focus:border-brand ${focusRing}`
-  const options = entry.kind === 'income' ? (['income'] as Category[]) : CATEGORIES
-
-  const save = async () => {
-    if (!valid) return
-    setBusy(true)
-    try {
-      await updateEntry({ ...entry, amount: value, note: note.trim() || entry.note, category })
-      onClose()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form
-      onSubmit={(ev) => {
-        ev.preventDefault()
-        void save()
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === 'Escape') onClose()
-      }}
-      className="space-y-2 rounded-2xl border border-brand/40 bg-fill/[0.04] p-3"
-      aria-label={`${t.edit}: ${entry.note}`}
-    >
-      <div className="grid grid-cols-[1fr_7rem] gap-2">
-        <label className="block space-y-1">
-          <span className="text-xs text-muted">{t.note}</span>
-          <input className={field} value={note} onChange={(ev) => setNote(ev.target.value)} maxLength={120} autoFocus />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs text-muted">
-            {t.amount} ({goal?.currency})
-          </span>
-          <input className={`${field} tabular-nums`} value={amount} onChange={(ev) => setAmount(ev.target.value)} inputMode="decimal" aria-invalid={!valid} />
-        </label>
-      </div>
-      <label className="block space-y-1">
-        <span className="text-xs text-muted">{t.category}</span>
-        <select className={field} value={category} onChange={(ev) => setCategory(ev.target.value as Category)}>
-          {options.map((c) => (
-            <option key={c} value={c} className="bg-bg text-ink">
-              {CATEGORY_META[c].emoji} {lang === 'es' ? CATEGORY_META[c].es : CATEGORY_META[c].en}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Button type="submit" className="px-4 py-2" disabled={busy || !valid}>
-          <Check size={15} aria-hidden /> {t.save}
-        </Button>
-        <Button type="button" variant="ghost" className="px-4 py-2" onClick={onClose}>
-          {t.cancel}
-        </Button>
-        <button type="button" onClick={onDelete} className={`ml-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-400/10 ${focusRing}`}>
-          <Trash2 size={15} aria-hidden /> {t.delete}
-        </button>
-      </div>
-    </form>
   )
 }

@@ -67,8 +67,9 @@ aws budgets create-budget --account-id <id> --budget '{"BudgetName":"closer","Bu
 
 - `curl -s <preview-url>/api/health` → `{"ok":true,"ai":"bedrock","backend":true}`
 - `npm run smoke:ai -- <preview-url>`: every AI path live (words, income, a receipt photo with a
-  known total, the categorizer learning from history, the coach); exit 0 only if all pass.
-- In a browser: «Try it as Alex», log «lunch 14 and taxi 9», snap a receipt, ask the coach, sign
+  known total, the categorizer learning from history, the agent's answer and a proposed transfer);
+  exit 0 only if all pass.
+- In a browser: «Try it as Alex», log «lunch 14 and taxi 9», snap a receipt, ask Closer AI, sign
   up, set a goal, reload and stay signed in.
 - `npm run check:rls` against the preview (set `AMPLIFY_BACKEND_URL` and
   `AMPLIFY_BACKEND_PUBLISHABLE_KEY` from `aws amplifygen3 deployment get --id <id> --output json`).

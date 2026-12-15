@@ -30,7 +30,9 @@ evidence) and `docs/DEPLOY.md` (how it ships). The `aws-amplify` skill of the Ag
 - **AI goes through the port** (`src/lib/ai/port.ts`): routes never call a model directly; the
   model is configuration (`AI_PROVIDER`, `AI_MODEL_ID`, `AI_EMBED_MODEL_ID`). Every AI route
   calls `admit()` first (auth + daily caps).
-- **The coach only gets numbers the app computed** (`Snapshot`), never raw entries.
+- **Closer AI only gets numbers the app computed** (`Snapshot`), never raw entries, and it only
+  *proposes* actions: `sanitizeActions` (`src/lib/ai/agent.ts`) keeps the valid ones and nothing
+  runs until the user taps Confirm. Investing answers stay general education, never advice.
 - **Schema changes are new files in `migrations/`** (`aws amplifygen3 local migration create`),
   each with its grants, `enable row level security` and owner-only policies. Never edit an
   applied migration; never disable RLS.

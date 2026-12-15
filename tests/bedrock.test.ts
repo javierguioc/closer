@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { BedrockAi } from '@/lib/ai/bedrock'
 import type { Snapshot } from '@/lib/ai/port'
 import { CATEGORY_PROTOTYPES } from '@/lib/categories'
-import type { Category, SpendCategory } from '@/lib/types'
+import type { SpendCategory } from '@/lib/types'
 
 ;(globalThis as { AI_SDK_LOG_WARNINGS?: boolean }).AI_SDK_LOG_WARNINGS = false
 
@@ -228,9 +228,9 @@ describe('BedrockAi.readReceipt', () => {
   })
 })
 
-// ---- coach -----------------------------------------------------------------------------------
+// ---- agent -----------------------------------------------------------------------------------
 
-describe('BedrockAi.coach', () => {
+describe('BedrockAi.agent', () => {
   const snapshot: Snapshot = {
     lang: 'es',
     goalTitle: 'Mi casa',
@@ -244,25 +244,46 @@ describe('BedrockAi.coach', () => {
     etaDate: '2029-03-01',
     topCategories: [{ category: 'food', amount: 820_000 }],
     bigExpenses: [{ note: 'arriendo', amount: 1_500_000 }],
+    today: '2026-12-14',
+    monthlyIncome: 3_000,
+    monthlySpend: 1_800,
+    accounts: [
+      { id: 'a1', name: 'Checking', kind: 'checking', balance: 1_200 },
+      { id: 'a2', name: 'Savings', kind: 'savings', balance: 5_000 },
+    ],
+    netWorth: { assets: 6_200, debts: 0, net: 6_200, liquid: 6_200, invested: 0, crypto: 0, cryptoShare: 0 },
+    tags: ['work'],
   }
 
-  it('passes the snapshot and returns trimmed text', async () => {
-    const model = llm('  \n Ahorra 20 mil esta semana y llegas antes. \n ')
+  it('passes the snapshot and history, reads the JSON reply and keeps only valid actions', async () => {
+    const model = llm(
+      'Claro: {"answer": "Muevo 200 mil a tu ahorro.", "actions": [{"type":"transfer","fromAccountId":"a1","toAccountId":"a2","amount":200000,"note":"Ahorro"}, {"type":"transfer","fromAccountId":"a1","toAccountId":"stranger","amount":5,"note":"x"}, {"type":"delete_everything"}]}',
+    )
     const ai = new BedrockAi({ model, embedder: failingEmbedder() })
-    const text = await ai.coach('¿Cómo llego más rápido?' + 'x'.repeat(1000), snapshot)
-    expect(text).toBe('Ahorra 20 mil esta semana y llegas antes.')
+    const reply = await ai.agent('mueve 200 mil a ahorro' + 'x'.repeat(1000), snapshot, [{ role: 'user', text: 'hola' }])
+    expect(reply).toEqual({
+      answer: 'Muevo 200 mil a tu ahorro.',
+      actions: [{ type: 'transfer', fromAccountId: 'a1', toAccountId: 'a2', amount: 200_000, note: 'Ahorro' }],
+    })
     const { system, user } = sent(model.doGenerateCalls[0])
     expect(user).toContain(`Snapshot: ${JSON.stringify(snapshot)}`)
-    expect(system).toContain('Answer in Spanish')
+    expect(user).toContain('"text":"hola"')
+    expect(system).toContain('in Spanish')
     expect(system).toMatch(/never invent amounts/)
-    const question = user.slice(user.indexOf('"""') + 3, user.lastIndexOf('"""'))
-    expect(question.length).toBe(400)
+    expect(system).toMatch(/not financial advice/)
+    const message = user.slice(user.indexOf('User: """') + 9, user.lastIndexOf('"""'))
+    expect(message.length).toBe(400)
   })
 
-  it('answers in English for an English snapshot', async () => {
+  it('keeps plain prose as the answer, in English for an English snapshot', async () => {
     const model = llm('Keep going.')
     const ai = new BedrockAi({ model, embedder: failingEmbedder() })
-    await ai.coach('?', { ...snapshot, lang: 'en' })
-    expect(sent(model.doGenerateCalls[0]).system).toContain('Answer in English')
+    expect(await ai.agent('?', { ...snapshot, lang: 'en' }, [])).toEqual({ answer: 'Keep going.', actions: [] })
+    expect(sent(model.doGenerateCalls[0]).system).toContain('in English')
+  })
+
+  it('throws on an empty answer, so the route falls back to the rules', async () => {
+    const ai = new BedrockAi({ model: llm('   '), embedder: failingEmbedder() })
+    await expect(ai.agent('?', snapshot, [])).rejects.toThrow('empty_answer')
   })
 })

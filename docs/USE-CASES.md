@@ -34,13 +34,21 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 | UC-10 | Log a receipt by photo | user | camera button (Bedrock vision) |
 | UC-11 | Categories that learn from you | user | Titan embeddings categorizer |
 | UC-12 | Fix or remove an entry | user | Recent list |
-| UC-13 | Ask the coach | user | Coach tab |
+| UC-13 | Ask Closer AI about my goal | user | floating ✨ agent |
 | UC-14 | Give back at each milestone | user | pledge, impact meter |
-| UC-15 | Use it in English or Spanish | user | language toggle |
+| UC-15 | Use it in English (default) or Spanish | user | language toggle, `?lang=es` |
 | UC-16 | Trust it with my data | user, auditor | RLS, caps, privacy |
 | UC-17 | Run it and contribute | developer, judge | README, tests, CI |
 | UC-18 | Deploy it on AWS | developer, agent | `amplify.jsonc`, deploy guide |
 | UC-19 | Use it in light or dark | user | theme switch: system, light, dark |
+| UC-20 | Keep every account and see my net worth | user | Wealth |
+| UC-21 | Move money between my accounts | user | Wealth → Transfer, or tell Closer AI |
+| UC-22 | Update what an investment or crypto is worth | user | edit an account, or tell Closer AI |
+| UC-23 | Label entries and filter them | user | `#labels` in the log box, Activity filters |
+| UC-24 | See charts of my past spending and where I'm heading | user | Insights |
+| UC-25 | Tell Closer AI to do things for me | user | agent actions, confirmed with one tap |
+| UC-26 | Learn investing basics from my own numbers | user | Closer AI («Where could I invest?») |
+| UC-27 | Open the demo from a link | judge, visitor | `/?demo`, `&tab=`, `&agent`, `&lang=es` |
 
 ## Scores
 
@@ -85,17 +93,26 @@ Average before: **76 / 100**.
 | UC-10 | 70 | 100 | 100 | 100 | 100 | 100 | **95** | Route validated (size, type, not-a-receipt, AI offline) and the vision call tested with a mock model. **Left:** a live receipt through Bedrock (needs `aws login`) |
 | UC-11 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Memory-first nearest neighbour, prototypes, keyword tie-break, cache: all tested with a mock embedder; offline learner on the real stack. **Left:** one live Titan call |
 | UC-12 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Tap to edit note, amount, category; delete with Undo; store update/delete tested |
-| UC-13 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Coach grounded on a validated snapshot (unknown fields dropped, tested); retry on error; readable dates. **Left:** one live Nova Lite answer |
+| UC-13 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Closer AI answers from a validated snapshot (unknown fields dropped, tested in `tests/routes.test.ts`); retry on error; offline rules answer when Bedrock fails; checked in the browser in EN/ES. **Left:** one live Nova Lite answer |
 | UC-14 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Pledge in onboarding, impact meter, milestones bar, on the landing; `impact` tested |
 | UC-15 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Every string in `i18n.ts`, errors included; `<html lang>` follows the choice; browser check in both |
 | UC-16 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run check:rls` on the real backend: each table owner-only, cross-user writes blocked, anon sees nothing, bad values refused; guard and caps tested (`tests/routes.test.ts`); spoofable per-IP demo cap documented, global cap is the ceiling |
-| UC-17 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run verify`; 109 tests; CI green on GitHub (`.github/workflows/ci.yml`), reproduced in a clean clone |
+| UC-17 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `npm run verify`; 162 tests (plus an opt-in backend test); CI green on GitHub (`.github/workflows/ci.yml`), reproduced in a clean clone |
 | UC-18 | 60 | 100 | 100 | 70 | 100 | 100 | **88** | `npm run local` boots the same backend `deploy` ships (migrations applied, sign-in on); `docs/DEPLOY.md` and `npm run deploy:*` scripts. **Left:** the first `deploy` to AWS (needs `aws login`) |
 | UC-19 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Follows the system by default; the switch next to the language one cycles system → light → dark, named in both languages; chosen before the first paint (no flash); light tokens keep text ≥ 4.5:1; `tests/theme.test.ts`; browser check of the landing and the app in both themes |
+| UC-20 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Nine account kinds; balances = opening + every entry that touches them (`src/lib/accounts.ts`, `tests/accounts.test.ts`); Wealth: net worth, assets/debts, split bar, crypto share, grouped accounts, empty state with quick start; `CloudStore` round trip on the local backend (`tests/cloud.integration.test.ts`); `check:rls`: accounts owner-only, an entry can't point at another user's account; browser check EN/ES, light/dark, 320–375 px |
+| UC-21 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Transfer form and agent action; a transfer never moves the goal or the net worth (tested); schema refuses a transfer to the same account; demo has monthly savings, card and loan payments; checked in the browser |
+| UC-22 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Setting a balance records a signed value update, never spending (tested, and refused by the schema only for other kinds); «my bitcoin is worth 2,400 now» → one-tap update; checked in the browser |
+| UC-23 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `#labels` read out of the text (`splitTags`, tested in EN/ES), editable per entry, filters by type, account and label in Activity and Insights; checked in the browser |
+| UC-24 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Six charts with headings, `aria-label`s, takeaways, keyboard read-out and «Show as table» (`src/components/insights.tsx`); series in `src/lib/insights.ts` (27 tests); forecast band winsorized so a rent day can't stretch it by decades (tested); checked in the browser in both themes |
+| UC-25 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Actions: log, transfer, new account, value update, open a screen; the server keeps only valid ones (`sanitizeActions`: own accounts, sane amounts, known kinds, at most six — tested); nothing runs until Confirm; offline rules understand EN/ES (`tests/agent.test.ts`); checked in the browser. **Left:** one live Nova Lite proposal (`npm run smoke:ai` checks it) |
+| UC-26 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Card debt first, emergency-fund months, short-term goal money in savings, index funds for the long run, crypto share — from the user's numbers, always «not financial advice» (tested in EN/ES); Bedrock rules forbid product picks and promises. **Left:** one live Nova Lite answer |
+| UC-27 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `/?demo` opens Alex, `&tab=` a tab, `&agent` Closer AI, `&lang=es` Spanish; used for the README screenshots; listed in `llms.txt` and the video script |
 
-Average after: **98.8 / 100** (before: 76; UC-19, light mode, was added on 2026-12-14 after the
-first pass). Every gap left is the same one: the AWS session
+Average after: **99.0 / 100** over 27 use cases (before: 76 over 18; UC-19, light mode, and
+UC-20–27 — accounts, transfers, value updates, labels, charts, agent actions, investing basics and
+demo links — were added on 2026-12-14 and 2026-12-15). Every gap left is the same one: the AWS session
 expired, so nothing has called Bedrock live or deployed yet. After `aws login`: `npm run
 deploy:preview`, connect Bedrock (`docs/DEPLOY.md` §3), `npm run smoke:ai -- <preview-url>` (one
-command: live parse, income, receipt with a known total, categorizer, coach), and UC-09, 10, 11, 13
-and 18 reach 100.
+command: live parse, income, receipt with a known total, categorizer, the agent's answer and a
+proposed transfer), and UC-09, 10, 11, 13, 18, 25 and 26 reach 100.

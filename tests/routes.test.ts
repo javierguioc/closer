@@ -24,7 +24,7 @@ vi.mock('@aws-amplifygen3/auth-js/server', () => ({
 
 const routes = async () => ({
   parse: (await import('@/app/api/ai/parse/route')).POST,
-  coach: (await import('@/app/api/ai/coach/route')).POST,
+  agent: (await import('@/app/api/ai/agent/route')).POST,
   receipt: (await import('@/app/api/ai/receipt/route')).POST,
   categorize: (await import('@/app/api/ai/categorize/route')).POST,
   health: (await import('@/app/api/health/route')).GET,
@@ -68,6 +68,15 @@ const snapshot: Snapshot = {
   etaDate: '2027-06-01',
   topCategories: [{ category: 'food', amount: 420 }],
   bigExpenses: [{ note: 'rent', amount: 900 }],
+  today: '2026-12-14',
+  monthlyIncome: 3_000,
+  monthlySpend: 1_800,
+  accounts: [
+    { id: 'a1', name: 'Checking', kind: 'checking', balance: 1_200 },
+    { id: 'a2', name: 'Savings', kind: 'savings', balance: 5_000 },
+  ],
+  netWorth: { assets: 6_200, debts: 0, net: 6_200, liquid: 6_200, invested: 0, crypto: 0, cryptoShare: 0 },
+  tags: ['work'],
 }
 
 function withBackend() {
@@ -115,7 +124,7 @@ describe('the guard', () => {
     const r = await routes()
     for (const res of [
       await r.parse(json({ text: 'uber 12k' })),
-      await r.coach(json({ question: '?', snapshot })),
+      await r.agent(json({ message: '?', snapshot })),
       await r.categorize(json({ notes: ['uber'] })),
       await r.receipt(multipart({ image: png(10) })),
     ]) {
@@ -250,39 +259,47 @@ describe('POST /api/ai/parse', () => {
   })
 })
 
-// ---- coach -----------------------------------------------------------------------------------
+// ---- agent -----------------------------------------------------------------------------------
 
-describe('POST /api/ai/coach', () => {
-  it('answers from the snapshot with the local coach', async () => {
-    const { coach } = await routes()
-    const res = await coach(json({ question: 'How do I get there faster?', snapshot }))
+describe('POST /api/ai/agent', () => {
+  it('answers from the snapshot with the local agent', async () => {
+    const { agent } = await routes()
+    const res = await agent(json({ message: 'How do I get there faster?', snapshot }))
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.provider).toBe('local')
     expect(body.answer).toContain('25.0%')
+    expect(body.actions).toEqual([])
+  })
+
+  it('proposes a transfer between the user’s accounts', async () => {
+    const { agent } = await routes()
+    const body = await (await agent(json({ message: 'move 200 from checking to savings', snapshot }))).json()
+    expect(body.actions).toEqual([{ type: 'transfer', fromAccountId: 'a1', toAccountId: 'a2', amount: 200, note: 'Transfer' }])
   })
 
   it.each([
-    ['no question', { snapshot }],
-    ['a blank question', { question: '  ', snapshot }],
-    ['no snapshot', { question: '?' }],
-    ['a string snapshot', { question: '?', snapshot: 'hi' }],
-    ['an unknown currency', { question: '?', snapshot: { ...snapshot, currency: 'BTC' } }],
-    ['no currency', { question: '?', snapshot: { ...snapshot, currency: undefined } }],
+    ['no message', { snapshot }],
+    ['a blank message', { message: '  ', snapshot }],
+    ['no snapshot', { message: '?' }],
+    ['a string snapshot', { message: '?', snapshot: 'hi' }],
+    ['an unknown currency', { message: '?', snapshot: { ...snapshot, currency: 'BTC' } }],
+    ['no currency', { message: '?', snapshot: { ...snapshot, currency: undefined } }],
   ])('400 for %s', async (_label, body) => {
-    const { coach } = await routes()
-    const res = await coach(json(body))
+    const { agent } = await routes()
+    const res = await agent(json(body))
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'bad_request' })
   })
 
   it('drops non-numeric and unknown snapshot fields before the model sees them', async () => {
-    const coachSpy = vi.fn().mockResolvedValue('Keep going.')
-    useAi({ name: 'bedrock', coach: coachSpy })
-    const { coach } = await routes()
-    const res = await coach(
+    const agentSpy = vi.fn().mockResolvedValue({ answer: 'Keep going.', actions: [] })
+    useAi({ name: 'bedrock', agent: agentSpy })
+    const { agent } = await routes()
+    const res = await agent(
       json({
-        question: 'q'.repeat(1000),
+        message: 'q'.repeat(1000),
+        history: [{ role: 'user', text: 'hi' }, { role: 'system', text: 'x'.repeat(900) }, { role: 'agent', text: 7 }, null],
         snapshot: {
           ...snapshot,
           lang: 'fr',
@@ -300,13 +317,24 @@ describe('POST /api/ai/coach', () => {
             null,
           ],
           bigExpenses: [{ note: 'N'.repeat(100), amount: 900 }, { note: 7, amount: 1 }, null, { note: 'b', amount: 2 }, { note: 'c', amount: 3 }],
+          accounts: [
+            { id: 'a1', name: 'C'.repeat(60), kind: 'checking', balance: 1_200, iban: 'XX00' },
+            { id: 'a2', name: 'Moon', kind: 'rocket', balance: 1 },
+            { id: 9, name: 'Bad id', kind: 'cash', balance: 1 },
+          ],
+          netWorth: { assets: '6200', net: 6_200, cryptoShare: 7 },
+          tags: ['work', 3, 'T'.repeat(40)],
         },
       }),
     )
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ answer: 'Keep going.', provider: 'bedrock' })
-    const [question, s] = coachSpy.mock.calls[0] as [string, Snapshot]
-    expect(question).toHaveLength(400)
+    expect(await res.json()).toEqual({ answer: 'Keep going.', actions: [], provider: 'bedrock' })
+    const [message, s, history] = agentSpy.mock.calls[0] as [string, Snapshot, unknown]
+    expect(message).toHaveLength(400)
+    expect(history).toEqual([
+      { role: 'user', text: 'hi' },
+      { role: 'user', text: 'x'.repeat(400) },
+    ])
     expect(s).toEqual({
       lang: 'en',
       goalTitle: 'G'.repeat(80),
@@ -327,14 +355,20 @@ describe('POST /api/ai/coach', () => {
         { note: 'b', amount: 2 },
         { note: 'c', amount: 3 },
       ],
+      today: '2026-12-14',
+      monthlyIncome: 3_000,
+      monthlySpend: 1_800,
+      accounts: [{ id: 'a1', name: 'C'.repeat(40), kind: 'checking', balance: 1_200 }],
+      netWorth: { assets: 0, debts: 0, net: 6_200, liquid: 0, invested: 0, crypto: 0, cryptoShare: 1 },
+      tags: ['work', 'T'.repeat(24)],
     })
   })
 
-  it('falls back to the local coach when the provider throws', async () => {
+  it('falls back to the local agent when the provider throws', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    useAi({ name: 'bedrock', coach: vi.fn().mockRejectedValue(new Error('throttled')) })
-    const { coach } = await routes()
-    const body = await (await coach(json({ question: '?', snapshot }))).json()
+    useAi({ name: 'bedrock', agent: vi.fn().mockRejectedValue(new Error('throttled')) })
+    const { agent } = await routes()
+    const body = await (await agent(json({ message: '?', snapshot }))).json()
     expect(body).toMatchObject({ provider: 'local', fallback: true })
     expect(body.answer).toContain('Streak: 4 days')
   })

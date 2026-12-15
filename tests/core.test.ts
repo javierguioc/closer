@@ -159,11 +159,15 @@ describe('the AI port, offline adapter', () => {
   })
 
   it('coaches only with the snapshot’s numbers', async () => {
-    const text = await ai.coach('?', {
+    const { answer: text, actions } = await ai.agent('How do I get there faster?', {
       lang: 'en', goalTitle: 'Home', currency: 'USD', target: 10_000, saved: 2_500, ratio: 0.25,
       allowance: 70, spentToday: 10, streak: 4, etaDate: '2027-06-01',
       topCategories: [{ category: 'food', amount: 420 }], bigExpenses: [],
-    })
+      today: '2026-12-14', monthlyIncome: 3_000, monthlySpend: 1_800, accounts: [],
+      netWorth: { assets: 0, debts: 0, net: 0, liquid: 0, invested: 0, crypto: 0, cryptoShare: 0 }, tags: [],
+    }, [])
+    expect(actions).toEqual([])
+    expect(text).toContain('$60 left to spend today')
     expect(text).toContain('25.0%')
     expect(text).toContain('June 1, 2027')
     expect(text).toContain('food: $420')
@@ -199,5 +203,18 @@ describe('the demo', () => {
     expect(p.ratio).toBeGreaterThan(0.25)
     expect(p.ratio).toBeLessThan(0.5)
     expect(streak(a.goal, a.entries, a.quiet, '2026-12-14').best).toBeGreaterThan(3)
+  })
+})
+
+describe('the forecast with a monthly bill', () => {
+  it('a rent day once a month does not stretch the band by decades', () => {
+    const today = '2026-12-14'
+    const series = Array.from({ length: 90 }, (_, i) => ({ day: addDays(today, i - 89), net: i % 30 === 5 ? -1_100 : 100 + (i % 7) * 10 }))
+    const f = forecast(series, 40_000, today)
+    expect(f.kind).toBe('eta')
+    if (f.kind !== 'eta') return
+    expect(daysBetween(today, f.late)).toBeLessThan(f.days * 2)
+    expect(daysBetween(today, f.early)).toBeGreaterThan(f.days / 2)
+    expect(f.confidence).toBeGreaterThan(0.6)
   })
 })

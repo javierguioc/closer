@@ -1,9 +1,11 @@
 'use client'
-// Logging like you talk: «almuerzo 25 mil y uber 12k» → chips to confirm; or a receipt photo.
+// Logging like you talk: «almuerzo 25 mil y uber 12k #work» → chips to confirm, on the account
+// picked below (remembered for next time), with the #labels read out of the text; or a receipt photo.
 import { AnimatePresence, motion } from 'motion/react'
 import { Camera, Check, Loader2, Send, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 
+import { splitTags } from '@/lib/accounts'
 import { CATEGORY_META } from '@/lib/categories'
 import { isoToday } from '@/lib/demo'
 import { errorMessage } from '@/lib/i18n'
@@ -13,12 +15,20 @@ import { CATEGORIES, type Category, type EntrySource, type ParsedEntry } from '@
 import { callAi, useCloser } from './closer-context'
 import { Button, Card, focusRing } from './ui'
 
-type Pending = ParsedEntry & { source: EntrySource }
+type Pending = ParsedEntry & { source: EntrySource; tags?: string[] }
 type Note = { text: string; tone: 'info' | 'error' }
 
+const LAST_ACCOUNT = 'closer.lastAccount'
+
 export function LogBox({ compact = false, initialText = '', onAdded }: { compact?: boolean; initialText?: string; onAdded?: () => void }) {
-  const { t, lang, goal, mode, examples, addEntries } = useCloser()
+  const { t, lang, goal, mode, examples, accounts, addEntries } = useCloser()
   const [text, setText] = useState(initialText)
+  // The account used last time, else the one people pay with most often.
+  const [accountId, setAccountId] = useState(() => {
+    const last = typeof localStorage === 'undefined' ? null : localStorage.getItem(LAST_ACCOUNT)
+    if (last && accounts.some((a) => a.id === last)) return last
+    return (accounts.find((a) => a.kind === 'credit') ?? accounts.find((a) => a.kind === 'checking') ?? accounts.find((a) => a.kind === 'cash'))?.id ?? ''
+  })
   const [pending, setPending] = useState<Pending[]>([])
   const [busy, setBusy] = useState<'text' | 'photo' | 'save' | null>(null)
   const [note, setNote] = useState<Note | null>(null)
@@ -32,12 +42,13 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     setBusy('text')
     setNote(null)
     try {
+      const { text: words, tags } = splitTags(text)
       const res = await callAi<{ entries: ParsedEntry[]; fallback?: boolean }>('/api/ai/parse', mode, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, lang, examples }),
+        body: JSON.stringify({ text: words, lang, examples }),
       })
-      setPending(res.entries.map((e) => ({ ...e, source: 'text' })))
+      setPending(res.entries.map((e) => ({ ...e, source: 'text', ...(tags.length ? { tags } : {}) })))
       if (res.entries.length === 0) setNote({ text: t.errors.nothing_found, tone: 'error' })
       else if (res.fallback) setNote({ text: t.aiOffline, tone: 'info' })
     } catch (e) {
@@ -68,7 +79,11 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     const today = isoToday()
     setBusy('save')
     try {
-      await addEntries(pending.map((p) => ({ date: today, kind: p.kind, amount: p.amount, category: p.category, note: p.note, source: p.source })))
+      const account = accounts.some((a) => a.id === accountId) ? accountId : undefined
+      await addEntries(
+        pending.map((p) => ({ date: today, kind: p.kind, amount: p.amount, category: p.category, note: p.note, source: p.source, accountId: account, ...(p.tags ? { tags: p.tags } : {}) })),
+      )
+      if (account) localStorage.setItem(LAST_ACCOUNT, account)
       setPending([])
       setText('')
       setNote(null)
@@ -122,9 +137,30 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
         </button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.target.files?.[0] && void photo(e.target.files[0])} />
       </div>
-      <p id={hintId} aria-live="polite" className={`mt-2 text-xs ${note?.tone === 'error' && !busy ? 'text-rose-300' : 'text-muted'}`}>
-        {status}
-      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p id={hintId} aria-live="polite" className={`text-xs ${note?.tone === 'error' && !busy ? 'text-rose-300' : 'text-muted'}`}>
+          {status}
+        </p>
+        {accounts.length > 0 && (
+          <label className="flex items-center gap-1.5 text-xs text-muted">
+            {t.paidWith}
+            <select
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              className={`max-w-40 rounded-lg border border-fill/10 bg-fill/5 px-2 py-1 text-xs text-ink outline-none ${focusRing}`}
+            >
+              <option value="" className="bg-bg text-ink">
+                {t.noAccount}
+              </option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id} className="bg-bg text-ink">
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
 
       <AnimatePresence>
         {pending.length > 0 && (
@@ -156,6 +192,11 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
                   className="min-w-0 flex-1 rounded-md bg-transparent text-sm outline-none focus:bg-fill/5"
                   aria-label={t.note}
                 />
+                {p.tags?.map((x) => (
+                  <span key={x} className="hidden rounded-full bg-fill/8 px-2 py-0.5 text-[11px] text-muted sm:inline">
+                    #{x}
+                  </span>
+                ))}
                 <span className={`text-sm font-bold tabular-nums ${p.kind === 'income' ? 'text-emerald-300' : ''}`}>
                   {p.kind === 'income' ? '+' : '−'}
                   {m(p.amount)}

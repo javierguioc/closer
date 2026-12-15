@@ -1,52 +1,64 @@
 # Closer
 
-> Your road to your first million. Closer is a web app that turns expense tracking into progress
-> towards one goal that matters: pick a North Star (your first million, your own home, a safety
-> net, a dream trip), log what you spend in plain words or with a receipt photo, and every day
-> see how far you are, your streak and the day you arrive.
+> Every day, closer to your first million. Closer is a web app that turns expense tracking into
+> progress towards one goal that matters: pick a North Star (your first million, your own home, a
+> safety net, a dream trip), tell Closer AI what you spend, move and own in plain words (or snap a
+> receipt), and every day see how far you are, your streak, your net worth and the day you arrive.
 
-Closer is free and open source (MIT license), in English (default) and Spanish. It was built for
-the AWS "Amplify Your Ideas" competition, category daily-life-enhancement.
+Closer is free and open source (MIT license), in English (default) and Spanish, with light and
+dark themes. It was built for the AWS "Amplify Your Ideas" competition, category
+daily-life-enhancement.
 
 ## Try the demo (no sign-up)
 
-1. Open the home page and press "Try it as Alex". Alex is an invented person 74 days into saving
-   a down payment; nothing you do in the demo is saved to a server.
+1. Open the home page and press "Try it as Alex". Alex is an invented person 74 days into saving a
+   down payment, with seven accounts; nothing you do in the demo is saved to a server.
 2. In "Today", type "lunch 14 and uber 9.50" in the log box and press Enter: Closer splits it into
    two categorized expenses. Confirm them and watch the ring and the streak update.
-3. Tap an entry under "Recent" to edit its amount, note or category, or delete it (with undo).
-4. Move the "Shortcuts" slider to see how spending a little less per day moves the arrival date.
-5. Open "Coach" and ask "How do I get there faster?": the answer uses only your own numbers.
-6. Switch language with the "Español" button, and the theme (system, light, dark) with the
-   button next to it.
+3. Tap the floating ✨ button (Closer AI) and try "Move 200 from checking to savings", "My bitcoin
+   is worth 2,400 now", "What's my net worth?" or "Where could I invest?". It proposes actions;
+   tap Confirm to apply them.
+4. Open "Wealth" for net worth and the accounts, and "Insights" for the charts.
+5. In "Activity", filter entries by type, account or #label; tap one to edit it.
+6. Move the "Shortcuts" slider on Today to see how spending a little less per day moves the date.
+7. Switch language with the "Español" button, and the theme (system, light, dark) next to it.
 
 ## Features
 
 - North Star goal: amount, currency (USD, COP, MXN, EUR), what is already saved, savings rate.
 - Progress ring: percent of the way and how much closer (or further) today moved you.
-- Log like you talk: "almuerzo 25 mil y uber 12k" becomes two expenses with categories.
+- Closer AI, a money agent: answers from a summary of your own numbers and proposes actions — log
+  expenses or income, transfer between accounts, add an account, update an account's value, open
+  a screen — that you confirm with one tap. Investing questions get general education (emergency
+  fund, high-interest debt first, diversification, keeping crypto small), never advice.
+- Accounts and net worth: cash, bank, savings, investments, crypto, retirement, property, credit
+  cards and loans; transfers between accounts and value updates never count as spending.
+- Insights: spending by month and by category, the last 30 days against the daily allowance,
+  income vs. spending, net worth over time, and a projection to the goal with a 90% band.
+- Log like you talk: "almuerzo 25 mil y uber 12k #work" becomes two labeled expenses.
 - Receipt photo: Amazon Bedrock reads the total, the store and the category.
 - Daily streak: log and stay under your daily allowance; "quiet day" for days with no spending.
-- Arrival forecast (ML): exponentially weighted regression of daily net savings, with a
-  confidence band; unit tested.
+- Arrival forecast (ML): exponentially weighted estimate of daily net savings, with a confidence
+  band; unit tested.
 - Shortcut simulator: "spend $X less per day, arrive N days earlier".
-- AI coach: answers built from a summary of your own numbers, never invented ones.
 - Give-back pledge: at every 10% milestone, a share you promise to a cause you choose. Closer never
   moves money and never connects to a bank.
 
 ## Architecture on AWS
 
 - AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, email and password
-  sign-in, Data API, and row-level security with owner-only policies on every table.
-- Amazon Bedrock: Amazon Nova Lite parses plain words, reads receipt photos and words the coach;
-  Amazon Titan Text Embeddings v2 categorizes expenses and learns from the user's corrections
-  (nearest neighbours with pgvector).
+  sign-in, Data API, and row-level security with owner-only policies on every table (goals,
+  accounts, entries, quiet days); a trigger refuses entries that point at another user's account.
+- Amazon Bedrock: Amazon Nova Lite powers Closer AI, parses plain words and reads receipt photos;
+  Amazon Titan Text Embeddings v2 categorizes expenses and learns from the user's corrections.
 - AI runs only on the server, behind one port with two adapters (Bedrock, and local rules for
-  tests and offline use), with per-user and demo daily caps.
+  tests, offline use and fallback), with per-user and demo daily caps. The model's proposed
+  actions are validated on the server and only run when the user confirms.
 
 ## Privacy
 
-Each person reads only their own rows (row-level security). The demo lives in the browser.
+Each person reads only their own rows (row-level security). Closer never connects to a bank. The
+demo lives in the browser.
 
 ## Source
 

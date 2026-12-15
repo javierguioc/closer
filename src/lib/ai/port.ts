@@ -1,6 +1,6 @@
 // The one door to the AI. Routes call this port; which model answers is configuration
 // (`AI_PROVIDER=bedrock|local`), never code: the same rule Jarvis lives by — no lock-in to one AI.
-import type { Category, Currency, ParsedEntry } from '../types'
+import type { AccountKind, Category, Currency, ParsedEntry } from '../types'
 
 export type Example = { note: string; category: Category }
 
@@ -20,7 +20,35 @@ export type Snapshot = {
   topCategories: { category: Category; amount: number }[]
   /** The three biggest single expenses of the last 30 days. */
   bigExpenses: { note: string; amount: number }[]
+  /** Today (yyyy-mm-dd), for «yesterday» and the like. */
+  today: string
+  monthlyIncome: number
+  /** Average spending per month over the last 90 days. */
+  monthlySpend: number
+  /** The user's accounts with their current balance (negative = owed). */
+  accounts: { id: string; name: string; kind: AccountKind; balance: number }[]
+  netWorth: { assets: number; debts: number; net: number; liquid: number; invested: number; crypto: number; cryptoShare: number }
+  /** Labels in use, most used first. */
+  tags: string[]
 }
+
+/** What the agent can do for the user. It proposes; the app shows it and the user confirms.
+ * Balances are as the user says them: what is owed on a card or loan is a positive number here,
+ * and the app stores it as negative. */
+export type AgentAction =
+  | {
+      type: 'add_entries'
+      entries: { kind: 'expense' | 'income'; amount: number; note: string; category: Category; accountId?: string; tags?: string[] }[]
+    }
+  | { type: 'transfer'; fromAccountId: string; toAccountId: string; amount: number; note: string }
+  | { type: 'add_account'; name: string; kind: AccountKind; balance: number }
+  /** Set an account's current value (an investment that moved, a card's new balance). */
+  | { type: 'update_balance'; accountId: string; balance: number }
+  | { type: 'open'; tab: 'home' | 'log' | 'insights' | 'wealth' | 'goal' }
+
+export type AgentReply = { answer: string; actions: AgentAction[] }
+
+export type ChatTurn = { role: 'user' | 'agent'; text: string }
 
 export interface AiPort {
   readonly name: string
@@ -30,8 +58,9 @@ export interface AiPort {
   readReceipt(image: Uint8Array, mediaType: string, lang: 'en' | 'es'): Promise<ParsedEntry>
   /** Notes → categories, learning from the user's own past choices. */
   categorize(notes: string[], examples: Example[]): Promise<{ category: Category; confidence: number }[]>
-  /** A short, warm answer built only from the snapshot's numbers. */
-  coach(question: string, snapshot: Snapshot): Promise<string>
+  /** The agent: a short, warm answer built only from the snapshot's numbers, plus the actions it
+   * proposes (logging, transfers, accounts). The app validates every action before showing it. */
+  agent(message: string, snapshot: Snapshot, history: ChatTurn[]): Promise<AgentReply>
 }
 
 export class AiUnavailable extends Error {

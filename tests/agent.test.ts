@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest'
+
+import { readAgentReply, sanitizeActions } from '@/lib/ai/agent'
+import { findAccounts, LocalAi } from '@/lib/ai/local'
+import type { Snapshot } from '@/lib/ai/port'
+
+const base: Snapshot = {
+  lang: 'en',
+  goalTitle: 'Down payment',
+  currency: 'USD',
+  target: 60_000,
+  saved: 20_000,
+  ratio: 0.333,
+  allowance: 120,
+  spentToday: 20,
+  streak: 5,
+  etaDate: '2027-11-06',
+  topCategories: [{ category: 'food', amount: 495 }],
+  bigExpenses: [],
+  today: '2026-12-14',
+  monthlyIncome: 4_800,
+  monthlySpend: 1_000,
+  accounts: [
+    { id: 'chk', name: 'Everyday checking', kind: 'checking', balance: 2_000 },
+    { id: 'sav', name: 'House fund savings', kind: 'savings', balance: 16_000 },
+    { id: 'btc', name: 'Bitcoin + Ether', kind: 'crypto', balance: 2_100 },
+    { id: 'card', name: 'Credit card', kind: 'credit', balance: -320 },
+  ],
+  netWorth: { assets: 20_100, debts: 320, net: 19_780, liquid: 18_000, invested: 2_100, crypto: 2_100, cryptoShare: 0.104 },
+  tags: ['work'],
+}
+const es: Snapshot = { ...base, lang: 'es' }
+const ai = new LocalAi()
+const ask = (msg: string, s: Snapshot = base) => ai.agent(msg, s, [])
+
+describe('the agent, offline (rules)', () => {
+  it('logs spending on the account it names, with #labels', async () => {
+    const r = await ask('lunch 14 and uber 9 on my card #work')
+    expect(r.actions).toEqual([
+      {
+        type: 'add_entries',
+        entries: [
+          { kind: 'expense', amount: 14, note: 'lunch', category: 'food', accountId: 'card', tags: ['work'] },
+          { kind: 'expense', amount: 9, note: 'uber', category: 'transport', accountId: 'card', tags: ['work'] },
+        ],
+      },
+    ])
+    expect(r.answer).toMatch(/on Credit card/)
+  })
+
+  it('understands Spanish money words and accounts', async () => {
+    const r = await ask('almuerzo 25 mil con la tarjeta', es)
+    expect(r.actions[0]).toMatchObject({ type: 'add_entries', entries: [{ amount: 25_000, category: 'food', accountId: 'card' }] })
+    const t = await ask('mueve 200 de corriente a ahorro', es)
+    expect(t.actions).toEqual([{ type: 'transfer', fromAccountId: 'chk', toAccountId: 'sav', amount: 200, note: 'Transferencia' }])
+  })
+
+  it('moves money between two accounts, in the order they are named', async () => {
+    expect((await ask('Move 200 from checking to savings')).actions).toEqual([{ type: 'transfer', fromAccountId: 'chk', toAccountId: 'sav', amount: 200, note: 'Transfer' }])
+    expect((await ask('transfer 50 from savings to checking')).actions[0]).toMatchObject({ fromAccountId: 'sav', toAccountId: 'chk' })
+    // One account named: from the everyday account.
+    expect((await ask('put 300 in savings')).actions[0]).toMatchObject({ fromAccountId: 'chk', toAccountId: 'sav', amount: 300 })
+    expect((await ask('pay off the card 320')).actions[0]).toMatchObject({ type: 'transfer', fromAccountId: 'chk', toAccountId: 'card', amount: 320 })
+  })
+
+  it('updates what an investment is worth now', async () => {
+    expect((await ask('My bitcoin is worth 2,400 now')).actions).toEqual([{ type: 'update_balance', accountId: 'btc', balance: 2_400 }])
+    expect((await ask('mi bitcoin ahora vale 2.400', es)).actions).toEqual([{ type: 'update_balance', accountId: 'btc', balance: 2_400 }])
+  })
+
+  it('adds a new account of the right kind', async () => {
+    expect((await ask('add savings account 1,200')).actions).toEqual([{ type: 'add_account', name: 'Savings', kind: 'savings', balance: 1_200 }])
+    expect((await ask('add a loan called Car loan 9000')).actions).toEqual([{ type: 'add_account', name: 'Car loan 9000', kind: 'loan', balance: 9_000 }])
+    expect((await ask('agrega una cuenta de cripto con 500', es)).actions[0]).toMatchObject({ kind: 'crypto', balance: 500 })
+  })
+
+  it('answers net worth from the accounts and offers to open Wealth', async () => {
+    const r = await ask('What’s my net worth?')
+    expect(r.answer).toContain('$19,780')
+    expect(r.answer).toContain('10.4%')
+    expect(r.actions).toEqual([{ type: 'open', tab: 'wealth' }])
+    expect((await ask('¿Cuál es mi patrimonio?', es)).answer).toContain('patrimonio neto')
+  })
+
+  it('teaches investing basics from the user’s numbers, never a product, always the disclaimer', async () => {
+    const r = await ask('Where could I invest?')
+    expect(r.answer).toMatch(/Card first: you owe \$320/)
+    expect(r.answer).toMatch(/18\.0 months/)
+    expect(r.answer).toMatch(/Crypto is 10\.4%/)
+    expect(r.answer).toMatch(/not financial advice/)
+    expect(r.actions).toEqual([])
+    expect((await ask('¿Dónde podría invertir?', es)).answer).toMatch(/no asesoría financiera/)
+  })
+
+  it('a question with a number is a question, not a log', async () => {
+    expect((await ask('How do I save 200 more a month?')).actions).toEqual([])
+  })
+
+  it('finds accounts by name before kind', () => {
+    expect(findAccounts('from house fund to checking', base.accounts).map((a) => a.id)).toEqual(['sav', 'chk'])
+  })
+})
+
+describe('checking what a model proposes', () => {
+  it('drops anything outside the list, unknown accounts and bad numbers', () => {
+    const out = sanitizeActions(
+      [
+        { type: 'transfer', fromAccountId: 'chk', toAccountId: 'chk', amount: 5 },
+        { type: 'add_entries', entries: [{ amount: 'NaN' }, { amount: 12, category: 'rocket', note: ' x  y ', tags: ['#Work', 'bad tag!', 'work'] }] },
+        { type: 'add_account', name: '', kind: 'cash' },
+        { type: 'update_balance', accountId: 'btc', balance: -50 },
+        { type: 'open', tab: 'insights' },
+        { type: 'open', tab: 'admin' },
+        // Past the first six, nothing is read, even a valid action.
+        { type: 'open', tab: 'goal' },
+      ],
+      base,
+    )
+    expect(out).toEqual([
+      { type: 'add_entries', entries: [{ kind: 'expense', amount: 12, note: 'x y', category: 'other', accountId: undefined, tags: ['work'] }] },
+      { type: 'update_balance', accountId: 'btc', balance: -50 },
+      { type: 'open', tab: 'insights' },
+    ])
+    expect(sanitizeActions('nope', base)).toEqual([])
+    expect(
+      sanitizeActions(
+        [
+          { type: 'transfer', fromAccountId: 'chk', toAccountId: 'sav', amount: -5 },
+          { type: 'add_account', name: 'Gold', kind: 'metal' },
+          { type: 'transfer', fromAccountId: 'chk', toAccountId: 'stranger', amount: 5 },
+          'rm -rf',
+        ],
+        base,
+      ),
+    ).toEqual([])
+  })
+
+  it('reads the JSON reply out of prose, or keeps the prose', () => {
+    expect(readAgentReply('ok {"answer":"Done.","actions":[{"type":"open","tab":"wealth"}]} bye', base)).toEqual({ answer: 'Done.', actions: [{ type: 'open', tab: 'wealth' }] })
+    expect(readAgentReply('Just words {not json}', base)).toEqual({ answer: 'Just words {not json}', actions: [] })
+  })
+})

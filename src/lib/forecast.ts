@@ -1,5 +1,7 @@
 // When will the user get there? An exponentially weighted estimate of the daily net (recent days
-// count more: a half-life of 14 days), its spread, and the arrival date with a band. The
+// count more: a half-life of 14 days), its spread, and the arrival date with a band. The spread is
+// winsorized: the 5 % most extreme days on each side (rent day, payday) are clipped before
+// measuring it, so one monthly bill does not stretch the band by decades; the mean keeps them all. The
 // «shortcut» re-runs it with a few pesos less spent per day. Pure TypeScript, unit tested.
 import { addDays } from './dates'
 
@@ -26,6 +28,8 @@ export const SETTLED_DAYS = 7
 
 const HALF_LIFE_DAYS = 14
 const MAX_DAYS = 365 * 80
+/** Share of days clipped on each side when measuring the spread (not the mean). */
+const WINSOR = 0.05
 
 export function forecast(
   series: { day: string; net: number }[],
@@ -47,11 +51,14 @@ export function forecast(
   })
   mean /= wSum
 
+  const sorted = series.map((d) => d.net).sort((a, b) => a - b)
+  const lo = sorted[Math.floor(WINSOR * (n - 1))]
+  const hi = sorted[Math.ceil((1 - WINSOR) * (n - 1))]
   let variance = 0
   let w2Sum = 0
   series.forEach((d, i) => {
     const w = Math.exp(-decay * (n - 1 - i))
-    variance += w * (d.net - mean) ** 2
+    variance += w * (Math.min(hi, Math.max(lo, d.net)) - mean) ** 2
     w2Sum += w * w
   })
   variance /= wSum

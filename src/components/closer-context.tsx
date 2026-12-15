@@ -101,10 +101,14 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     const mode = localStorage.getItem(MODE_KEY)
     const go = async () => {
       await Promise.resolve() // after the first paint: the server rendered English
-      // English unless the user picked Spanish themselves.
-      setLangState(saved === 'es' ? 'es' : 'en')
+      // English unless the user picked Spanish themselves (or a shared link says ?lang=es).
+      const params = new URLSearchParams(window.location.search)
+      const lang: Lang = params.get('lang') === 'es' || (saved === 'es' && params.get('lang') !== 'en') ? 'es' : 'en'
+      setLangState(lang)
       try {
-        if (mode === 'local' && !chosen.current) await startLocal()
+        // A shared link straight into the demo: /?demo (with &tab=wealth to open a tab).
+        if (params.has('demo') && !chosen.current) await open(new MemoryStore('demo', demoData(today, lang)))
+        else if (mode === 'local' && !chosen.current) await startLocal()
         else if (mode === 'cloud' && backend()) {
           const { data: s } = await backend()!.auth.getSession()
           if (s?.session && !chosen.current) await startCloud()
@@ -116,7 +120,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       }
     }
     void go()
-  }, [startCloud, startLocal])
+  }, [open, startCloud, startLocal, today])
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l)

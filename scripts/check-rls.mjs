@@ -42,11 +42,12 @@ try {
   const goal = await a.from('goals').insert({ kind: 'home', title: 'Only A sees this', target: 1000, currency: 'USD' }).select()
   const entry = await a.from('entries').insert({ day: today, kind: 'expense', amount: 12.5, category: 'food', note: 'lunch', source: 'manual' }).select()
   const quiet = await a.from('quiet_days').upsert({ day: today }, { onConflict: 'owner_id,day' }).select()
-  for (const [name, r] of [['goals', goal], ['entries', entry], ['quiet_days', quiet]]) {
+  const account = await a.from('accounts').insert({ name: 'Only A', kind: 'checking', opening_balance: 100 }).select()
+  for (const [name, r] of [['goals', goal], ['entries', entry], ['quiet_days', quiet], ['accounts', account]]) {
     if (r.error) throw new Error(`insert ${name}: ${r.error.code} ${r.error.message}`)
   }
 
-  for (const table of ['goals', 'entries', 'quiet_days']) {
+  for (const table of ['goals', 'entries', 'quiet_days', 'accounts']) {
     const own = (await a.from(table).select('*')).data?.length ?? 0
     const other = (await b.from(table).select('*')).data?.length ?? 0
     const nobody = (await anon.from(table).select('*')).data?.length ?? 0
@@ -68,7 +69,26 @@ try {
   ok &&= Boolean(bad.error)
   console.log('negative amount', bad.error ? 'refused OK' : 'FAIL')
 
+  // B cannot point its own entry at A's account, nor see A's account through a transfer.
+  const own = await b.from('accounts').insert({ name: 'B', kind: 'cash', opening_balance: 0 }).select()
+  const sneak = await b
+    .from('entries')
+    .insert({ day: today, kind: 'transfer', amount: 5, category: 'transfer', account_id: own.data?.[0]?.id, to_account_id: account.data[0].id })
+    .select()
+  ok &&= Boolean(sneak.error)
+  console.log('foreign account', sneak.error ? 'refused OK' : 'FAIL')
+  await b.from('accounts').delete().eq('id', own.data?.[0]?.id)
+
+  // A transfer needs two different accounts; a value update may be negative, an expense may not.
+  const loop = await a.from('entries').insert({ day: today, kind: 'transfer', amount: 5, category: 'transfer', account_id: account.data[0].id, to_account_id: account.data[0].id }).select()
+  const drop = await a.from('entries').insert({ day: today, kind: 'adjustment', amount: -20, category: 'adjustment', account_id: account.data[0].id }).select()
+  const rules = Boolean(loop.error) && !drop.error
+  ok &&= rules
+  console.log('transfer and value-update rules', rules ? 'OK' : 'FAIL')
+  if (drop.data?.[0]) await a.from('entries').delete().eq('id', drop.data[0].id)
+
   await a.from('entries').delete().eq('id', entry.data[0].id)
+  await a.from('accounts').delete().eq('id', account.data[0].id)
   await a.from('goals').delete().eq('id', goal.data[0].id)
   await a.from('quiet_days').delete().eq('day', today)
 } finally {

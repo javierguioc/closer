@@ -185,6 +185,13 @@ const fromEntry = (r: EntryRow): Entry => ({
   tags: r.tags?.length ? r.tags : undefined,
 })
 
+/** An edit never changes where an entry came from (text, photo, manual). */
+function withoutSource<T extends { source: unknown }>(row: T): Omit<T, 'source'> {
+  const copy: Partial<T> = { ...row }
+  delete copy.source
+  return copy as Omit<T, 'source'>
+}
+
 const toEntry = (e: Omit<Entry, 'id'>) => ({
   day: e.date,
   kind: e.kind,
@@ -240,7 +247,7 @@ export class CloudStore implements Store {
   async updateEntry(entry: Entry) {
     const res = await this.db
       .from('entries')
-      .update((({ source: _source, ...row }) => row)(toEntry(entry)))
+      .update(withoutSource(toEntry(entry)))
       .eq('id', entry.id)
     if (res.error) throw new Error(res.error.code ?? 'update_failed')
   }
