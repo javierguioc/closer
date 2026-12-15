@@ -75,7 +75,47 @@ export function toSnapshot(raw: unknown): Snapshot | null {
       cryptoShare: Math.max(0, Math.min(1, num(w.cryptoShare))),
     },
     tags: (Array.isArray(s.tags) ? s.tags : []).filter((t): t is string => typeof t === 'string').map((t) => t.slice(0, 24)).slice(0, 20),
+    ...modeFields(s),
   }
+}
+
+const numOrNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e13 ? v : null)
+
+/** The mode, the household's members and a startup's metrics: numbers and short labels only. */
+function modeFields(s: Record<string, unknown>): Pick<Snapshot, 'mode' | 'members' | 'startup'> {
+  const mode = s.mode === 'family' || s.mode === 'startup' ? s.mode : 'personal'
+  const out: Pick<Snapshot, 'mode' | 'members' | 'startup'> = { mode }
+  if (mode === 'family' && Array.isArray(s.members)) {
+    out.members = s.members.filter((m): m is string => typeof m === 'string').map((m) => m.slice(0, 24)).slice(0, 8)
+  }
+  const st = s.startup && typeof s.startup === 'object' ? (s.startup as Record<string, unknown>) : null
+  if (mode === 'startup' && st) {
+    const cats = new Set<string>(CATEGORIES)
+    out.startup = {
+      cash: num(st.cash),
+      burn: num(st.burn),
+      revenue: num(st.revenue),
+      mrr: num(st.mrr),
+      netBurn: num(st.netBurn),
+      runwayMonths: numOrNull(st.runwayMonths),
+      runwayGoalMonths: num(st.runwayGoalMonths),
+      zeroCashDate: typeof st.zeroCashDate === 'string' ? st.zeroCashDate.slice(0, 10) : null,
+      cac: numOrNull(st.cac),
+      arpu: numOrNull(st.arpu),
+      ltv: numOrNull(st.ltv),
+      ltvToCac: numOrNull(st.ltvToCac),
+      paybackMonths: numOrNull(st.paybackMonths),
+      topBurn: (Array.isArray(st.topBurn) ? st.topBurn : [])
+        .filter((c): c is { category: string; amount: number } => !!c && cats.has(String((c as { category?: unknown }).category)))
+        .slice(0, 5)
+        .map((c) => ({ category: c.category as Category, amount: num(c.amount) })),
+      capTable: (Array.isArray(st.capTable) ? st.capTable : [])
+        .filter((r): r is { holder: string; kind: string; pct: number } => !!r && typeof (r as { holder?: unknown }).holder === 'string')
+        .slice(0, 12)
+        .map((r) => ({ holder: r.holder.slice(0, 40), kind: ['founder', 'investor', 'pool', 'other'].includes(r.kind) ? r.kind : 'other', pct: num(r.pct) })),
+    }
+  }
+  return out
 }
 
 function toHistory(raw: unknown): ChatTurn[] {

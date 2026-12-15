@@ -131,13 +131,24 @@ export function Landing({ onStart }: { onStart: () => void }) {
   const link = `rounded-md text-sm text-muted transition hover:text-ink ${focusRing}`
 
   const ctas = (center = false) => (
-    <div className={`flex flex-wrap gap-3 ${center ? 'justify-center' : ''}`}>
-      <Button onClick={() => void startDemo()} className="px-6 py-4 text-base">
-        {t.tryDemo} <ArrowRight size={18} aria-hidden />
-      </Button>
-      <Button variant="ghost" onClick={onStart} className="px-6 py-4 text-base">
-        {t.start}
-      </Button>
+    <div className={center ? 'flex flex-col items-center' : ''}>
+      <div className={`flex flex-wrap gap-3 ${center ? 'justify-center' : ''}`}>
+        <Button onClick={() => void startDemo()} className="px-6 py-4 text-base">
+          {t.tryDemo} <ArrowRight size={18} aria-hidden />
+        </Button>
+        <Button variant="ghost" onClick={onStart} className="px-6 py-4 text-base">
+          {t.start}
+        </Button>
+      </div>
+      <p className={`mt-3 flex flex-wrap items-center gap-2 text-sm text-muted ${center ? 'justify-center' : ''}`}>
+        {t.orTry}
+        <button onClick={() => void startDemo('family')} className={`rounded-full border border-fill/12 bg-fill/5 px-3 py-1 font-medium text-ink hover:bg-fill/10 ${focusRing}`}>
+          👨‍👩‍👧 {t.tryFamily}
+        </button>
+        <button onClick={() => void startDemo('startup')} className={`rounded-full border border-fill/12 bg-fill/5 px-3 py-1 font-medium text-ink hover:bg-fill/10 ${focusRing}`}>
+          🚀 {t.tryStartup}
+        </button>
+      </p>
     </div>
   )
 
@@ -200,6 +211,38 @@ export function Landing({ onStart }: { onStart: () => void }) {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Three ways: the same engine for a person, a household and a startup */}
+        <section id="modes" aria-labelledby="modes-title" className="mt-20 scroll-mt-6">
+          <h2 id="modes-title" className="text-2xl font-black tracking-tight md:text-3xl">
+            {t.modesTitle}
+          </h2>
+          <p className="mt-2 text-muted">{t.modesLead}</p>
+          <ul className="mt-6 grid gap-3 md:grid-cols-3">
+            {t.modesCards.map((c, i) => (
+              <li key={c.mode} className="rise glass flex flex-col rounded-3xl p-5" style={delay(0.08 + i * 0.06)}>
+                <span className="text-3xl" aria-hidden>
+                  {c.mode === 'personal' ? '🙋' : c.mode === 'family' ? '👨‍👩‍👧' : '🚀'}
+                </span>
+                <h3 className="mt-3 text-lg font-bold">{c.title}</h3>
+                <p className="mt-1 flex-1 text-sm text-muted">{c.body}</p>
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {c.points.map((x) => (
+                    <li key={x} className="rounded-full bg-fill/8 px-2.5 py-1 text-xs font-medium text-ink/90">
+                      {x}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  onClick={() => void startDemo(c.mode === 'personal' ? 'alex' : (c.mode as 'family' | 'startup'))}
+                  className={`mt-4 inline-flex items-center gap-1.5 self-start rounded-xl text-sm font-semibold text-brand-2 hover:underline ${focusRing}`}
+                >
+                  {t.tryThis} <ArrowRight size={15} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Closer AI, in action: what a judge should see in ten seconds */}

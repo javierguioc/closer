@@ -140,3 +140,39 @@ describe('checking what a model proposes', () => {
     expect(readAgentReply('Just words {not json}', base)).toEqual({ answer: 'Just words {not json}', actions: [] })
   })
 })
+
+describe('the agent as a startup CFO', () => {
+  const st: Snapshot = {
+    ...base,
+    mode: 'startup',
+    goalTitle: '18 months of runway',
+    startup: {
+      cash: 362_900, burn: 63_689, revenue: 40_800, mrr: 26_400, netBurn: 22_889, runwayMonths: 15.9, runwayGoalMonths: 18,
+      zeroCashDate: '2028-04-10', cac: 570, arpu: 120, ltv: 3_429, ltvToCac: 6, paybackMonths: 4.8,
+      topBurn: [{ category: 'payroll', amount: 41_000 }, { category: 'marketing', amount: 10_252 }],
+      capTable: [{ holder: 'Maya', kind: 'founder', pct: 38 }, { holder: 'Tomás', kind: 'founder', pct: 32 }, { holder: 'Seed fund', kind: 'investor', pct: 20 }, { holder: 'Pool', kind: 'pool', pct: 10 }],
+    },
+  }
+
+  it('answers runway with the cut that reaches the goal', async () => {
+    const r = await ask('What’s our runway?', st)
+    expect(r.answer).toMatch(/15\.9 months of runway/)
+    expect(r.answer).toMatch(/payroll/)
+    expect(r.answer).toMatch(/cut \$2,728 a month/)
+  })
+
+  it('explains unit economics and the cap table, in Spanish too', async () => {
+    expect((await ask('How are our unit economics? CAC and LTV', st)).answer).toMatch(/LTV:CAC of 6\.0 is healthy/)
+    expect((await ask('show me the cap table', st)).answer).toMatch(/Founders 70%.*56\.0%/)
+    expect((await ask('¿cómo va nuestro runway?', { ...st, lang: 'es' })).answer).toMatch(/meses de runway/)
+  })
+
+  it('treats a startup’s cash as runway, not something to invest', async () => {
+    expect((await ask('Where could we invest our cash?', st)).answer).toMatch(/cash is runway.*No stocks or crypto/)
+  })
+
+  it('still logs startup spending as business categories', async () => {
+    const r = await ask('google ads 1200 and aws 3000', st)
+    expect(r.actions[0]).toMatchObject({ type: 'add_entries', entries: [{ category: 'marketing', amount: 1_200 }, { category: 'software', amount: 3_000 }] })
+  })
+})

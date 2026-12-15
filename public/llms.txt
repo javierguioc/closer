@@ -1,8 +1,8 @@
 # Closer
 
-> Every day, closer to your first million. Closer is a web app that turns expense tracking into
-> progress towards one goal that matters: pick a North Star (your first million, your own home, a
-> safety net, a dream trip), tell Closer AI what you spend, move and own in plain words (or snap a
+> Every day, closer to your first million. Closer is a web app for you, your family or your startup
+> that turns expense tracking into progress towards one goal that matters: pick a North Star (your
+> first million, a home, a car, getting out of debt, education, or months of runway for a startup), tell Closer AI what you spend, move and own in plain words (or snap a
 > receipt), and every day see how far you are, your streak, your net worth and the day you arrive.
 
 Closer is free and open source (MIT license), in English (default) and Spanish, with light and
@@ -23,7 +23,17 @@ daily-life-enhancement.
 6. Move the "Shortcuts" slider on Today to see how spending a little less per day moves the date.
 7. Switch language with the "Español" button, and the theme (system, light, dark) next to it.
 
+## Three modes
+
+- Personal: your first million, a safety net, a trip; daily streak; investing basics.
+- Family: a home, a car, getting out of debt, education; members; spending by person (#name labels).
+- Startup: runway (months of cash at the current net burn), burn, revenue, MRR, CAC, ARPU, LTV,
+  LTV:CAC, payback, spending by category, cap table and a dilution simulator; Closer AI as a CFO.
+- Demos: /?demo (Alex, personal), /?demo=family (the Riveras), /?demo=startup (Nova Labs).
+
 ## Features
+
+- Today's tips: two or three recommendations computed from the user's own numbers, per mode.
 
 - North Star goal: amount, currency (USD, COP, MXN, EUR), what is already saved, savings rate.
 - Progress ring: percent of the way and how much closer (or further) today moved you.

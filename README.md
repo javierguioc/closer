@@ -7,13 +7,20 @@
 ![AWS Amplify Gen 3](https://img.shields.io/badge/AWS-Amplify%20Gen%203-ff9900)
 ![Amazon Bedrock](https://img.shields.io/badge/AI-Amazon%20Bedrock-047857)
 
-Expense trackers are boring because they look backwards. Closer looks **forward**. Pick a goal
-that matters — **your first million, your own home, a safety net for your family** — tell
+Expense trackers are boring because they look backwards. Closer looks **forward** — **for you,
+your family or your startup**. Pick a goal that matters — **your first million, a home, getting out
+of debt, the kids' education, or 18 months of runway** — tell
 **Closer AI** what you spend, move and own the way you'd tell a friend (*"lunch 14 and uber 9 on
 my card"*, *"move 200 to savings"*, *"almuerzo 25 mil y uber 12k"*) or snap the receipt, and
 every day it shows you:
 
 - 🎯 **how far you are** — a ring with your % and how much closer *today* got you
+- 💡 **today's tips** — two or three recommendations from your own numbers («food is up 18%: $5
+  less a day brings your goal 40 days closer»)
+- 👨‍👩‍👧 **family mode** — a home, a car, getting out of debt or education, together; see who spends
+  what with `#name` labels
+- 🚀 **startup mode** — runway, burn, MRR, CAC, LTV, payback and the cap table with a dilution
+  simulator; Closer AI answers like a CFO («cut $4,061 a month to reach 18 months of runway»)
 - ✨ **Closer AI, a money agent** — it answers from *your* numbers and proposes actions (log,
   transfer, new account, update a value) that you confirm with one tap; investing basics as
   education, never advice
@@ -37,7 +44,8 @@ English (default) and Spanish · light and dark · MIT license.
 
 **Live:** _the Amplify URL goes here after the first deploy_ → **Try it as Alex** (an invented
 person 74 days into saving for a down payment, with seven accounts; no sign-up, nothing saved).
-Links straight in: `/?demo`, `/?demo&tab=insights`, `/?demo&tab=wealth`, `/?demo&agent`.
+Three demos: **Alex** (personal) `/?demo`, **the Riveras** (family) `/?demo=family`, **Nova Labs**
+(startup) `/?demo=startup`. Add `&tab=insights|wealth|goal`, `&agent` or `&lang=es`.
 
 **On your machine** (no AWS account needed):
 
@@ -70,6 +78,8 @@ Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        
 |---|---|
 | Progress, streak, milestones, give-back | [`src/lib/progress.ts`](src/lib/progress.ts) |
 | Accounts, balances, transfers, value updates, net worth, labels | [`src/lib/accounts.ts`](src/lib/accounts.ts) |
+| Startup vital signs: burn, revenue, runway, zero-cash date, CAC, ARPU, LTV, payback, cap table and dilution | [`src/lib/startup.ts`](src/lib/startup.ts) |
+| Today's tips for a person, a household or a startup | [`src/lib/tips.ts`](src/lib/tips.ts) |
 | Chart series: spending by month and category, last 30 days, income vs. spending, projection, net worth over time | [`src/lib/insights.ts`](src/lib/insights.ts) |
 | **Closer AI** — the model answers and *proposes* actions as JSON; the server keeps only valid ones (your own account ids, sane amounts, known kinds, at most six) and nothing runs until you tap Confirm | [`src/lib/ai/agent.ts`](src/lib/ai/agent.ts), [`src/components/agent.tsx`](src/components/agent.tsx) |
 | **Arrival forecast** — exponentially weighted estimate of daily net savings (14-day half-life), its spread and a 90 % band; an honest «early estimate» under 7 days | [`src/lib/forecast.ts`](src/lib/forecast.ts) |

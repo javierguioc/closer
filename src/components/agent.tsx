@@ -90,6 +90,28 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
       accounts: w.accounts.map((r) => ({ id: r.account.id, name: r.account.name, kind: r.account.kind, balance: r.balance })),
       netWorth: { assets: w.assets, debts: w.debts, net: w.net, liquid: w.liquid, invested: w.invested, crypto: w.crypto, cryptoShare: Math.round(w.cryptoShare * 1000) / 1000 },
       tags: allTags(entries).slice(0, 20),
+      mode: derived.mode,
+      members: derived.mode === 'family' ? goal.members : undefined,
+      startup:
+        derived.startup && goal.mode === 'startup'
+          ? {
+              cash: derived.startup.cash,
+              burn: derived.startup.burn,
+              revenue: derived.startup.revenue,
+              mrr: derived.startup.mrr,
+              netBurn: derived.startup.netBurn,
+              runwayMonths: derived.startup.runwayMonths,
+              runwayGoalMonths: goal.target,
+              zeroCashDate: derived.startup.zeroCashDate,
+              cac: derived.startup.cac,
+              arpu: derived.startup.arpu,
+              ltv: derived.startup.ltv,
+              ltvToCac: derived.startup.ltvToCac,
+              paybackMonths: derived.startup.paybackMonths,
+              topBurn: derived.startup.burnByCategory.slice(0, 5).map((c) => ({ category: c.category, amount: c.amount })),
+              capTable: goal.startup?.capTable ?? [],
+            }
+          : undefined,
     }
   }, [goal, derived, entries, lang])
 

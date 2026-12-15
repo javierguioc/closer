@@ -50,6 +50,13 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 | UC-26 | Learn investing basics from my own numbers | user | Closer AI («Where could I invest?») |
 | UC-27 | Open the demo from a link | judge, visitor | `/?demo`, `&tab=`, `&agent`, `&lang=es` |
 | UC-28 | Share my progress without sharing my money | user | «Share my progress» on Today |
+| UC-29 | Choose who the money is for: me, my family, my startup | user | onboarding |
+| UC-30 | Save together as a family and see who spends what | household | family goals, `#name` labels, «Who spends what» |
+| UC-31 | Run a startup's numbers: runway, burn, MRR, zero-cash date | founder | startup Today |
+| UC-32 | Know a startup's unit economics: CAC, ARPU, LTV, payback | founder | startup Today, Goal → profile |
+| UC-33 | Keep the cap table and simulate a round's dilution | founder | Wealth → Equity, Goal → profile |
+| UC-34 | Get today's tips from my own numbers | user, household, founder | «Today's tips» |
+| UC-35 | Ask Closer AI as a CFO | founder | floating agent in startup mode |
 
 ## Scores
 
@@ -110,11 +117,18 @@ Average before: **76 / 100**.
 | UC-26 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Card debt first, emergency-fund months, short-term goal money in savings, index funds for the long run, crypto share — from the user's numbers, always «not financial advice» (tested in EN/ES); Bedrock rules forbid product picks and promises. **Left:** one live Nova Lite answer |
 | UC-27 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | `/?demo` opens Alex, `&tab=` a tab, `&agent` Closer AI, `&lang=es` Spanish; used for the README screenshots; listed in `llms.txt` and the video script |
 | UC-28 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | A 1080×1350 card drawn in the browser: %, today's step, streak, arrival month — never an amount (`src/lib/share.ts`, tested in EN/ES, edge cases); share sheet on phones, PNG download elsewhere; checked in the browser |
+| UC-29 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Three modes with their own goals (personal: million, safety, trip; family: home, car, debt, education; startup: months of runway), fields (cash, MRR) and categories (payroll, software, marketing, contractors, taxes); saved with the goal (migration `20261215120000_goal_modes.sql`, store tests); checked in the browser. **Left:** apply migration `20261215120000_goal_modes.sql` on the local stack and run `CLOSER_BACKEND_TEST=1 npx vitest run tests/cloud.integration.test.ts` (it now saves a startup goal); on 2026-12-15 the local backend could not start with the PC low on memory |
+| UC-30 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Members on the goal, one-tap `#name` chips in the log box, «Who spends what» card, a household tip; the Riveras demo (`/?demo=family`); tested (`tests/startup.test.ts`) and checked in the browser |
+| UC-31 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Runway ring against the goal's months, burn, revenue, MRR, net burn, zero-cash date, burn by category (`src/lib/startup.ts`, tested incl. «default alive»); Nova Labs demo (`/?demo=startup`); checked in the browser |
+| UC-32 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | CAC from marketing spend and new customers, ARPU from MRR, LTV from churn, LTV:CAC and payback, with honest «—» and a hint when data is missing (tested); profile editor with validation |
+| UC-33 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Cap table by founders, investors and pool, over-100 % warning, dilution simulator (pre-money, raise → everyone's %), all tested (`capTable`, `dilute`) |
+| UC-34 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Two or three tips per mode from the user's numbers — a growing category with the days it costs, card debt, emergency fund, streak at risk; runway, LTV:CAC, payback, software share (`src/lib/tips.ts`, tested in EN/ES, no NaN) |
+| UC-35 | 90 | 100 | 100 | 100 | 100 | 100 | **98** | Runway with the monthly cut to reach the goal, unit economics, cap table and treasury basics, in EN/ES (`tests/agent.test.ts`); the server keeps only valid startup fields (`tests/routes.test.ts`). **Left:** one live Nova Lite CFO answer |
 
-Average after: **99.0 / 100** over 28 use cases (before: 76 over 18; UC-19, light mode, and
+Average after: **99.1 / 100** over 35 use cases (before: 76 over 18; UC-19, light mode, and
 UC-20–27 — accounts, transfers, value updates, labels, charts, agent actions, investing basics and
-demo links — and UC-28, the share card, were added on 2026-12-14 and 2026-12-15). Every gap left is the same one: the AWS session
+demo links — UC-28, the share card, and UC-29–35, the family and startup modes with today's tips, were added on 2026-12-14 and 2026-12-15). Every gap left is the same one: the AWS session
 expired, so nothing has called Bedrock live or deployed yet. After `aws login`: `npm run
 deploy:preview`, connect Bedrock (`docs/DEPLOY.md` §3), `npm run smoke:ai -- <preview-url>` (one
 command: live parse, income, receipt with a known total, categorizer, the agent's answer and a
-proposed transfer), and UC-09, 10, 11, 13, 18, 25 and 26 reach 100.
+proposed transfer), and UC-09, 10, 11, 13, 18, 25, 26 and 35 reach 100; UC-29 needs one run of the local stack (see its row).

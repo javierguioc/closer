@@ -1,6 +1,6 @@
 // The one door to the AI. Routes call this port; which model answers is configuration
 // (`AI_PROVIDER=bedrock|local`), never code: the same rule Jarvis lives by — no lock-in to one AI.
-import type { AccountKind, Category, Currency, ParsedEntry } from '../types'
+import type { AccountKind, Category, Currency, GoalMode, ParsedEntry } from '../types'
 
 export type Example = { note: string; category: Category }
 
@@ -30,6 +30,28 @@ export type Snapshot = {
   netWorth: { assets: number; debts: number; net: number; liquid: number; invested: number; crypto: number; cryptoShare: number }
   /** Labels in use, most used first. */
   tags: string[]
+  /** Who the money is for; absent means personal. */
+  mode?: GoalMode
+  /** Family mode: the household's members. */
+  members?: string[]
+  /** Startup mode: the vital signs the app computed (runway null = profitable). */
+  startup?: {
+    cash: number
+    burn: number
+    revenue: number
+    mrr: number
+    netBurn: number
+    runwayMonths: number | null
+    runwayGoalMonths: number
+    zeroCashDate: string | null
+    cac: number | null
+    arpu: number | null
+    ltv: number | null
+    ltvToCac: number | null
+    paybackMonths: number | null
+    topBurn: { category: Category; amount: number }[]
+    capTable: { holder: string; kind: string; pct: number }[]
+  }
 }
 
 /** What the agent can do for the user. It proposes; the app shows it and the user confirms.

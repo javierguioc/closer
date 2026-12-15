@@ -251,7 +251,7 @@ function startupDemo(today: string, lang: 'en' | 'es'): DemoData {
     if (rand() < 0.12) push(date, es ? 'Cena con cliente' : 'Customer dinner', round(60 + rand() * 120), 'food', 'expense', 'acc-corp-card', { tags: ['sales'] })
     if (i === 33) push(date, es ? 'Proyecto de implementación' : 'Implementation project', 9_500, 'income', 'income', 'acc-op', { tags: ['services'] })
     if (i === 61) push(date, es ? 'Plan anual por adelantado' : 'Annual plan prepaid', 14_400, 'income', 'income', 'acc-op', { tags: ['sales'] })
-    if (i % 30 === 20) push(date, es ? 'Pago tarjeta corporativa' : 'Company card payment', 9_000, 'transfer', 'transfer', 'acc-op', { toAccountId: 'acc-corp-card' })
+    if (i % 30 === 20) push(date, es ? 'Pago tarjeta corporativa' : 'Company card payment', 21_000, 'transfer', 'transfer', 'acc-op', { toAccountId: 'acc-corp-card' })
     // MRR lands in the operating account; it is the goal's monthly income, so a value update here.
     if (i % 30 === 0) push(date, es ? 'Ingresos recurrentes (MRR)' : 'Recurring revenue (MRR)', 26_400, 'adjustment', 'adjustment', 'acc-op')
   }

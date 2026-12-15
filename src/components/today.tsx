@@ -12,6 +12,8 @@ import { nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
 import { ShareButton } from './share'
+import { StartupToday } from './startup'
+import { TipsCard } from './tips'
 import { LogBox } from './log'
 import { useCloser } from './closer-context'
 import { Card, Counter, Flame, focusRing, Pill, Ring } from './ui'
@@ -41,6 +43,28 @@ export function Today() {
   const closeTip = () => {
     setTipOpen(false)
     localStorage.setItem(TIP_KEY, '1')
+  }
+
+  const recentCard = (
+    <Card>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="font-semibold">{t.recent}</h2>
+        {recent.length > 0 && <span className="text-xs text-muted">{t.recentHint}</span>}
+      </div>
+      <EntryList entries={recent} empty={t.nothingYet} />
+    </Card>
+  )
+
+  // A startup's Today is its dashboard: runway, burn, revenue, unit economics, then the advice.
+  if (derived.mode === 'startup') {
+    return (
+      <div className="space-y-4">
+        <StartupToday />
+        <TipsCard />
+        <LogBox compact />
+        {recentCard}
+      </div>
+    )
   }
 
   return (
@@ -76,6 +100,8 @@ export function Today() {
           <ShareButton />
         </div>
       </Card>
+
+      <TipsCard />
 
       <AnimatePresence initial={false}>
         {tipOpen && (
@@ -225,14 +251,7 @@ export function Today() {
         </div>
       </Card>
 
-      <Card>
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="font-semibold">{t.recent}</h2>
-          {recent.length > 0 && <span className="text-xs text-muted">{t.recentHint}</span>}
-        </div>
-        <EntryList entries={recent} empty={t.nothingYet} />
-      </Card>
-
+      {recentCard}
     </div>
   )
 }

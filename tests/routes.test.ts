@@ -361,7 +361,44 @@ describe('POST /api/ai/agent', () => {
       accounts: [{ id: 'a1', name: 'C'.repeat(40), kind: 'checking', balance: 1_200 }],
       netWorth: { assets: 0, debts: 0, net: 6_200, liquid: 0, invested: 0, crypto: 0, cryptoShare: 1 },
       tags: ['work', 'T'.repeat(24)],
+      mode: 'personal',
     })
+  })
+
+  it('keeps a startup’s metrics and a family’s members, numbers and short labels only', async () => {
+    const agentSpy = vi.fn().mockResolvedValue({ answer: 'ok', actions: [] })
+    useAi({ name: 'bedrock', agent: agentSpy })
+    const { agent } = await routes()
+    await agent(
+      json({
+        message: 'runway?',
+        snapshot: {
+          ...snapshot,
+          mode: 'startup',
+          members: ['should be dropped'],
+          startup: {
+            cash: 1000, burn: 500, revenue: 'lots', mrr: 100, netBurn: 400, runwayMonths: 2.5, runwayGoalMonths: 18,
+            zeroCashDate: '2027-03-01T00:00Z', cac: null, arpu: 'x', ltv: Number.NaN, ltvToCac: null, paybackMonths: 3,
+            topBurn: [{ category: 'payroll', amount: 300 }, { category: 'rocket', amount: 1 }],
+            capTable: [{ holder: 'M'.repeat(60), kind: 'founder', pct: 70 }, { holder: 'X', kind: 'emperor', pct: 30 }, { pct: 5 }],
+            secret: 'nope',
+          },
+        },
+      }),
+    )
+    const s = agentSpy.mock.calls[0][1] as Snapshot
+    expect(s.mode).toBe('startup')
+    expect(s.members).toBeUndefined()
+    expect(s.startup).toEqual({
+      cash: 1000, burn: 500, revenue: 0, mrr: 100, netBurn: 400, runwayMonths: 2.5, runwayGoalMonths: 18, zeroCashDate: '2027-03-01',
+      cac: null, arpu: null, ltv: null, ltvToCac: null, paybackMonths: 3,
+      topBurn: [{ category: 'payroll', amount: 300 }],
+      capTable: [{ holder: 'M'.repeat(40), kind: 'founder', pct: 70 }, { holder: 'X', kind: 'other', pct: 30 }],
+    })
+    await agent(json({ message: 'hi', snapshot: { ...snapshot, mode: 'family', members: ['Ana', 7, 'Leo'] } }))
+    expect((agentSpy.mock.calls[1][1] as Snapshot).members).toEqual(['Ana', 'Leo'])
+    await agent(json({ message: 'hi', snapshot: { ...snapshot, mode: 'galaxy' } }))
+    expect((agentSpy.mock.calls[2][1] as Snapshot).mode).toBe('personal')
   })
 
   it('falls back to the local agent when the provider throws', async () => {

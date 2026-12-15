@@ -1,11 +1,12 @@
 'use client'
-// Picking the North Star: the goal, how much, and the give-back pledge. Three short steps.
+// Picking the North Star: who the money is for (me, my family, my startup) and the goal, how much,
+// and the give-back pledge. Three short steps; a startup's goal is months of runway.
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 
 import { isoToday } from '@/lib/demo'
 import { formatMoney } from '@/lib/money'
-import type { Currency, Goal, GoalKind } from '@/lib/types'
+import { GOAL_MODES, goalMode, KINDS_BY_MODE, type Currency, type Goal, type GoalKind, type GoalMode } from '@/lib/types'
 
 import { useCloser } from './closer-context'
 import { Button, Card, focusRing } from './ui'
@@ -16,13 +17,22 @@ const TEMPLATES: { kind: GoalKind; emoji: string; target: Record<Currency, numbe
   { kind: 'safety', emoji: '☂️', target: { USD: 10_000, COP: 20_000_000, MXN: 100_000, EUR: 8_000 } },
   { kind: 'trip', emoji: '✈️', target: { USD: 5_000, COP: 12_000_000, MXN: 60_000, EUR: 4_000 } },
   { kind: 'custom', emoji: '🌟', target: { USD: 20_000, COP: 30_000_000, MXN: 200_000, EUR: 15_000 } },
+  { kind: 'car', emoji: '🚗', target: { USD: 25_000, COP: 90_000_000, MXN: 400_000, EUR: 22_000 } },
+  { kind: 'debt', emoji: '⛓️‍💥', target: { USD: 8_000, COP: 20_000_000, MXN: 120_000, EUR: 7_000 } },
+  { kind: 'education', emoji: '🎓', target: { USD: 40_000, COP: 60_000_000, MXN: 400_000, EUR: 30_000 } },
+  // A startup's goal is months of runway, not an amount.
+  { kind: 'runway', emoji: '🚀', target: { USD: 18, COP: 18, MXN: 18, EUR: 18 } },
 ]
+
+const MODE_EMOJI: Record<GoalMode, string> = { personal: '🙋', family: '👨‍👩‍👧', startup: '🚀' }
 
 const INCOME: Record<Currency, number> = { USD: 3_500, COP: 4_500_000, MXN: 25_000, EUR: 2_800 }
 
 export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?: () => void }) {
   const { t, lang, saveGoal } = useCloser()
   const [step, setStep] = useState(initial ? 1 : 0)
+  const [mode, setMode] = useState<GoalMode>(goalMode(initial))
+  const [members, setMembers] = useState((initial?.members ?? []).join(', '))
   const [currency, setCurrency] = useState<Currency>(initial?.currency ?? (lang === 'es' ? 'COP' : 'USD'))
   const [kind, setKind] = useState<GoalKind>(initial?.kind ?? 'million')
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -36,12 +46,14 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
 
   const choose = (k: GoalKind) => {
     setKind(k)
-    setTarget(TEMPLATES.find((x) => x.kind === k)!.target[currency])
+    setTarget(mode === 'startup' ? 18 : TEMPLATES.find((x) => x.kind === k)!.target[currency])
+    if (mode === 'startup') setIncome(0)
     setTitle(k === 'custom' ? '' : t.goals[k])
     setStep(1)
   }
   const switchCurrency = (c: Currency) => {
     setCurrency(c)
+    if (mode === 'startup') return
     setTarget(TEMPLATES.find((x) => x.kind === kind)!.target[c])
     setIncome(INCOME[c])
   }
@@ -57,11 +69,18 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
         currency,
         startingAmount: starting,
         monthlyIncome: income,
-        savingsRate: rate,
+        // A startup has no personal savings rate: its daily room is its revenue.
+        savingsRate: mode === 'startup' ? 0 : rate,
         startDate: initial?.startDate ?? isoToday(),
         targetDate: initial?.targetDate,
         pledgeRate: pledge,
         cause: cause.trim() || undefined,
+        mode,
+        members:
+          mode === 'family'
+            ? [...new Set(members.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 8)
+            : undefined,
+        startup: mode === 'startup' ? (initial?.startup ?? { customers: 0, newCustomers: 0, churn: 0, capTable: [] }) : undefined,
       })
       onDone?.()
     } finally {
@@ -86,9 +105,27 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
         <motion.div key={step} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.25 }}>
           {step === 0 && (
             <>
-              <h1 className="text-3xl font-black tracking-tight">{t.pickGoal}</h1>
-              <div className="mt-6 grid gap-3">
-                {TEMPLATES.map((g) => (
+              <h1 className="text-3xl font-black tracking-tight">{t.pickMode}</h1>
+              <div className="mt-5 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t.pickMode}>
+                {GOAL_MODES.map((md) => (
+                  <button
+                    key={md}
+                    role="radio"
+                    aria-checked={mode === md}
+                    onClick={() => setMode(md)}
+                    className={`rounded-2xl border p-3 text-center text-sm font-semibold transition ${focusRing} ${mode === md ? 'border-brand/60 bg-brand/15 text-ink' : 'border-fill/10 bg-fill/5 text-muted hover:text-ink'}`}
+                  >
+                    <span className="block text-2xl" aria-hidden>
+                      {MODE_EMOJI[md]}
+                    </span>
+                    {t.modes[md]}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-sm text-muted">{t.modeHelp[mode]}</p>
+              <h2 className="mt-6 text-lg font-bold">{t.pickGoal}</h2>
+              <div className="mt-3 grid gap-3">
+                {TEMPLATES.filter((g) => KINDS_BY_MODE[mode].includes(g.kind)).map((g) => (
                   <button
                     key={g.kind}
                     onClick={() => choose(g.kind)}
@@ -99,7 +136,9 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
                     </span>
                     <span className="flex-1">
                       <span className="block font-semibold">{t.goals[g.kind]}</span>
-                      <span className="text-sm text-muted">{formatMoney(g.target[currency], currency, lang)}</span>
+                      <span className="text-sm text-muted">
+                        {g.kind === 'runway' || (mode === 'startup' && g.kind === 'custom') ? `18 ${t.monthsUnit}` : formatMoney(g.target[currency], currency, lang)}
+                      </span>
                     </span>
                   </button>
                 ))}
@@ -120,15 +159,34 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
                   </button>
                 ))}
               </div>
-              <Money label={t.target} value={target} onChange={setTarget} hint={m(target)} className={field} />
-              <Money label={t.alreadySaved} value={starting} onChange={setStarting} hint={m(starting)} className={field} />
-              <Money label={t.monthlyIncome} value={income} onChange={setIncome} hint={m(income)} className={field} />
+              {mode === 'startup' ? (
+                <>
+                  <Money label={t.startupTarget} value={target} onChange={setTarget} hint={`${target} ${t.monthsUnit}`} className={field} />
+                  <Money label={t.startupCash} value={starting} onChange={setStarting} hint={m(starting)} className={field} />
+                  <Money label={t.startupMrr} value={income} onChange={setIncome} hint={m(income)} className={field} />
+                </>
+              ) : (
+                <>
+                  <Money label={t.target} value={target} onChange={setTarget} hint={m(target)} className={field} />
+                  <Money label={t.alreadySaved} value={starting} onChange={setStarting} hint={m(starting)} className={field} />
+                  <Money label={t.monthlyIncome} value={income} onChange={setIncome} hint={m(income)} className={field} />
+                </>
+              )}
+              {mode === 'family' && (
+                <label className="block space-y-1.5">
+                  <span className="text-sm text-muted">{t.members}</span>
+                  <input className={field} value={members} onChange={(e) => setMembers(e.target.value)} placeholder="Ana, Leo" maxLength={120} />
+                  <span className="block text-xs text-muted">{t.membersHint}</span>
+                </label>
+              )}
+              {mode !== 'startup' && (
               <label className="block space-y-1.5">
                 <span className="flex justify-between text-sm text-muted">
                   {t.savingsRate} <b className="text-ink">{Math.round(rate * 100)}% · {m(income * rate)}</b>
                 </span>
                 <input type="range" min={0.05} max={0.6} step={0.01} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="w-full" aria-label={t.savingsRate} aria-valuetext={`${Math.round(rate * 100)}%`} />
               </label>
+              )}
               <div className="flex gap-3 pt-2">
                 {!initial && <Button variant="ghost" onClick={() => setStep(0)}>{t.back}</Button>}
                 <Button className="flex-1" onClick={() => setStep(2)} disabled={target <= 0}>{t.next}</Button>
@@ -145,7 +203,7 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
               <p className="text-sm text-muted">{t.pledgeHelp}</p>
               <label className="block space-y-1.5">
                 <span className="flex justify-between text-sm text-muted">
-                  {t.pledgeShare} <b className="text-ink">{(pledge * 100).toFixed(1)}% · {m(target * 0.1 * pledge)} / 10%</b>
+                  {t.pledgeShare} <b className="text-ink">{(pledge * 100).toFixed(1)}%{mode === 'startup' ? '' : ` · ${m(target * 0.1 * pledge)} / 10%`}</b>
                 </span>
                 <input type="range" min={0} max={0.1} step={0.005} value={pledge} onChange={(e) => setPledge(Number(e.target.value))} className="w-full" aria-label={t.pledge} aria-valuetext={`${(pledge * 100).toFixed(1)}%`} />
               </label>

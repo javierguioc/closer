@@ -40,7 +40,16 @@ the latest each part should end.
    > "And it teaches the basics with Alex's own numbers: card debt first, an emergency fund,
    > keeping crypto small. It always says it's education, not advice."
 
-## 1:25–1:55 · Wealth and Insights
+## 1:25–1:45 · For your family, for your startup
+
+**On screen:** back on the landing, tap **🚀 As a startup** (`/?demo=startup`): the runway ring
+(14.8 of 18 months), burn, MRR, LTV:CAC, where the burn goes. Ask Closer AI *"What's our runway?"*.
+
+> "And it isn't only personal. For a startup, the goal is runway. Closer shows burn, MRR, CAC, LTV
+> and the cap table — and the AI answers like a CFO: cut this much a month to reach 18 months.
+> Families get shared goals and see who spends what."
+
+## 1:45–2:00 · Wealth and Insights
 
 **On screen:** the **Wealth** tab → net worth, the split bar, the accounts grouped (bank,
 investments, crypto, debts). Then **Insights**: spending by month, by category, the projection

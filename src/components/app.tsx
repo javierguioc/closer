@@ -12,9 +12,11 @@ import { Auth } from './auth'
 import { Activity } from './activity'
 import { Agent, type AgentTab } from './agent'
 import { Landing, Logo, Toggles } from './landing'
+import { FamilyCard } from './family'
 import { Insights } from './insights'
 import { Onboarding } from './onboarding'
 import { CloserProvider, useCloser } from './closer-context'
+import { EquityCard, StartupSettings } from './startup'
 import { Today } from './today'
 import { Wealth } from './wealth'
 import { burst, Button, Card, focusRing } from './ui'
@@ -110,11 +112,22 @@ function Main() {
           <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
             {tab === 'home' && <Today />}
             {tab === 'log' && <Activity />}
-            {tab === 'insights' && <Insights />}
-            {tab === 'wealth' && <Wealth />}
+            {tab === 'insights' && (
+              <div className="space-y-4">
+                <FamilyCard />
+                <Insights />
+              </div>
+            )}
+            {tab === 'wealth' && (
+              <div className="space-y-4">
+                <Wealth />
+                {goal?.mode === 'startup' && <EquityCard />}
+              </div>
+            )}
             {tab === 'goal' && (
               <div className="space-y-4">
                 <Onboarding initial={goal} onDone={() => go('home')} />
+                {goal?.mode === 'startup' && <StartupSettings key={goal.id} />}
                 <Card className="flex justify-center">
                   <Button variant="ghost" onClick={() => void signOut()}>
                     {mode === 'demo' ? t.exitDemo : t.signOut}

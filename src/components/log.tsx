@@ -141,6 +141,25 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
         <p id={hintId} aria-live="polite" className={`text-xs ${note?.tone === 'error' && !busy ? 'text-rose-300' : 'text-muted'}`}>
           {status}
         </p>
+        {goal.mode === 'family' && (goal.members?.length ?? 0) > 0 && (
+          <div className="flex gap-1.5" role="group" aria-label={t.members}>
+            {goal.members!.map((name) => {
+              const tag = `#${name.toLowerCase()}`
+              const on = text.toLowerCase().includes(tag)
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setText((x) => (on ? x.replace(new RegExp(`\\s*${tag}\\b`, 'i'), '') : `${x.trim()} ${tag}`.trim()))}
+                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${focusRing} ${on ? 'border-brand/60 bg-brand/15 text-ink' : 'border-fill/12 text-muted hover:text-ink'}`}
+                >
+                  {tag}
+                </button>
+              )
+            })}
+          </div>
+        )}
         {accounts.length > 0 && (
           <label className="flex items-center gap-1.5 text-xs text-muted">
             {t.paidWith}

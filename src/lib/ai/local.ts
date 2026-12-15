@@ -25,6 +25,9 @@ const NEW_ACCOUNT = /\b(add|create|new|open|track|agrega|crea|abre|nueva?|regist
 const VALUE_NOW = /\b(is (now )?worth|now (has|have|at|worth)|is at|balance (is|now)|update|set|vale|valen|ahora (tiene|tengo|est[aá]|vale)|qued[oó] en|actualiza|saldo (es|de))\b/i
 const NET_WORTH = /\b(net worth|worth|patrimonio|assets?|activos?|how much (do i|i) (have|own)|cu[aá]nto tengo|total|crypto|cripto|accounts?|cuentas?|debts?|deudas?)\b/i
 const INVEST = /\b(invest|investing|investment options?|inver(tir|sión|siones)|d[oó]nde (pongo|invierto|meto)|etf|stocks?|acciones|where should i put|grow my money|hacer crecer)\b/i
+const RUNWAY = /\b(runway|burn|quema|caja|cash|how long|cu[aá]nto (me )?dura|default alive|rentab|profitab)/i
+const UNIT = /\b(cac|ltv|payback|arpu|unit economics|churn|econom[ií]a unitaria|adquisici[oó]n)\b/i
+const EQUITY = /\b(equity|cap ?table|dilut|diluci|ownership|participaci[oó]n|socios|shares|acciones de la empresa)/i
 const ASKING = /\?\s*$|^(what|how|where|when|why|which|can|should|do|does|is|am|qu[eé]|c[oó]mo|cu[aá]nto|d[oó]nde|cu[aá]ndo|por qu[eé]|deber[ií]a|puedo)\b/i
 
 const INCOME_WORDS = /\b(me pagaron|pago de|salario|sueldo|n[oó]mina|ingreso|gan[eé]|freelance|paid|salary|income|earned|bonus|prima)\b/i
@@ -125,6 +128,12 @@ export class LocalAi implements AiPort {
       }
     }
 
+    if (s.mode === 'startup' && s.startup) {
+      if (EQUITY.test(msg)) return { answer: equity(s), actions: [] }
+      if (UNIT.test(msg)) return { answer: unitEconomics(s), actions: [] }
+      if (INVEST.test(msg)) return { answer: treasury(s), actions: [] }
+      if (RUNWAY.test(msg) || !NET_WORTH.test(msg)) return { answer: cfo(s), actions: [] }
+    }
     if (INVEST.test(msg)) return { answer: investing(s), actions: [] }
     if (NET_WORTH.test(msg) && s.accounts.length) return { answer: worth(s), actions: [{ type: 'open', tab: 'wealth' }] }
     if (NET_WORTH.test(msg) && !s.accounts.length) {
@@ -284,6 +293,75 @@ function investing(s: Snapshot): string {
   }
   lines.push(es ? 'Esto es educación general, no asesoría financiera: para decidir, habla con un asesor certificado.' : 'This is general education, not financial advice: for decisions, talk to a licensed advisor.')
   return lines.join('\n')
+}
+
+type StartupSnap = NonNullable<Snapshot['startup']>
+
+/** The CFO's summary: runway against the goal, where the burn goes, the one thing to do. */
+function cfo(s: Snapshot): string {
+  const st = s.startup as StartupSnap
+  const m = (n: number) => formatMoney(Math.round(n), s.currency, s.lang)
+  const es = s.lang === 'es'
+  const top = st.topBurn[0]
+  const topName = top ? CATEGORY_META[top.category][s.lang].toLowerCase() : null
+  if (st.runwayMonths === null) {
+    return es
+      ? `Default alive: ingresas ${m(st.revenue)} y gastas ${m(st.burn)} en 30 días. Cada mes suma caja (${m(st.cash)} hoy). ${topName ? `Tu mayor gasto es ${topName} (${m(top!.amount)}).` : ''}`
+      : `Default alive: ${m(st.revenue)} in and ${m(st.burn)} out over 30 days. Every month adds cash (${m(st.cash)} today). ${topName ? `Your biggest cost is ${topName} (${m(top!.amount)}).` : ''}`
+  }
+  const cut = st.runwayGoalMonths > 0 ? st.netBurn - st.cash / st.runwayGoalMonths : 0
+  const lines = es
+    ? [
+        `Tienes ${m(st.cash)} en caja y quemas ${m(st.netBurn)} netos al mes: ${st.runwayMonths.toFixed(1)} meses de runway (hasta el ${st.zeroCashDate ? readableDay(st.zeroCashDate, 'es') : '—'}).`,
+        topName ? `Lo que más pesa es ${topName}: ${m(top!.amount)} en 30 días.` : '',
+        cut > 0 ? `Para llegar a tus ${st.runwayGoalMonths} meses, recorta ${m(cut)} al mes de burn o sube el MRR (${m(st.mrr)} hoy) en esa cifra.` : `Ya superas tu meta de ${st.runwayGoalMonths} meses de runway.`,
+        st.runwayMonths < 9 ? 'Con menos de 9 meses, empieza ya la próxima ronda.' : '',
+      ]
+    : [
+        `You have ${m(st.cash)} in cash and burn ${m(st.netBurn)} net a month: ${st.runwayMonths.toFixed(1)} months of runway (cash runs out ${st.zeroCashDate ? readableDay(st.zeroCashDate, 'en') : '—'}).`,
+        topName ? `Your biggest cost is ${topName}: ${m(top!.amount)} over 30 days.` : '',
+        cut > 0 ? `To reach your ${st.runwayGoalMonths} months, cut ${m(cut)} a month of burn, or grow MRR (${m(st.mrr)} today) by that much.` : `You're already past your ${st.runwayGoalMonths}-month runway goal.`,
+        st.runwayMonths < 9 ? 'Under 9 months: start your next round now.' : '',
+      ]
+  return lines.filter(Boolean).join(' ')
+}
+
+function unitEconomics(s: Snapshot): string {
+  const st = s.startup as StartupSnap
+  const m = (n: number) => formatMoney(Math.round(n), s.currency, s.lang)
+  const es = s.lang === 'es'
+  if (st.cac === null || st.ltv === null) {
+    return es
+      ? 'Para calcular CAC y LTV necesito tus clientes, los clientes nuevos de los últimos 30 días y el churn mensual. Agrégalos en la pestaña Meta.'
+      : 'To work out CAC and LTV I need your customers, new customers in the last 30 days and monthly churn. Add them in the Goal tab.'
+  }
+  const ratio = st.ltvToCac ?? 0
+  const verdict = es
+    ? ratio >= 3 ? 'sano: cada dólar en adquisición vuelve varias veces.' : 'bajo: adquirir clientes cuesta demasiado para lo que dejan.'
+    : ratio >= 3 ? 'healthy: every dollar on acquisition comes back several times.' : 'low: customers cost too much for what they bring.'
+  return es
+    ? `CAC ${m(st.cac)}, ARPU ${m(st.arpu ?? 0)} al mes, LTV ${m(st.ltv)}. LTV:CAC de ${ratio.toFixed(1)} es ${verdict} Recuperas el CAC en ${st.paybackMonths?.toFixed(1)} meses (lo sano es menos de 12).`
+    : `CAC ${m(st.cac)}, ARPU ${m(st.arpu ?? 0)} a month, LTV ${m(st.ltv)}. An LTV:CAC of ${ratio.toFixed(1)} is ${verdict} You pay back CAC in ${st.paybackMonths?.toFixed(1)} months (under 12 is healthy).`
+}
+
+function equity(s: Snapshot): string {
+  const st = s.startup as StartupSnap
+  const es = s.lang === 'es'
+  if (!st.capTable.length) return es ? 'Aún no tienes cap table. Agrégala en la pestaña Meta y te muestro la dilución de una ronda.' : 'No cap table yet. Add it in the Goal tab and I’ll show you how a round dilutes it.'
+  const sum = (k: string) => st.capTable.filter((r) => r.kind === k).reduce((a, r) => a + r.pct, 0)
+  const rows = [...st.capTable].sort((a, b) => b.pct - a.pct).map((r) => `${r.holder} ${r.pct}%`).join(', ')
+  return es
+    ? `Cap table: ${rows}. Fundadores ${sum('founder')} %, inversionistas ${sum('investor')} %, pool ${sum('pool')} %. Una ronda que venda el 20 % diluye a todos por igual (×0,8): los fundadores quedarían en ${(sum('founder') * 0.8).toFixed(1)} %. Simúlala en Patrimonio.`
+    : `Cap table: ${rows}. Founders ${sum('founder')}%, investors ${sum('investor')}%, pool ${sum('pool')}%. A round that sells 20% dilutes everyone alike (×0.8): founders would hold ${(sum('founder') * 0.8).toFixed(1)}%. Try it in Wealth.`
+}
+
+/** A startup's spare cash protects runway first: general treasury education, never a product. */
+function treasury(s: Snapshot): string {
+  const st = s.startup as StartupSnap
+  const m = (n: number) => formatMoney(Math.round(n), s.currency, s.lang)
+  return s.lang === 'es'
+    ? `Para una startup, la caja es runway: mantén al menos 12–18 meses de burn (${m(Math.max(0, st.netBurn) * 12)}–${m(Math.max(0, st.netBurn) * 18)}) en instrumentos líquidos y de bajo riesgo — cuentas de alto rendimiento, CDT o letras del Tesoro — repartidos entre bancos. Nada de acciones ni cripto con la caja operativa. Educación general, no asesoría financiera.`
+    : `For a startup, cash is runway: keep at least 12–18 months of burn (${m(Math.max(0, st.netBurn) * 12)}–${m(Math.max(0, st.netBurn) * 18)}) in liquid, low-risk places — high-yield accounts, CDs or T-bills — spread across banks. No stocks or crypto with operating cash. General education, not financial advice.`
 }
 
 function readableDay(iso: string, lang: 'en' | 'es'): string {

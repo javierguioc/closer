@@ -10,9 +10,11 @@ weeks, saw a pie chart of my past, and stopped. Knowing that I spent $412 on foo
 didn't change how I felt this morning. What I wanted to know was simpler and more human: **how
 far am I from the thing I'm saving for, and did today get me closer?**
 
-That question is the whole product. **Closer** asks you for one goal — your first million, your
-own home, a safety net for your family, a trip — and every day shows how far you are, how much
-closer today got you, your streak, your net worth and the day you'll arrive.
+That question is the whole product, and it isn't only personal. A family saving for its first home
+asks it. So does a founder watching the bank balance: *how many months do we have left?* **Closer**
+asks you for one goal — your first million, a home, getting out of debt, or 18 months of runway —
+and every day shows how far you are, how much closer today got you, tips from your own numbers, and
+the day you'll arrive.
 
 ## What it does
 
@@ -28,6 +30,12 @@ closer today got you, your streak, your net worth and the day you'll arrive.
 - **Charts and a forecast.** Spending by month and by category, the last 30 days against your
   daily allowance, income against spending, net worth over time, and a projection to your goal
   with a confidence band.
+- **Three modes, one engine.** *For me*, *for my family* (shared goals, spending by person with
+  `#name` labels) and *for my startup*: runway, burn, MRR, CAC, LTV, payback and the cap table with a
+  dilution simulator, and Closer AI answering like a CFO — *"you have 14.8 months of runway; cut
+  $4,061 a month of burn to reach 18"*. Startups get funded to build, not to run out of cash.
+- **Today's tips.** Two or three recommendations from your own numbers every day: a category that
+  grew, a card to pay off, an emergency fund that's too thin, a payback period that's too long.
 - **Hooks that make you come back.** A daily streak, milestones every 10 % with confetti, a
   "spend $15 less a day → arrive 36 days earlier" slider, and a **give-back pledge**: at every
   milestone, a share goes to a cause you chose. Getting richer should make your neighbourhood a

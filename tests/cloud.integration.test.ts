@@ -60,6 +60,14 @@ describe.runIf(enabled)('CloudStore on a real backend', () => {
       expect(w.accounts.map((r) => r.balance)).toEqual([900, -114, 420])
       expect(w.net).toBe(900 - 114 + 420)
 
+      // A startup goal keeps its mode and profile; a business category is accepted.
+      const profile = { customers: 12, newCustomers: 3, churn: 0.04, capTable: [{ holder: 'Founder', kind: 'founder' as const, pct: 90 }] }
+      await store.saveGoal({ ...(s.goal as NonNullable<typeof s.goal>), mode: 'startup', kind: 'runway', target: 18, startup: profile })
+      await store.addEntries([{ date: day, kind: 'expense', amount: 300, category: 'software', note: 'aws', source: 'text', accountId: bank.id }])
+      const st = await store.load()
+      expect(st.goal).toMatchObject({ mode: 'startup', kind: 'runway', startup: profile })
+      expect(st.entries.some((e) => e.category === 'software')).toBe(true)
+
       // Deleting an account keeps its entries, unlinked.
       await store.deleteAccount(coins.id)
       const after = await store.load()
