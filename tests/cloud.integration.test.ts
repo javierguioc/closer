@@ -78,5 +78,6 @@ describe.runIf(enabled)('CloudStore on a real backend', () => {
       for (const a of (await store.load()).accounts) await store.deleteAccount(a.id)
       await db.from('goals').delete().eq('id', goal.id)
     }
-  })
+    // A real network round trip on a busy machine takes seconds, not milliseconds.
+  }, 60_000)
 })
