@@ -18,7 +18,9 @@
     "video:voice": "node video/voice.mjs",
     "video:record": "node video/record.mjs",
     "video:compose": "node video/compose.mjs",
-    "video": "npm run video:voice && npm run video:record && npm run video:compose"
+    "video": "npm run video:voice && npm run video:record && npm run video:compose",
+    "video:check": "node video/check.mjs",
+    "video:transcribe": "node video/transcribe.mjs"
   },
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "^5.0.161",

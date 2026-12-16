@@ -3,6 +3,8 @@
 // (run voice.mjs first). Usage: node video/record.mjs [--only=07-agent] [--base=https://…]
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import ffmpeg from 'ffmpeg-static'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 
@@ -23,8 +25,8 @@ const APP = {
     await page.goto(`${BASE}/?demo`)
     await page.getByRole('slider').waitFor()
     begin()
-    await at(line(1) + 0.5)
-    await page.mouse.move(960, 430, { steps: 45 })
+    await at(line(1) - 0.2)
+    await glide(page, page.getByText(/of the way/).first(), { steps: 45, zoom: 1.35, hold: 4.5 })
     await at(line(2))
     await smoothScroll(page, 360)
     await at(line(2) + 3.2)
@@ -123,12 +125,25 @@ const APP = {
     await smoothScroll(page, 420)
   },
   '10-architecture': async ({ page, at, line, begin }) => {
+    const look = async (locator, zoom, hold) => {
+      const b = await locator.boundingBox()
+      if (b) shot(b.x + b.width / 2, b.y + b.height / 2, zoom, hold)
+    }
     await page.goto(`${BASE}/architecture`)
     await page.locator('figure').waitFor()
     begin()
     await at(line(1) - 0.3)
     await page.locator('figure').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
-    await at(line(3) + 1.5)
+    const node = (name) => page.locator('figure svg text', { hasText: name }).first()
+    await at(line(1) + 0.6)
+    await look(node('Amplify Hosting'), 1.7, 3.2)
+    await at(line(1) + 4.2)
+    await look(node('Amplify Data'), 1.7, 2.6)
+    await at(line(2) + 0.2)
+    await look(node('Amazon Bedrock'), 1.8, 4.4)
+    await at(line(3) + 0.1)
+    await look(node('AIPort'), 1.7, 1.6)
+    await at(line(3) + 1.9)
     await page.locator('#layers-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
     await at(line(3) + 5.5)
     await page.locator('#solid-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
@@ -254,5 +269,19 @@ for (const scene of SCENES) {
   const clicks = CLICKS.map(rel).filter((c) => c >= 0)
   writeFileSync(join(OUT, `${scene.id}.json`), JSON.stringify({ offset, camera, clicks }))
   console.log(`${scene.id.padEnd(18)} recorded (starts at ${offset.toFixed(1)} s)`)
+}
+// The thumbnail: the thumb card once its animations settle, scaled to YouTube's 1280×720.
+if (!ONLY || ONLY.includes('thumbnail')) {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  const page = await context.newPage()
+  await page.goto(`${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=thumb&t=0&e=1`)
+  await page.evaluate(() => window.__start())
+  await page.waitForTimeout(3500)
+  const full = join(BUILD, 'thumbnail-1080.png')
+  await page.screenshot({ path: full })
+  await context.close()
+  mkdirSync(join(DIR, 'out'), { recursive: true })
+  execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-i', full, '-vf', 'scale=1280:720:flags=lanczos', join(DIR, 'out', 'thumbnail.png')])
+  console.log('thumbnail         video/out/thumbnail.png')
 }
 await browser.close()

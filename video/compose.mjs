@@ -6,7 +6,7 @@
 // --only re-encodes just those scenes and reuses the other segments.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import ffmpeg from 'ffmpeg-static'
 
 import { CAPTION_FIXES, SCENES } from './script.mjs'
@@ -156,13 +156,40 @@ const energy = (s) => {
 }
 writeMusic(join(SEG, 'music.wav'), clock, energy)
 writeSfx(join(SEG, 'sfx.wav'), clock, marks)
-execFileSync(
-  ffmpeg,
-  ['-y', '-hide_banner', '-loglevel', 'error', '-i', 'joined.mp4', '-i', 'music.wav', '-i', 'sfx.wav',
-    '-filter_complex', '[0:a]asplit[v][key];[1:a]volume=0.32[m];[m][key]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=450[duck];[2:a]volume=0.4[fx];[v][duck][fx]amix=inputs=3:normalize=0,alimiter=limit=0.95[a]',
-    '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', join(OUT, 'closer-demo.mp4')],
-  { cwd: SEG, stdio: 'inherit' },
-)
+// 1) The mix, plus the voice and the ducked music as stems (check.mjs measures how far apart they are).
+const run = (args) => execFileSync(ffmpeg, ['-y', '-hide_banner', ...args], { cwd: SEG, stdio: ['ignore', 'pipe', 'pipe'] })
+run(['-loglevel', 'error', '-i', 'joined.mp4', '-i', 'music.wav', '-i', 'sfx.wav',
+  '-filter_complex', '[0:a]asplit=3[v][key][vs];[1:a]volume=0.19[m];[m][key]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=450[d0];[d0]asplit[duck][ds];[2:a]volume=0.4[fx];[v][duck][fx]amix=inputs=3:normalize=0[a]',
+  '-map', '[a]', 'mix.wav', '-map', '[vs]', 'stem-voice.wav', '-map', '[ds]', 'stem-music.wav'])
+// 2) Loudness for YouTube, in two passes: measure, then normalize linearly to -14 LUFS, peak -2 dBTP.
+const target = 'I=-14:TP=-2:LRA=11'
+const probe = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-i', 'mix.wav', '-af', `loudnorm=${target}:print_format=json`, '-f', 'null', '-'], { cwd: SEG, encoding: 'utf8' }).stderr
+const ln = JSON.parse(probe.slice(probe.lastIndexOf('{'), probe.lastIndexOf('}') + 1))
+const norm = `loudnorm=${target}:measured_I=${ln.input_i}:measured_TP=${ln.input_tp}:measured_LRA=${ln.input_lra}:measured_thresh=${ln.input_thresh}:offset=${ln.target_offset}:linear=true`
+run(['-loglevel', 'error', '-i', 'joined.mp4', '-i', 'mix.wav', '-af', norm, '-ar', '48000',
+  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', join(OUT, 'closer-demo.mp4')])
+writeFileSync(join(BUILD, 'marks.json'), JSON.stringify(marks))
+
+// The YouTube description: hashtag first, links, then chapters from the script.
+const stamp0 = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const chapters = []
+let at0 = 0
+for (const scene of SCENES) {
+  if (scene.chapter) chapters.push(`${stamp0(at0)} ${scene.chapter}`)
+  at0 += timing[scene.id].duration
+}
+writeFileSync(join(OUT, 'youtube.txt'), [
+  '#AWSAmplifyCompetition',
+  'Closer: every day, closer to your goal. A personal-finance app that shows how close you are, not just what you spent. Built with AWS Amplify Gen 3 and Amazon Bedrock (Nova Lite, Titan Text Embeddings) for the Amplify Your Ideas competition, daily-life enhancement.',
+  '',
+  'Try the demo, no sign-up: https://closer.amplify.app/?demo',
+  'How it is built: https://closer.amplify.app/architecture',
+  'Code (MIT): https://github.com/javierguioc/closer',
+  '',
+  ...chapters,
+  '',
+  'This video is generated from code in the repo (video/): narration by Amazon Polly, the live app recorded with Playwright, music synthesized in code, edited with ffmpeg.',
+].join('\n') + '\n')
 writeFileSync(join(OUT, 'closer-demo.srt'), srt(all))
 const m = Math.floor(clock / 60)
 console.log(`video/out/closer-demo.mp4 · ${m}:${String(Math.round(clock % 60)).padStart(2, '0')} · captions in closer-demo.srt`)

@@ -1,0 +1,46 @@
+{
+  "A1": {
+    "pass": true,
+    "evidence": "frame at 1.5 s: struck-out spending list and «Every money app shows you what you already spent» on screen while it is said"
+  },
+  "A2": {
+    "pass": true,
+    "evidence": "problem 01–02, product 03–09, how it's built 10, proof 11, aha 12, CTA 13"
+  },
+  "A4": {
+    "pass": true,
+    "evidence": "12-aha: «Receipt total $1,750 → $17.50» and the 0.55 vs 0.15 bars on screen"
+  },
+  "B1": {
+    "pass": true,
+    "evidence": "03–10 are Playwright recordings of https://closer.amplify.app, typed and clicked live (Nova answers vary per run)"
+  },
+  "B2": {
+    "pass": true,
+    "evidence": "10: Amplify Gen 3 gives hosting, Postgres, sign-in and row-level security (one owner per row); Bedrock: pay per call, no GPUs to run; one port, so the model is configuration. The camera zooms to each box as it is named"
+  },
+  "B4": {
+    "pass": true,
+    "evidence": "Alex saving for a down payment; families share goals; a startup's runway"
+  },
+  "B5": {
+    "pass": true,
+    "evidence": "07: the agent proposes, the user confirms; 12: Titan embeddings learn from the user's corrections; 10: the model is configuration"
+  },
+  "B6": {
+    "pass": true,
+    "evidence": "11: 183 tests, 12/12 live AI checks, 36/36 use cases; the deploy log with real timings"
+  },
+  "C7": {
+    "pass": true,
+    "evidence": "cards share the brand green, Segoe UI Black, word-by-word rise, count-ups, drifting background and grain"
+  },
+  "C9": {
+    "pass": true,
+    "evidence": "beats zoom and blur through each other; scenes dip for 0.25 s under a whoosh; no hard cut"
+  },
+  "D3": {
+    "pass": true,
+    "evidence": "the live /architecture page now shows 36/36 (redeployed 2026-12-16), matching 11-speed; spoken numbers ($200, $17.50, 0.55/0.15, 183, 12, 22 s) match the screen"
+  }
+}

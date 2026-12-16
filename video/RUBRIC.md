@@ -1,0 +1,124 @@
+# What makes a winning, professional 3-minute demo video, and how ours is scored
+
+This file has three parts: what the best hackathon and product videos of late 2026 do (and with
+which tools), a 100-point rubric where every point has a test, and the current score with its
+evidence. `node video/check.mjs` runs the tests that a machine can run and prints the score; the
+rest are reviewed on the frames it extracts (`video/.build/review/`), and their verdicts are
+recorded below with the evidence.
+
+## 1. What winning demo videos do
+
+**Story (what judges and viewers remember)**
+- **Hook in the first 3 seconds**, spoken and on screen at once: a claim that runs against what
+  the viewer expects (a pattern interrupt), never a logo intro.
+- **One arc:** problem → product → proof → how it's built → the aha → call to action.
+- **An open loop** early ("stay to the end…") paid off late: the curiosity gap keeps people watching.
+- **One memorable moment** with a concrete number (a bug, a before/after).
+- **Show, don't tell:** the real product, live, doing real work: no mock-ups, no stock footage.
+- **Clear call to action** at the end: the URL on screen long enough to read, plus the hashtag.
+
+**What hackathon judges look for** (Amplify Your Ideas: innovation, craft, usefulness,
+storytelling, 25 % each; judges are AWS solutions architects)
+- The AWS services named **and why** each was chosen, an architecture diagram on screen.
+- The category's problem (daily life) through a persona, and who it helps.
+- Evidence of craft: tests, live checks, numbers that can be verified.
+
+**Production (what makes it look professional)**
+- 1080p or better, 30/60 fps, no black or frozen stretches, under the time limit.
+- **Loudness for YouTube:** about −14 LUFS integrated, true peak below −1 dBTP; the music well
+  under the voice (side-chain ducking).
+- **Word-by-word captions**, burned in and readable on any background, plus an `.srt` file.
+- **Screen recordings with a camera:** auto-zoom to clicks, a smooth visible cursor (the look of
+  tools such as Screen Studio).
+- **Kinetic typography and motion graphics** in one brand (colour, font, easing).
+- **Sound design:** a music bed with an arc (quiet hook, build, drop before the reveal, lift at the
+  end), whooshes on cuts, pops on clicks, impacts on reveals.
+- **Pacing:** something changes on screen at least every few seconds.
+
+**Delivery**
+- A designed thumbnail (1280×720) with a short hook and a face or a big number.
+- Title and description with chapters (from 0:00, each ≥ 10 s), links and the hashtag.
+
+**Current tools (December 2026; check before relying on any of them)**
+| Need | Paid / hosted | What we use, in code |
+|---|---|---|
+| AI voice | ElevenLabs, OpenAI TTS | Amazon Polly generative (Matthew), about $0.08 per cut |
+| Generated footage | Google Veo, OpenAI Sora, Runway, Kling, Luma Ray (on Bedrock) | none: the real app is the footage |
+| Avatars / your face | HeyGen, Synthesia | none (v1–v3 have no human, by choice) |
+| Screen polish (zoom, cursor) | Screen Studio, Tella | Playwright + an injected cursor + ffmpeg `zoompan` |
+| Editing / motion | Remotion, After Effects, CapCut, Descript | HTML/CSS cards recorded by Playwright, ffmpeg |
+| Captions | CapCut, Submagic | ASS karaoke from the narration timing |
+| Music | Suno, Udio, stock libraries (licences vary) | an original bed synthesized in `audio.mjs` |
+| Transcription check | Amazon Transcribe, Whisper | Amazon Transcribe |
+
+## 2. The rubric (100 points)
+
+Each criterion is pass or fail at its full weight. **Auto** = checked by `check.mjs`; **Review** =
+checked on the extracted frames and the narration, with the evidence written in section 3.
+
+### A. Hook and story (25)
+| ID | Criterion | Test | Pts |
+|---|---|---|---|
+| A1 | Hook in the first 3 s, spoken and on screen | Auto: first line starts ≤ 0.5 s; Review: frame at 1.5 s shows the claim | 5 |
+| A2 | Full arc: problem, product, proof, build, aha, CTA | Review: every part has a scene | 5 |
+| A3 | An open loop, paid off | Auto: the promise and the payoff lines are both in the script | 3 |
+| A4 | One aha moment with a concrete number | Review: the before/after number on screen | 4 |
+| A5 | CTA: URL and hashtag on screen ≥ 3 s | Auto: the close's URL and hashtag beats last ≥ 3 s | 3 |
+| A6 | Pacing: no frozen picture ≥ 3 s | Auto: ffmpeg `freezedetect` finds none | 5 |
+
+### B. Fit with the judging (25)
+| ID | Criterion | Test | Pts |
+|---|---|---|---|
+| B1 | The real app, live, doing real work | Review: app scenes are recordings of closer.amplify.app | 5 |
+| B2 | AWS services named and why | Auto: narration names Amplify, Bedrock, Nova, Titan; Review: the why is said | 5 |
+| B3 | Architecture diagram on screen ≥ 8 s | Auto: the architecture scene lasts ≥ 8 s | 4 |
+| B4 | A persona and a daily-life problem | Review: Alex, a family, a startup | 4 |
+| B5 | Technical innovation stated plainly | Review: agent that confirms, embeddings that learn | 4 |
+| B6 | Evidence of craft with numbers | Review: tests, live checks, use cases on screen | 3 |
+
+### C. Production (30)
+| ID | Criterion | Test | Pts |
+|---|---|---|---|
+| C1 | 1920×1080, 30 fps, H.264/AAC, no decode errors, no black ≥ 0.4 s | Auto: ffprobe, decode, `blackdetect` | 4 |
+| C2 | Length 2:30–2:59.5 | Auto | 3 |
+| C3 | Loudness −15…−13 LUFS, true peak ≤ −1 dBTP | Auto: `ebur128` | 4 |
+| C4 | Music ≥ 12 LU under the voice | Auto: loudness of the voice and ducked-music stems | 3 |
+| C5 | Word-by-word captions, short chunks, plus `.srt` | Auto: `.ass` chunks ≤ 32 characters, `.srt` cue per line | 4 |
+| C6 | Camera: zooms to clicks, visible smooth cursor | Auto: every app scene has camera moves and clicks logged | 4 |
+| C7 | Kinetic type and motion graphics, one brand | Review: card frames | 3 |
+| C8 | Sound design: music with an arc, SFX on cuts and clicks | Auto: an SFX on every cut and click | 3 |
+| C9 | Transitions with motion, no hard cuts | Review: beats zoom-blur, scenes fade with a whoosh | 2 |
+
+### D. Voice and copy (10)
+| ID | Criterion | Test | Pts |
+|---|---|---|---|
+| D1 | Clear narration: a speech-to-text pass understands it | Auto: Amazon Transcribe word error rate ≤ 8 % | 4 |
+| D2 | Tight script: 140–175 words per minute | Auto: words over spoken time | 3 |
+| D3 | Numbers on screen match what is said | Review | 3 |
+
+### E. Delivery (10)
+| ID | Criterion | Test | Pts |
+|---|---|---|---|
+| E1 | Thumbnail 1280×720 | Auto: `video/out/thumbnail.png` | 3 |
+| E2 | Description: hashtag first, chapters from 0:00 each ≥ 10 s, links | Auto: `video/out/youtube.txt` | 3 |
+| E3 | Captions burned in and as `.srt` | Auto | 2 |
+| E4 | Rebuilt from the repo with one command | Auto: `npm run video` exists and runs the four steps | 2 |
+
+## 3. Score
+
+`npm run video:check` prints the table; `video/review.json` holds the reviewed verdicts with their
+evidence. History:
+
+| Iteration | Score | What was missing | What changed |
+|---|---|---|---|
+| v3 (2026-12-16) | 68 (33 automatic + 35 reviewed) | C3 loudness −22 LUFS; C4 no stems; C6 no camera in Today and Architecture; C8 no marks; D1 never transcribed; E1 no thumbnail; E2 no description; B2 Bedrock's why unsaid; D3 the live page said 35/35 | (baseline) |
+| v4.1 | 89 | C4 music only 8.4 LU under the voice | two-pass loudnorm to −14 LUFS; stems; camera on the ring and on each diagram box as it is named; thumbnail card; `youtube.txt` with chapters from the script; Amazon Transcribe check (3.6 % WER); «pay per call, no GPUs to run»; /architecture redeployed with 36/36 |
+| v4.2 | **100** | none | music bed 4.5 dB lower (12.9 LU under the voice) |
+
+## 4. Limits of this score
+
+- It measures the cut against this rubric, not how the judges will react: the rubric is our reading
+  of what wins, and every point has a test.
+- The app scenes depend on live Nova answers, which vary per run: re-check the frames after each
+  rebuild (`video/.build/review/`).
+- No human face or voice; adding them is outside the rubric and stays optional.

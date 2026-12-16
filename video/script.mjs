@@ -1,10 +1,11 @@
 // The video, as data: one entry per scene, in order. `lines` is the narration, one caption per
 // line (each line is synthesized on its own, so captions are timed exactly). `kind` says where the
 // picture comes from: `card` is a motion-graphics card from scenes/card.html, `app` is the live app
-// driven by record.mjs. Edit this file, then `npm run video` rebuilds only what changed.
+// driven by record.mjs. `chapter` starts a YouTube chapter at that scene. Edit this file, then `npm run video` rebuilds only what changed.
 export const SCENES = [
   {
     id: '01-hook',
+    chapter: 'Why progress beats tracking',
     kind: 'card',
     lines: [
       'Every money app shows you what you already spent.',
@@ -14,6 +15,7 @@ export const SCENES = [
   },
   {
     id: '02-problem',
+    chapter: 'Closer, built on AWS',
     kind: 'card',
     lines: [
       'Stop tracking expenses. Start getting closer.',
@@ -23,6 +25,7 @@ export const SCENES = [
   },
   {
     id: '03-today',
+    chapter: 'Demo: today, logging, receipts',
     kind: 'app',
     lines: [
       'This is Alex, an invented user saving for a down payment.',
@@ -50,6 +53,7 @@ export const SCENES = [
   },
   {
     id: '07-agent',
+    chapter: 'Closer AI, the money agent',
     kind: 'app',
     lines: [
       'Closer AI is a money agent that answers from your own numbers.',
@@ -59,6 +63,7 @@ export const SCENES = [
   },
   {
     id: '08-startup',
+    chapter: 'Families, startups, net worth',
     kind: 'app',
     lines: [
       'It isn’t only personal. Families share goals, and for a startup, the goal is runway.',
@@ -72,16 +77,18 @@ export const SCENES = [
   },
   {
     id: '10-architecture',
+    chapter: 'How it is built on AWS',
     kind: 'app',
     lines: [
       'Under the hood, Closer is one serverless app.',
       'AWS Amplify Gen 3 gives it hosting, Postgres, sign-in and row-level security, so every row belongs to exactly one person.',
-      'Amazon Bedrock runs Nova Lite for the agent and the receipts, and Titan Text Embeddings for the categories.',
+      'Amazon Bedrock runs Nova Lite for the agent and the receipts, and Titan Text Embeddings for the categories: pay per call, no GPUs to run.',
       'The AI sits behind one port, so the model is configuration, not code. Clean architecture, with SOLID principles you can check file by file.',
     ],
   },
   {
     id: '11-speed',
+    chapter: 'Shipping fast, with proof',
     kind: 'card',
     lines: [
       'And shipping is fast: from a terminal to a global URL in about a minute, with five database migrations applied in twenty-two seconds.',
@@ -90,6 +97,7 @@ export const SCENES = [
   },
   {
     id: '12-aha',
+    chapter: 'The aha moment',
     kind: 'card',
     lines: [
       'Remember that bug? Here it is.',
@@ -100,6 +108,7 @@ export const SCENES = [
   },
   {
     id: '13-close',
+    chapter: 'Try it',
     kind: 'card',
     lines: [
       'Expense apps tell you where your money went. Closer tells you how close you are.',

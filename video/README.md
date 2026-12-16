@@ -53,6 +53,9 @@ interfaces moving with the words), rebuilt here with our own code:
   bed whose energy follows the scenes (sparse in the hook, a drop before the aha, full at the end),
   ducked under the voice by side-chain compression; whooshes on cuts, pops on clicks, low impacts
   on the big reveals.
+**Scored:** `video/RUBRIC.md` lists what a winning 3-minute video does and scores ours on 100 points
+(`npm run video:transcribe` then `npm run video:check`); v4.2 scores 100.
+
 Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`). No
 vertical cut: the entry needs only the 16:9 video.
 vertical cut for Shorts.
