@@ -182,6 +182,7 @@ function familyDemo(today: string, lang: 'en' | 'es'): DemoData {
       mode: 'family',
       kind: 'home',
       title: es ? 'Nuestra primera casa' : 'Our first home',
+      startDate: addDays(today, -211), // their own journey, not Alex's day 74
       target: 90_000,
       startingAmount: 21_500,
       monthlyIncome: 7_400,

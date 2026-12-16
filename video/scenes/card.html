@@ -219,7 +219,7 @@ function typeTerm(el, span) {
 }
 window.__start = () => {
   els.forEach((el, i) => {
-    const t = Math.max(0, (starts[i] ?? i * 3) - (el.querySelector('[data-count]') ? 1 : 0))
+    const t = Math.max(0, (starts[i] ?? i * 3) - (el.querySelector('[data-count]') ? 1.4 : 0))
     const span = Math.max(1.2, (ends[i] || t + 3) - t)
     setTimeout(() => {
       els.forEach((x, j) => { if (j < i) { x.classList.remove('on'); x.classList.add('off') } })

@@ -74,7 +74,7 @@ export const SCENES = [
     kind: 'app',
     lines: [
       'For a startup, the goal is runway.',
-      'Burn, MRR, LTV to CAC, and an AI that answers like a CFO: ask for your runway, and it tells you what to cut.',
+      'Net burn, MRR, LTV to CAC, and an AI that answers like a CFO: ask for your runway, and it tells you what to cut.',
     ],
   },
   {

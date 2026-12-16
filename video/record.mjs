@@ -78,7 +78,7 @@ const APP = {
     await at(0.8)
     const b = await slider.boundingBox()
     if (b) {
-      shot(b.x + b.width * 0.3, b.y + b.height / 2 - 40, 1.6, 4.5)
+      shot(b.x + b.width / 2, b.y + b.height / 2 - 40, 1.2, 4.5)
       await page.mouse.move(b.x + 6, b.y + b.height / 2, { steps: 30 })
       await page.mouse.down()
       await page.mouse.move(b.x + b.width * 0.16, b.y + b.height / 2, { steps: 60 })
@@ -95,14 +95,14 @@ const APP = {
     await input.waitFor()
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
-    await at(line(1) - 0.6)
+    await at(line(1) - 1.4)
     await glide(page, input, { zoom: 1.3, hold: 4 })
-    await input.pressSequentially('Move 200 from checking to savings', { delay: 55 })
+    await input.pressSequentially('Move 200 from checking to savings', { delay: 35 })
     await input.press('Enter')
     const confirm = page.getByRole('button', { name: 'Confirm' }).last()
     await confirm.waitFor({ timeout: 25000 })
     await glide(page, confirm)
-    await at(line(1) + 4.5)
+    await at(line(1) + 5.6)
     await confirm.click()
     await at(line(2) - 0.4)
     await input.pressSequentially('Where could I invest?', { delay: 55 })
@@ -122,7 +122,7 @@ const APP = {
     const who = page.getByText('Who spends what').first()
     await who.waitFor()
     const card = await who.evaluate((el) => { const r = el.closest('section,article,div[aria-label]')?.getBoundingClientRect() ?? el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
-    shot(card.x, card.y, 1.25, 2.6)
+    shot(card.x, card.y, 1.1, 2.6)
   },
   '08-startup': async ({ page, at, line, begin }) => {
     await page.goto(`${BASE}/?demo=startup`)
