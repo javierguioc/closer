@@ -85,7 +85,7 @@ Closer logo. **Says the competition's name in the first 20 seconds.**
 > applied in twenty-two seconds.»
 
 **On screen:** the diagram, then the real deploy log («Deployment succeeded! (1m 00s)»), then
-`183 tests · 12/12 live AI checks · 35/35 use cases`.
+`183 tests · 12/12 live AI checks · 36/36 use cases`.
 
 ## 2:25–2:45 · The aha moment (FACE, then MOTION) — STO
 

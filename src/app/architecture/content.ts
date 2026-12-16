@@ -51,7 +51,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       { value: '2', label: 'AWS services in the request path' },
       { value: '4', label: 'tables, every one owner-only (RLS)' },
       { value: '183', label: 'automated tests in CI' },
-      { value: '35/35', label: 'use cases checked live' },
+      { value: '36/36', label: 'use cases checked live' },
     ],
     diagramTitle: 'Closer on AWS: request flow',
     diagramDesc:
@@ -190,7 +190,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       { value: '2', label: 'servicios de AWS en cada petición' },
       { value: '4', label: 'tablas, todas sólo del dueño (RLS)' },
       { value: '183', label: 'pruebas automáticas en CI' },
-      { value: '35/35', label: 'casos de uso probados en vivo' },
+      { value: '36/36', label: 'casos de uso probados en vivo' },
     ],
     diagramTitle: 'Closer en AWS: el recorrido de una petición',
     diagramDesc:
