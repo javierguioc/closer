@@ -49,7 +49,8 @@ export type Snapshot = {
     ltv: number | null
     ltvToCac: number | null
     paybackMonths: number | null
-    topBurn: { category: Category; amount: number }[]
+    /** cut10 / cut20: what cutting that category by 10 % / 20 % saves a month (the server computes them). */
+    topBurn: { category: Category; amount: number; cut10?: number; cut20?: number }[]
     capTable: { holder: string; kind: string; pct: number }[]
   }
 }

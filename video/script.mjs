@@ -60,7 +60,7 @@ export const SCENES = [
     lines: [
       'Closer AI is a money agent that answers from your own numbers.',
       'Ask it to move two hundred dollars to savings: it proposes, you confirm. Nothing moves until you tap.',
-      'Ask where to invest, and it teaches the basics with Alex’s numbers. Education, never advice.',
+      'Ask where to invest: general guidance with Alex’s numbers, and it always says it isn’t financial advice.',
     ],
   },
   {

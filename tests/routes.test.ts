@@ -392,7 +392,7 @@ describe('POST /api/ai/agent', () => {
     expect(s.startup).toEqual({
       cash: 1000, burn: 500, revenue: 0, mrr: 100, netBurn: 400, runwayMonths: 2.5, runwayGoalMonths: 18, zeroCashDate: '2027-03-01',
       cac: null, arpu: null, ltv: null, ltvToCac: null, paybackMonths: 3,
-      topBurn: [{ category: 'payroll', amount: 300 }],
+      topBurn: [{ category: 'payroll', amount: 300, cut10: 30, cut20: 60 }], // cut savings computed on the server
       capTable: [{ holder: 'M'.repeat(40), kind: 'founder', pct: 70 }, { holder: 'X', kind: 'other', pct: 30 }],
     })
     await agent(json({ message: 'hi', snapshot: { ...snapshot, mode: 'family', members: ['Ana', 7, 'Leo'] } }))

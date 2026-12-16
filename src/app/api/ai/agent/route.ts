@@ -108,7 +108,8 @@ function modeFields(s: Record<string, unknown>): Pick<Snapshot, 'mode' | 'member
       topBurn: (Array.isArray(st.topBurn) ? st.topBurn : [])
         .filter((c): c is { category: string; amount: number } => !!c && cats.has(String((c as { category?: unknown }).category)))
         .slice(0, 5)
-        .map((c) => ({ category: c.category as Category, amount: num(c.amount) })),
+        // What a 10 % or 20 % cut saves a month, computed here so the model never does the arithmetic.
+        .map((c) => ({ category: c.category as Category, amount: num(c.amount), cut10: Math.round(num(c.amount) * 0.1), cut20: Math.round(num(c.amount) * 0.2) })),
       capTable: (Array.isArray(st.capTable) ? st.capTable : [])
         .filter((r): r is { holder: string; kind: string; pct: number } => !!r && typeof (r as { holder?: unknown }).holder === 'string')
         .slice(0, 12)
