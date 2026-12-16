@@ -7,17 +7,18 @@ export const SCENES = [
     id: '01-hook',
     kind: 'card',
     lines: [
-      'Your brain works harder the closer you get to a goal.',
-      'Psychologists call it the goal-gradient effect.',
-      'So what if an app showed you exactly how close you are, every single day?',
+      'Every money app shows you what you already spent.',
+      'But your brain works harder the closer you get to a goal. Psychologists call it the goal-gradient effect.',
+      'So Closer shows you how close you are. Every single day.',
     ],
   },
   {
     id: '02-problem',
     kind: 'card',
     lines: [
-      'Expense trackers look backwards: a pie chart of last month, when the money is already gone.',
-      'Meet Closer, built on AWS Amplify for the Amplify Your Ideas competition.',
+      'Stop tracking expenses. Start getting closer.',
+      'Built on AWS Amplify and Amazon Bedrock, for the Amplify Your Ideas competition.',
+      'And stay to the end: a bug taught it to think like you.',
     ],
   },
   {
@@ -91,7 +92,7 @@ export const SCENES = [
     id: '12-aha',
     kind: 'card',
     lines: [
-      'The best moment of the build was a bug.',
+      'Remember that bug? Here it is.',
       'The first live run read a seventeen-fifty receipt as one thousand seven hundred fifty, and had no idea that doña Rosa is a lunch place.',
       'Measured: point five five similar to the user’s own history, point one five to food.',
       'So Closer now learns from your corrections first. One fix, one test, redeployed in a minute.',

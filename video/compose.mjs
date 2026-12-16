@@ -1,13 +1,18 @@
-// Assembles the final cut: each scene's recording, trimmed to its narration, with the captions
-// burned in and a short fade; then the scenes in order. Also writes the captions as one .srt for
-// YouTube.
-// Usage: node video/compose.mjs   →   video/out/closer-demo.mp4 and closer-demo.srt
+// Assembles the final cut: each scene's recording, trimmed to its narration, with a camera that
+// zooms to what is being clicked, word-by-word captions and a short fade; then the scenes in order,
+// with synthesized music ducked under the voice and sound effects on cuts and clicks. Also writes
+// the captions as one .srt for YouTube.
+// Usage: node video/compose.mjs [--only=07-agent]   →   video/out/closer-demo.mp4 and .srt
+// --only re-encodes just those scenes and reuses the other segments.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import ffmpeg from 'ffmpeg-static'
 
 import { CAPTION_FIXES, SCENES } from './script.mjs'
+import { writeMusic, writeSfx } from './audio.mjs'
+
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',')
 
 const DIR = new URL('./', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const BUILD = join(DIR, '.build')
@@ -72,9 +77,35 @@ function karaoke(lines) {
   }
   // Hold each chunk until the next one starts (no flicker in short pauses).
   events.forEach((e, i) => { if (events[i + 1] && events[i + 1].start - e.end < 0.6) e.end = events[i + 1].start })
-  const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Segoe UI Black,66,&H0099D334,&H00FFFFFF,&H00100B07,&H8C000000,0,0,0,0,100,100,0,0,1,5,3,2,120,120,64,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`
+  const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Segoe UI Black,62,&H0099D334,&H00FFFFFF,&H260A0B07,&H00000000,0,0,0,0,100,100,0,0,3,16,0,2,120,120,58,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`
   return head + events.map((e) => `Dialogue: 0,${assTime(e.start)},${assTime(e.end)},Word,,0,0,0,,${e.text}`).join('\n') + '\n'
 }
+
+/**
+ * The camera, as ffmpeg expressions of t: zoom in while the cursor travels to a target, hold, ease
+ * out; pan between targets. Shots closer than 0.8 s apart are one move. The input is upscaled 2×
+ * first so the crop moves in half pixels (zoompan rounds to whole pixels, which looks jittery).
+ */
+function camera(shots) {
+  if (!shots?.length) return ''
+  const ease = (x) => `(${x})*(${x})*(3-2*(${x}))`
+  const ramp = (from, len) => ease(`clip((it-${from.toFixed(2)})/${len},0,1)`)
+  const groups = []
+  for (const c of shots) {
+    const end = c.t + c.hold
+    const g = groups[groups.length - 1]
+    if (g && c.t <= g.end + 0.8) {
+      g.end = Math.max(g.end, end)
+      g.zoom = Math.max(g.zoom, c.zoom)
+    } else groups.push({ start: c.t, end, zoom: c.zoom })
+  }
+  const z = `1${groups.map((g) => `+${(g.zoom - 1).toFixed(2)}*${ramp(g.start, 0.7)}*${ease(`clip((${g.end.toFixed(2)}-it)/0.6,0,1)`)}`).join('')}`
+  const axis = (k) => `${(shots[0][k] * 2).toFixed(1)}${shots.slice(1).map((c, i) => `+${((c[k] - shots[i][k]) * 2).toFixed(1)}*${ramp(c.t, 0.7)}`).join('')}`
+  return `,scale=3840:2160:flags=lanczos,zoompan=z='${z}':x='clip(${axis('x')}-iw/zoom/2,0,iw-iw/zoom)':y='clip(${axis('y')}-ih/zoom/2,0,ih-ih/zoom)':d=1:s=1920x1080:fps=30`
+}
+
+/** How much of the groove plays under each scene (0 = pad only, 1 = full). */
+const ENERGY = { '01-hook': 0.15, '02-problem': 0.4, '03-today': 0.7, '04-log': 0.75, '05-receipt': 0.75, '06-shortcut': 0.85, '07-agent': 0.85, '08-startup': 0.9, '09-wealth': 0.9, '10-architecture': 0.6, '11-speed': 1, '12-aha': 0.2, '13-close': 1 }
 
 mkdirSync(OUT, { recursive: true })
 const SEG = join(BUILD, 'segments')
@@ -83,16 +114,24 @@ mkdirSync(SEG, { recursive: true })
 const all = []
 let clock = 0
 const list = []
+const marks = { cuts: [], clicks: [], impacts: [], energy: [] }
 for (const scene of SCENES) {
   const t = timing[scene.id]
-  const { offset } = JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
+  const { offset, camera: shots = [], clicks = [] } = JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
+  if (clock > 0) marks.cuts.push(clock)
+  marks.clicks.push(...clicks.map((c) => c + clock))
+  marks.energy.push({ at: clock, value: ENERGY[scene.id] ?? 0.6 })
+  if (scene.id === '12-aha') marks.energy.push({ at: clock + t.lines[1].start, value: 0.85 })
+  if (scene.id === '02-problem') marks.impacts.push(clock + t.lines[1].start)
+  if (scene.id === '12-aha') marks.impacts.push(clock + t.lines[0].start + 0.3)
+  if (scene.id === '13-close') marks.impacts.push(clock + t.lines[t.lines.length - 1].start)
   const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text)) }))
   writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines))
   all.push(...cues.map((c) => ({ ...c, start: c.start + clock, end: c.end + clock })))
   const d = t.duration
-  const video = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
+  const video = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS${camera(shots)},fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
   const out = `${scene.id}.ts`
-  execFileSync(
+  if (!ONLY || ONLY.includes(scene.id)) execFileSync(
     ffmpeg,
     ['-y', '-hide_banner', '-loglevel', 'error', '-ss', offset.toFixed(3), '-i', join(BUILD, 'video', `${scene.id}.webm`), '-i', join(BUILD, 'audio', scene.id, 'scene.wav'),
       '-filter_complex', video, '-map', '[v]', '-map', '1:a', '-t', d.toFixed(3),
@@ -106,7 +145,24 @@ for (const scene of SCENES) {
 // Segments are MPEG-TS, which repeats the stream headers in-band, so they join by stream copy:
 // no second encode and one file open at a time (decoding all 13 at once ran the PC out of memory).
 writeFileSync(join(SEG, 'list.txt'), list.join('\n'))
-execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', '-bsf:a', 'aac_adtstoasc', '-movflags', '+faststart', join(OUT, 'closer-demo.mp4')], { cwd: SEG, stdio: 'inherit' })
+execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', '-bsf:a', 'aac_adtstoasc', 'joined.mp4'], { cwd: SEG, stdio: 'inherit' })
+
+// Sound: the music follows the scenes' energy (eased over a second), ducks under the voice, and
+// the effects sit on top. Only the audio is re-encoded; the picture is copied.
+const energy = (s) => {
+  let v = marks.energy[0].value
+  for (const e of marks.energy) if (s >= e.at) v += (e.value - v) * Math.min(1, (s - e.at) / 1)
+  return v
+}
+writeMusic(join(SEG, 'music.wav'), clock, energy)
+writeSfx(join(SEG, 'sfx.wav'), clock, marks)
+execFileSync(
+  ffmpeg,
+  ['-y', '-hide_banner', '-loglevel', 'error', '-i', 'joined.mp4', '-i', 'music.wav', '-i', 'sfx.wav',
+    '-filter_complex', '[0:a]asplit[v][key];[1:a]volume=0.32[m];[m][key]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=450[duck];[2:a]volume=0.4[fx];[v][duck][fx]amix=inputs=3:normalize=0,alimiter=limit=0.95[a]',
+    '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', join(OUT, 'closer-demo.mp4')],
+  { cwd: SEG, stdio: 'inherit' },
+)
 writeFileSync(join(OUT, 'closer-demo.srt'), srt(all))
 const m = Math.floor(clock / 60)
 console.log(`video/out/closer-demo.mp4 · ${m}:${String(Math.round(clock % 60)).padStart(2, '0')} · captions in closer-demo.srt`)

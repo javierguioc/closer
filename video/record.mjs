@@ -69,6 +69,7 @@ const APP = {
     await at(0.8)
     const b = await slider.boundingBox()
     if (b) {
+      shot(b.x + b.width * 0.3, b.y + b.height / 2 - 40, 1.6, 4.5)
       await page.mouse.move(b.x + 6, b.y + b.height / 2, { steps: 30 })
       await page.mouse.down()
       await page.mouse.move(b.x + b.width * 0.16, b.y + b.height / 2, { steps: 60 })
@@ -85,6 +86,7 @@ const APP = {
     await input.waitFor()
     begin()
     await at(line(1) - 0.6)
+    await glide(page, input, { zoom: 1.3, hold: 4 })
     await input.pressSequentially('Move 200 from checking to savings', { delay: 55 })
     await input.press('Enter')
     const confirm = page.getByRole('button', { name: 'Confirm' }).last()
@@ -134,10 +136,19 @@ const APP = {
 }
 
 /** Move the mouse to the middle of an element in a smooth, human-looking arc of small steps. */
-async function glide(page, locator, steps = 40) {
+async function glide(page, locator, { steps = 40, zoom = 1.45, hold = 2.6 } = {}) {
   const b = await locator.boundingBox()
-  if (b) await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps })
+  if (!b) return
+  const x = b.x + b.width / 2
+  const y = b.y + b.height / 2
+  shot(x, y, zoom, hold)
+  await page.mouse.move(x, y, { steps })
 }
+
+/** Camera moves and clicks, in wall-clock ms; compose.mjs turns them into zooms and sounds. */
+let CAMERA = []
+let CLICKS = []
+const shot = (x, y, zoom = 1.45, hold = 2.6) => CAMERA.push({ ms: Date.now(), x, y, zoom, hold })
 
 /** A visible cursor and a ripple on every click: headless Chrome draws no pointer. The app is
  *  zoomed, so positions and sizes are divided by the zoom. */
@@ -160,6 +171,7 @@ function cursorScript() {
       cur.style.transform = `translate(${e.clientX / ZOOM}px, ${e.clientY / ZOOM}px)`
     }, true)
     document.addEventListener('mousedown', (e) => {
+      window.__click?.()
       const r = document.createElement('div')
       r.className = '__rip'
       r.style.left = `${e.clientX / ZOOM}px`
@@ -200,7 +212,12 @@ for (const scene of SCENES) {
     colorScheme: 'dark',
     recordVideo: { dir: tmp, size: { width: 1920, height: 1080 } },
   })
-  if (!isCard) await context.addInitScript(cursorScript)
+  if (!isCard) {
+    await context.addInitScript(cursorScript)
+    await context.exposeBinding('__click', () => CLICKS.push(Date.now()))
+  }
+  CAMERA = []
+  CLICKS = []
   context.setDefaultTimeout(30000)
   const page = await context.newPage()
   const born = Date.now()
@@ -212,7 +229,7 @@ for (const scene of SCENES) {
   const line = (i) => t.lines[Math.min(i, t.lines.length - 1)].start
   try {
     if (isCard) {
-      const url = `${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=${scene.id}&t=${t.lines.map((l) => l.start.toFixed(2)).join(',')}`
+      const url = `${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=${scene.id}&t=${t.lines.map((l) => l.start.toFixed(2)).join(',')}&e=${t.lines.map((l) => l.end.toFixed(2)).join(',')}`
       await page.goto(url)
       await page.waitForTimeout(300)
       start = Date.now()
@@ -232,7 +249,10 @@ for (const scene of SCENES) {
   const path = await video.path()
   renameSync(path, join(OUT, `${scene.id}.webm`))
   rmSync(tmp, { recursive: true, force: true })
-  writeFileSync(join(OUT, `${scene.id}.json`), JSON.stringify({ offset }))
+  const rel = (ms) => Math.round((ms - start) / 10) / 100
+  const camera = CAMERA.map(({ ms, ...c }) => ({ t: rel(ms), ...c })).filter((c) => c.t >= 0)
+  const clicks = CLICKS.map(rel).filter((c) => c >= 0)
+  writeFileSync(join(OUT, `${scene.id}.json`), JSON.stringify({ offset, camera, clicks }))
   console.log(`${scene.id.padEnd(18)} recorded (starts at ${offset.toFixed(1)} s)`)
 }
 await browser.close()

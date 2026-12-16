@@ -38,8 +38,24 @@ interfaces moving with the words), rebuilt here with our own code:
   injects one; the mouse glides to each target in small steps, and the slider is dragged.
 - **Real UI, paced by the narration:** every click waits for its sentence.
 
-Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`), a vertical
-cut for Shorts, and zoom-in on clicks.
+**v3 (2026-12-16):** a stronger edit.
+
+- **Hook in the first two seconds:** a pattern interrupt ("Every money app shows you what you
+  already spent", with the spending struck out), then the goal-gradient effect as a dot racing to a
+  flag, then the 31 % ring counting up.
+- **An open loop:** "stay to the end: a bug taught it to think like you" (curiosity gap), paid off in
+  the aha scene ("Remember that bug? Here it is.").
+- **A camera:** `record.mjs` logs every place the cursor goes; `compose.mjs` turns it into zooms
+  and pans with ffmpeg's `zoompan` (eased in and out, on a 2× upscale so it doesn't jitter).
+- **Kinetic type:** card text rises word by word with the voice, numbers count up, beats zoom and
+  blur through each other over a drifting background with grain.
+- **Sound design, all synthesized** in `audio.mjs` (no samples, no licences): an original 96 BPM
+  bed whose energy follows the scenes (sparse in the hook, a drop before the aha, full at the end),
+  ducked under the voice by side-chain compression; whooshes on cuts, pops on clicks, low impacts
+  on the big reveals.
+
+Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`), and a
+vertical cut for Shorts.
 
 ## Rules the video has to meet (from the official rules)
 
