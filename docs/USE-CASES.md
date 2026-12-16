@@ -130,4 +130,5 @@ UC-20–27 — accounts, transfers, value updates, labels, charts, agent actions
 demo links — UC-28, the share card, and UC-29–35, the family and startup modes with today's tips, were added on 2026-12-14 and 2026-12-15). The last gaps closed with the first deploy
 (2026-12-15): `npm run smoke:ai -- https://preview-fm62--closer.amplify.app` passed 12/12 live
 (parse, income, receipt, categorizer, the agent's answer, a transfer, investing basics and the CFO),
-and `check:rls` and the backend round trip passed against the preview.
+and `check:rls` and the backend round trip passed against the preview. The same three checks passed
+again against production, https://closer.amplify.app, the same day.

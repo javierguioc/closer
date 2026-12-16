@@ -97,7 +97,7 @@ Spend is capped per user and per demo visitor each day, so a viral demo can't ru
 
 ## Try it
 
-**Live:** https://preview-fm62--closer.amplify.app · **Code (MIT):** https://github.com/javierguioc/closer ·
+**Live:** https://closer.amplify.app · **Code (MIT):** https://github.com/javierguioc/closer ·
 **Video:** [link]
 
 #AWSAmplifyCompetition #daily-life-enhancement

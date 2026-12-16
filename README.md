@@ -42,7 +42,7 @@ English (default) and Spanish · light and dark · MIT license.
 
 ## Try it
 
-**Live:** [https://preview-fm62--closer.amplify.app](https://preview-fm62--closer.amplify.app) → **Try it as Alex** (an invented
+**Live:** [https://closer.amplify.app](https://closer.amplify.app) → **Try it as Alex** (an invented
 person 74 days into saving for a down payment, with seven accounts; no sign-up, nothing saved).
 Three demos: **Alex** (personal) `/?demo`, **the Riveras** (family) `/?demo=family`, **Nova Labs**
 (startup) `/?demo=startup`. Add `&tab=insights|wealth|goal`, `&agent` or `&lang=es`.
