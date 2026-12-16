@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { educationOnly, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
+import { educationOnly, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
 import { findAccounts, LocalAi } from '@/lib/ai/local'
 import type { Snapshot } from '@/lib/ai/port'
 
@@ -205,5 +205,13 @@ describe('a question never logs money', () => {
   })
   it('keeps entries when the user says what they spent', () => {
     expect(educationOnly('lunch 14 and uber 9', cuts).actions).toHaveLength(2)
+  })
+})
+
+describe('an investing answer starts from the user\'s own numbers', () => {
+  it('states net worth, liquid months, invested and the crypto share, computed, in both languages', () => {
+    const s = { lang: 'en', currency: 'USD', monthlySpend: 2367, netWorth: { assets: 32418, debts: 9124, net: 23293.75, liquid: 23007.37, invested: 9410.54, crypto: 2112.31, cryptoShare: 0.065 } } as unknown as Parameters<typeof investingFacts>[0]
+    expect(investingFacts(s)).toBe('Your numbers: net worth $23,294, $23,007 liquid (about 9 months of spending), $9,411 invested and 6.5% in crypto.')
+    expect(investingFacts({ ...s, lang: 'es' })).toContain('6.5 % en cripto')
   })
 })

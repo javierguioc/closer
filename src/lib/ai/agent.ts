@@ -2,6 +2,7 @@
 // own, amounts finite and sane, categories and kinds from the list. Anything else is dropped, so
 // a confused (or manipulated) model can at worst propose nothing.
 import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category } from '../types'
+import { formatMoney } from '../money'
 import type { AgentAction, Snapshot } from './port'
 
 const TABS = new Set(['home', 'log', 'insights', 'wealth', 'goal'])
@@ -115,6 +116,22 @@ function balanced(out: string, start: number): string | null {
  *  question («what should we cut?») logs nothing: entries are only for money the user says moved. */
 const INVESTING = /\b(invest\w*|invert\w*|inversi\w*|etfs?|index funds?|fondos? indexados?|stocks?|acciones)\b/i
 const QUESTION = /\?\s*$|^\s*¿|^\s*(how|what|where|when|why|which|should|could|can|do|does|is|are|cómo|qué|dónde|cuándo|cuánto|cuánta|por qué|debo|debería|puedo)\b/i
+/** The user's own numbers, computed here and put first in an investing answer: the model's general
+ *  guidance then always sits on top of real figures, never on figures it made up. */
+export function investingFacts(s: Snapshot): string {
+  const m = (n: number) => formatMoney(Math.round(n), s.currency, s.lang)
+  const w = s.netWorth
+  const months = s.monthlySpend > 0 ? Math.floor(w.liquid / s.monthlySpend) : null
+  const pct = Math.round(w.cryptoShare * 1000) / 10
+  return s.lang === 'es'
+    ? `Tus números: patrimonio ${m(w.net)}, ${m(w.liquid)} líquidos${months !== null ? ` (unos ${months} meses de gasto)` : ''}, ${m(w.invested)} invertidos y ${pct} % en cripto.`
+    : `Your numbers: net worth ${m(w.net)}, ${m(w.liquid)} liquid${months !== null ? ` (about ${months} months of spending)` : ''}, ${m(w.invested)} invested and ${pct}% in crypto.`
+}
+
+export function isInvestingQuestion(message: string): boolean {
+  return INVESTING.test(message)
+}
+
 export function educationOnly<R extends { answer: string; actions: AgentAction[] }>(message: string, reply: R): R {
   if (INVESTING.test(message)) return { ...reply, actions: [] }
   if (QUESTION.test(message)) return { ...reply, actions: reply.actions.filter((a) => a.type !== 'add_entries') }

@@ -9,7 +9,7 @@ import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type La
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
-import { educationOnly, readAgentReply } from './agent'
+import { educationOnly, investingFacts, isInvestingQuestion, readAgentReply } from './agent'
 import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
 const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
@@ -144,6 +144,7 @@ export class BedrockAi implements AiPort {
       temperature: 0.3,
     })
     const reply = educationOnly(message, readAgentReply(text, s))
+    if (isInvestingQuestion(message) && s.mode !== 'startup' && reply.answer) reply.answer = `${investingFacts(s)} ${reply.answer}`
     if (!reply.answer && reply.actions.length === 0) throw new Error('empty_answer')
     return reply
   }
