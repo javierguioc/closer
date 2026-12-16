@@ -111,8 +111,12 @@ function balanced(out: string, start: number): string | null {
   return null
 }
 
-/** An investing question gets education only: whatever the model proposed, nothing is moved. */
+/** An investing question gets education only: whatever the model proposed, nothing is moved. A
+ *  question («what should we cut?») logs nothing: entries are only for money the user says moved. */
 const INVESTING = /\b(invest\w*|invert\w*|inversi\w*|etfs?|index funds?|fondos? indexados?|stocks?|acciones)\b/i
+const QUESTION = /\?\s*$|^\s*¿|^\s*(how|what|where|when|why|which|should|could|can|do|does|is|are|cómo|qué|dónde|cuándo|cuánto|cuánta|por qué|debo|debería|puedo)\b/i
 export function educationOnly<R extends { answer: string; actions: AgentAction[] }>(message: string, reply: R): R {
-  return INVESTING.test(message) ? { ...reply, actions: [] } : reply
+  if (INVESTING.test(message)) return { ...reply, actions: [] }
+  if (QUESTION.test(message)) return { ...reply, actions: reply.actions.filter((a) => a.type !== 'add_entries') }
+  return reply
 }

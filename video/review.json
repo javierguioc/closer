@@ -1,14 +1,14 @@
 {
-  "_source": "Verdicts of an independent reviewer (a separate agent that never saw these files), on the cut of 2026-12-16 (v5, review 3). They are replaced by the next independent review, never edited by the author.",
-  "A1": { "pass": true, "evidence": "At 1.5 s the four-row expense list and 'Every money app shows you what' are on screen; the full claim with 'already spent.' struck through from 2.0 s, while it is spoken" },
-  "A2": { "pass": true, "evidence": "problem 0:00–0:12, product 0:12–0:25, proof 0:25–1:40 and 2:12, build 1:40–2:08, aha 2:18–2:40, CTA 2:45–2:55" },
-  "A4": { "pass": true, "evidence": "2:21–2:29 'Receipt total $1,750 → $17.50' while it is said; from 2:29.6 the 0.55 vs 0.15 bars while those numbers are spoken" },
-  "B1": { "pass": true, "evidence": "0:25–1:40 carry the LIVE badge with a real cursor, Thinking… states, Nova splitting 'almuerzo 14 y uber 9.50' (0:45) and a $200 Confirm card (1:10); the CFO reply at 1:31.5–1:34.5 shows as raw JSON" },
-  "B2": { "pass": true, "evidence": "1:44–2:03 and 2:08–2:12: Amplify Gen 3 (hosting, Postgres, sign-in, row-level security) and Bedrock (Nova Lite, Titan, pay per call, no GPUs) with their reasons over the diagram" },
-  "B4": { "pass": false, "evidence": "Alex and the startup are shown, but the family is only a 38.0% 'Our first home' ring at 1:19.4–1:21.7 with the same 'Alex is invented' banner: no members, no family label, nothing shared" },
-  "B5": { "pass": true, "evidence": "1:06–1:12 'it proposes, you confirm' with a Move card, Confirm and ✓ Done; 2:29–2:40 embeddings 0.55 vs 0.15 and 'learns from your corrections first'" },
-  "B6": { "pass": true, "evidence": "2:12.8–2:18 'Checked, not claimed': 183 tests, 12/12 live AI checks, 36/36 use cases; the architecture page repeats them" },
-  "C7": { "pass": false, "evidence": "kinetic headline transitions overlap and clip: 0:03–0:05 'goal-gradient' cut and stacked over 'The'; 2:35–2:38.3 the aha headline is an unreadable pile-up for about 3 s" },
-  "C9": { "pass": true, "evidence": "no hard cut at any of the 12 scene boundaries; scenes fade (1:00.9→1:02.8, 2:08.0–2:08.5, 2:40.3–2:41.2) and beats blur into each other" },
-  "D3": { "pass": false, "evidence": "spoken numbers and counters agree, but the runway card shows '18 months of runway' beside the 14.8 it has (and the agent chip '14.8/18 — 18 months of runw…'), and the CFO reply says cuts save $8,252.40 while its actions add $10,252.08 and $5,170.96 expenses labelled 'cut'" }
+  "_source": "Verdicts of an independent reviewer (a separate agent that never saw these files), on the cut of 2026-12-16 (v6, review 4). They are replaced by the next independent review, never edited by the author.",
+  "A1": { "pass": true, "evidence": "At 1.5 s the headline 'Every money app shows you what you already spent' (with 'already' being struck through) sits next to a ledger of spending lines, while the first line is spoken from 0.0 s" },
+  "A2": { "pass": true, "evidence": "problem 0:00–0:12, product 0:12–0:25, proof 0:25–1:42, build 1:42–2:19, aha 2:19–2:41, CTA 2:41–2:57" },
+  "A4": { "pass": true, "evidence": "2:22–2:29 'Receipt total $1,750 → $17.50' with the bad value struck out, then 2:31–2:35 the bars 0.55 vs 0.15, both read out as they appear" },
+  "B1": { "pass": true, "evidence": "0:26–1:42 are cursor-driven recordings labelled 'LIVE · closer.amplify.app': Thinking…, two expenses parsed from Spanish (0:45), the receipt read as $17.50 (0:51), a $200 move confirmed and Done (1:10), live CFO and invest answers" },
+  "B2": { "pass": true, "evidence": "1:45–1:55 Amplify Gen 3 'hosting, Postgres, sign-in and row-level security'; 1:55–2:04 Bedrock with Nova Lite and Titan, 'pay per call, no GPUs to run', over the diagram" },
+  "B4": { "pass": true, "evidence": "Alex ('Demo — Alex is invented', 31.1%) at 0:26; Ana and Leo ('a family saving for a home', 38.0%, Our first home) at 1:19.6–1:23; Nova Labs ('a seed-stage startup', 14.8 months of runway) at 1:25.5–1:36" },
+  "B5": { "pass": true, "evidence": "1:07–1:12 'it proposes, you confirm' with a Move card turning to ✓ Done; 2:31–2:41 Titan similarity 0.55 vs 0.15 and 'learns from your corrections first'" },
+  "B6": { "pass": true, "evidence": "2:13.8–2:19 183 automated tests, 12/12 live AI checks, 36/36 use cases; the architecture page at 1:43 shows 2 / 4 / 183 / 36/36 and the deploy log at 2:12" },
+  "C7": { "pass": false, "evidence": "gradient-filled words have their descenders cut off flat: 'getting' at 0:14.5–0:15.3, 'goal-gradient' at 0:07.5, 'your' at 2:38.5, 'bug?' at 2:21.5" },
+  "C9": { "pass": true, "evidence": "every scene boundary dips through dark for about 0.3 s, never a hard cut; card beats dissolve with a blur/zoom" },
+  "D3": { "pass": false, "evidence": "0:39–0:48 the Today tip says '$100 today' beside '$99.90 left to spend today'; the live invest answer at 1:16–1:19 calls it 'a good strategy' and offers a $200 index-fund move against 'Education, never advice'; the landing page flashes 33%, +$118, 12-day streak at 1:24–1:25; 36/36 is 'checked live' at 1:43 but 'at 100' at 2:14" }
 }

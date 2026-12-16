@@ -196,3 +196,14 @@ describe('investing questions get education, never a move', () => {
     expect(educationOnly('Move 200 from checking to savings', move).actions).toHaveLength(1)
   })
 })
+
+describe('a question never logs money', () => {
+  const cuts = { answer: 'Cut marketing by 10%.', actions: [{ type: 'add_entries' as const, entries: [{ kind: 'expense' as const, amount: 10252, note: 'Marketing cut', category: 'other' as const }] }, { type: 'open' as const, tab: 'insights' as const }] }
+  it('drops proposed entries for a question (seen live: «what should we cut?» filed the cuts as expenses)', () => {
+    expect(educationOnly('How long is our runway and what should we cut?', cuts).actions).toEqual([{ type: 'open', tab: 'insights' }])
+    expect(educationOnly('¿Qué deberíamos recortar?', cuts).actions).toEqual([{ type: 'open', tab: 'insights' }])
+  })
+  it('keeps entries when the user says what they spent', () => {
+    expect(educationOnly('lunch 14 and uber 9', cuts).actions).toHaveLength(2)
+  })
+})

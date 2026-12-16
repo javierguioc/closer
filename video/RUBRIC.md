@@ -117,6 +117,7 @@ evidence. History:
 | v4.2, review 1 | 97 | D3: 86 % confidence on Today vs a 90 % range in Insights; the startup agent header said 100.0 %; the stats card read 180 and 35/36 | from here the 11 reviewed items are judged by a fresh independent agent that never sees `review.json`; the app's band and agent header fixed and redeployed |
 | v4.3, review 2 | 93 | B4 no family on screen; D3 the 183 counter landed after it was said, «31 % closer today» vs «of the way», $100 vs $99.90 left, net worth never framed, «left to spend today» on a startup | checks made stricter (C1, C5, C6, C8, B3, E4, calibrated A6); the agent shows the cent and a startup's net burn; counters lead their line by 1 s; the net worth framed |
 | v5, review 3 | 90 | B4 the family looked like Alex; C7 gradient headlines piled their glyphs while animating; D3 «18 months of runway» beside 14.8, and the CFO reply showed as raw JSON with «cuts» filed as expenses | the agent never shows raw JSON and proposes entries only for real money; persona banners (Ana and Leo, Nova Labs); the family's «Who spends what»; «Goal: 18 months»; per-word gradients |
+| v6, review 4 | 94 | C7 gradient words cut their descenders; D3 the day tip said $100 beside $99.90, the invest answer called a choice good and offered a move, the landing page flashed between personas, 36/36 had two labels | educationOnly guard for investing questions; the tip shows cents; family and startup are two scenes; descender padding; one label; true-peak limiter after AAC overshoot |
 
 ## 4. Limits of this score
 

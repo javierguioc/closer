@@ -146,14 +146,13 @@ const APP = {
     await input.press('Enter')
   },
   '09-wealth': async ({ page, at, scene, begin }) => {
-    await page.goto(`${BASE}/?demo`)
+    // Opens on Wealth, so the net worth has finished counting before it is said.
+    await page.goto(`${BASE}/?demo&tab=wealth`)
     const tabs = page.getByRole('navigation', { name: 'Sections' })
     await tabs.waitFor()
-    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
+    await page.getByText('Net worth').first().waitFor()
+    await page.waitForTimeout(2400)
     begin()
-    await glide(page, tabs.getByRole('button', { name: 'Wealth' }), { zoom: 1.15, hold: 0.6 })
-    await tabs.getByRole('button', { name: 'Wealth' }).click()
-    await page.waitForTimeout(500)
     {
       const b = await page.getByText('Net worth').first().boundingBox()
       if (b) shot(b.x + 250, b.y + 60, 1.3, 2.2)
