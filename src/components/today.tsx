@@ -193,8 +193,8 @@ export function Today() {
                     t.earlyEstimate.replace('{n}', String(SETTLED_DAYS - f.sample))
                   ) : (
                     <>
-                      {t.arrivalBand} {formatDay(f.early, lang, { month: 'short', year: 'numeric' })} {t.and}{' '}
-                      {formatDay(f.late, lang, { month: 'short', year: 'numeric' })} · {Math.round(f.confidence * 100)}% {t.confidence}
+                      {t.arrivalBand} {formatDay(f.early, lang, { month: 'short', year: 'numeric' })} –{' '}
+                      {formatDay(f.late, lang, { month: 'short', year: 'numeric' })}
                     </>
                   )}
                 </div>

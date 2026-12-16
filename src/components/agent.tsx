@@ -250,7 +250,14 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
             <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="rounded-2xl bg-fill/5 p-2">
-                  <div className="font-bold tabular-nums text-ink">{(derived.progress.ratio * 100).toFixed(1)}%</div>
+                  <div className="font-bold tabular-nums text-ink">
+                    {/* A startup's goal is months of runway: show them, as the ring does, not the cash ratio. */}
+                    {derived.startup
+                      ? derived.startup.runwayMonths === null
+                        ? '∞'
+                        : `${derived.startup.runwayMonths.toFixed(1)}/${goal.target}`
+                      : `${(derived.progress.ratio * 100).toFixed(1)}%`}
+                  </div>
                   <div className="text-muted">{goal.title.length > 18 ? `${goal.title.slice(0, 17)}…` : goal.title}</div>
                 </div>
                 <div className="rounded-2xl bg-fill/5 p-2">
