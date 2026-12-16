@@ -123,9 +123,10 @@ export function investingFacts(s: Snapshot): string {
   const w = s.netWorth
   const months = s.monthlySpend > 0 ? Math.floor(w.liquid / s.monthlySpend) : null
   const pct = Math.round(w.cryptoShare * 1000) / 10
+  // Split as Wealth shows it (investments, then crypto), so each figure matches a figure on screen.
   return s.lang === 'es'
-    ? `Tus números: patrimonio ${m(w.net)}, ${m(w.liquid)} líquidos${months !== null ? ` (unos ${months} meses de gasto)` : ''}, ${m(w.invested)} invertidos y ${pct} % en cripto.`
-    : `Your numbers: net worth ${m(w.net)}, ${m(w.liquid)} liquid${months !== null ? ` (about ${months} months of spending)` : ''}, ${m(w.invested)} invested and ${pct}% in crypto.`
+    ? `Tus números: patrimonio ${m(w.net)}, ${m(w.liquid)} líquidos${months !== null ? ` (unos ${months} meses de gasto)` : ''}, ${m(w.invested - w.crypto)} en inversiones y ${m(w.crypto)} en cripto (${pct} %).`
+    : `Your numbers: net worth ${m(w.net)}, ${m(w.liquid)} liquid${months !== null ? ` (about ${months} months of spending)` : ''}, ${m(w.invested - w.crypto)} in investments and ${m(w.crypto)} in crypto (${pct}%).`
 }
 
 export function isInvestingQuestion(message: string): boolean {
