@@ -27,7 +27,19 @@ Needs Google Chrome and an AWS profile allowed to call `polly:SynthesizeSpeech`.
 narration (≈2,500 characters) costs about $0.08 with the generative engine.
 
 **v1 (2026-12-15):** a first cut with no human in it: Polly narrates, the app is recorded live.
-Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`).
+
+**v2 (2026-12-16):** techniques borrowed from AI video tools such as Keyframes (studied from
+their public pages: an agent writes each scene as code, word-by-word captions on the voice, real
+interfaces moving with the words), rebuilt here with our own code:
+
+- **Word-by-word captions:** short chunks in the lower third; each word lights up in the brand
+  green as it is spoken (ASS karaoke, burned in by ffmpeg).
+- **A visible cursor and click ripples:** headless Chrome draws no pointer, so `record.mjs`
+  injects one; the mouse glides to each target in small steps, and the slider is dragged.
+- **Real UI, paced by the narration:** every click waits for its sentence.
+
+Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`), a vertical
+cut for Shorts, and zoom-in on clicks.
 
 ## Rules the video has to meet (from the official rules)
 

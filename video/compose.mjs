@@ -32,10 +32,53 @@ function wrap(text, max = 52) {
   return `${text.slice(0, cut)}\n${text.slice(cut + 1)}`
 }
 
+/** ASS time: h:mm:ss.cc */
+const assTime = (s) => {
+  const cs = Math.max(0, Math.round(s * 100))
+  const p = (n) => String(n).padStart(2, '0')
+  return `${Math.floor(cs / 360000)}:${p(Math.floor(cs / 6000) % 60)}:${p(Math.floor(cs / 100) % 60)}.${p(cs % 100)}`
+}
+
+/**
+ * Word-by-word captions: each narration line is cut into short chunks (at most 5 words) shown
+ * big in the lower third, and each word lights up in the brand green as it is spoken (ASS
+ * karaoke). Polly's generative voice gives no word marks, so a line's time is shared among its
+ * words by length, with a little extra after commas and full stops.
+ */
+function karaoke(lines) {
+  const events = []
+  for (const l of lines) {
+    const words = caption(l.text).split(/\s+/).filter(Boolean)
+    const weight = (w) => w.replace(/[^\p{L}\p{N}$%]/gu, '').length + 2 + (/[,:;]$/.test(w) ? 3 : 0) + (/[.!?]$/.test(w) ? 5 : 0)
+    const total = words.reduce((n, w) => n + weight(w), 0)
+    const span = l.end - l.start
+    let t = l.start
+    const timed = words.map((w) => {
+      const d = (span * weight(w)) / total
+      const item = { w, start: t, end: t + d }
+      t += d
+      return item
+    })
+    for (let i = 0; i < timed.length; ) {
+      const chunk = [timed[i]]
+      let chars = timed[i].w.length
+      i++
+      while (i < timed.length && chunk.length < 5 && chars + timed[i].w.length < 30 && !/[.,:;!?]$/.test(chunk[chunk.length - 1].w)) {
+        chars += timed[i].w.length + 1
+        chunk.push(timed[i++])
+      }
+      events.push({ start: chunk[0].start, end: chunk[chunk.length - 1].end, text: chunk.map((c) => `{\\kf${Math.max(1, Math.round((c.end - c.start) * 100))}}${c.w}`).join(' ') })
+    }
+  }
+  // Hold each chunk until the next one starts (no flicker in short pauses).
+  events.forEach((e, i) => { if (events[i + 1] && events[i + 1].start - e.end < 0.6) e.end = events[i + 1].start })
+  const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Segoe UI Black,66,&H0099D334,&H00FFFFFF,&H00100B07,&H8C000000,0,0,0,0,100,100,0,0,1,5,3,2,120,120,64,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`
+  return head + events.map((e) => `Dialogue: 0,${assTime(e.start)},${assTime(e.end)},Word,,0,0,0,,${e.text}`).join('\n') + '\n'
+}
+
 mkdirSync(OUT, { recursive: true })
 const SEG = join(BUILD, 'segments')
 mkdirSync(SEG, { recursive: true })
-const style = "FontName=Segoe UI Semibold,FontSize=15,PrimaryColour=&H00FFFFFF,BackColour=&H99000000,BorderStyle=4,Outline=0,Shadow=0,MarginV=22"
 
 const all = []
 let clock = 0
@@ -44,10 +87,10 @@ for (const scene of SCENES) {
   const t = timing[scene.id]
   const { offset } = JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
   const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text)) }))
-  writeFileSync(join(SEG, `${scene.id}.srt`), srt(cues))
+  writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines))
   all.push(...cues.map((c) => ({ ...c, start: c.start + clock, end: c.end + clock })))
   const d = t.duration
-  const video = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.srt:fontsdir='C\\:/Windows/Fonts':force_style='${style}'[v]`
+  const video = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
   const out = `${scene.id}.ts`
   execFileSync(
     ffmpeg,

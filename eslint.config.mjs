@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The demo video's build output (MPEG-TS segments end in .ts).
+    "video/.build/**",
+    "video/out/**",
   ]),
 ]);
 

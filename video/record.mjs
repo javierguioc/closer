@@ -24,7 +24,7 @@ const APP = {
     await page.getByRole('slider').waitFor()
     begin()
     await at(line(1) + 0.5)
-    await page.mouse.move(960, 420, { steps: 20 })
+    await page.mouse.move(960, 430, { steps: 45 })
     await at(line(2))
     await smoothScroll(page, 360)
     await at(line(2) + 3.2)
@@ -37,6 +37,7 @@ const APP = {
     await box.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     begin()
     await at(0.6)
+    await glide(page, box)
     await box.click()
     await box.pressSequentially('almuerzo 14 y uber 9.50 con la tarjeta', { delay: 65 })
     await box.press('Enter')
@@ -45,6 +46,7 @@ const APP = {
     // Let the categorized lines sit on screen before adding them.
     await page.waitForTimeout(3000)
     await at(line(1) + 4.5)
+    await glide(page, addAll)
     await addAll.click()
   },
   '05-receipt': async ({ page, at, begin }) => {
@@ -53,7 +55,8 @@ const APP = {
     await box.waitFor()
     await box.evaluate((el) => el.scrollIntoView({ block: 'start' }))
     begin()
-    await at(0.4)
+    await glide(page, page.getByRole('button', { name: 'Log a receipt photo' }))
+    await at(0.6)
     await page.locator('input[type=file]').first().setInputFiles(RECEIPT)
     await page.getByText(/17[.,]50/).first().waitFor({ timeout: 25000 })
   },
@@ -63,16 +66,21 @@ const APP = {
     await slider.waitFor()
     begin()
     await slider.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
-    await at(1)
-    await slider.focus()
-    for (let i = 0; i < 6; i++) {
-      await slider.press('ArrowRight')
-      await page.waitForTimeout(420)
+    await at(0.8)
+    const b = await slider.boundingBox()
+    if (b) {
+      await page.mouse.move(b.x + 6, b.y + b.height / 2, { steps: 30 })
+      await page.mouse.down()
+      await page.mouse.move(b.x + b.width * 0.16, b.y + b.height / 2, { steps: 60 })
+      await page.mouse.up()
     }
   },
   '07-agent': async ({ page, at, line, begin }) => {
     await page.goto(`${BASE}/?demo`)
-    await page.getByRole('button', { name: 'Ask Closer AI' }).click()
+    const open = page.getByRole('button', { name: 'Ask Closer AI' })
+    await open.waitFor()
+    await glide(page, open)
+    await open.click()
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
     await input.waitFor()
     begin()
@@ -81,6 +89,7 @@ const APP = {
     await input.press('Enter')
     const confirm = page.getByRole('button', { name: 'Confirm' }).last()
     await confirm.waitFor({ timeout: 25000 })
+    await glide(page, confirm)
     await at(line(1) + 4.5)
     await confirm.click()
     await at(line(2) - 0.4)
@@ -92,6 +101,7 @@ const APP = {
     await page.getByRole('button', { name: 'Ask Closer AI' }).waitFor()
     begin()
     await at(line(1) - 0.8)
+    await glide(page, page.getByRole('button', { name: 'Ask Closer AI' }))
     await page.getByRole('button', { name: 'Ask Closer AI' }).click()
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
     await input.pressSequentially('What’s our runway?', { delay: 50 })
@@ -102,9 +112,10 @@ const APP = {
     const tabs = page.getByRole('navigation', { name: 'Sections' })
     await tabs.waitFor()
     begin()
-    await at(0.3)
+    await glide(page, tabs.getByRole('button', { name: 'Wealth' }))
     await tabs.getByRole('button', { name: 'Wealth' }).click()
     await at(scene.duration * 0.5)
+    await glide(page, tabs.getByRole('button', { name: 'Insights' }))
     await tabs.getByRole('button', { name: 'Insights' }).click()
     await at(scene.duration * 0.5 + 1.2)
     await smoothScroll(page, 420)
@@ -120,6 +131,43 @@ const APP = {
     await at(line(3) + 5.5)
     await page.locator('#solid-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
   },
+}
+
+/** Move the mouse to the middle of an element in a smooth, human-looking arc of small steps. */
+async function glide(page, locator, steps = 40) {
+  const b = await locator.boundingBox()
+  if (b) await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps })
+}
+
+/** A visible cursor and a ripple on every click: headless Chrome draws no pointer. The app is
+ *  zoomed, so positions and sizes are divided by the zoom. */
+function cursorScript() {
+  const ZOOM = 1.6
+  document.addEventListener('DOMContentLoaded', () => {
+    document.documentElement.style.zoom = String(ZOOM)
+    const px = (n) => `${n / ZOOM}px`
+    const style = document.createElement('style')
+    style.textContent = `#__cur{position:fixed;left:0;top:0;width:${px(34)};height:${px(34)};margin:${px(-4)} 0 0 ${px(-6)};pointer-events:none;z-index:2147483647;opacity:0;transition:transform 40ms linear,opacity .3s;filter:drop-shadow(0 ${px(4)} ${px(10)} rgba(0,0,0,.55))}
+#__cur.on{opacity:1}.__rip{position:fixed;width:${px(70)};height:${px(70)};margin:${px(-35)} 0 0 ${px(-35)};border-radius:50%;border:${px(4)} solid #34d399;background:rgba(52,211,153,.18);pointer-events:none;z-index:2147483646;animation:__rip .6s ease-out forwards}
+@keyframes __rip{from{transform:scale(.2);opacity:1}to{transform:scale(1.25);opacity:0}}`
+    document.head.appendChild(style)
+    const cur = document.createElement('div')
+    cur.id = '__cur'
+    cur.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M4 2l15 11.5-6.6 1.1 3.9 7.2-3 1.6-3.9-7.3L4 21z" fill="#fff" stroke="#0b1210" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+    document.body.appendChild(cur)
+    document.addEventListener('mousemove', (e) => {
+      cur.classList.add('on')
+      cur.style.transform = `translate(${e.clientX / ZOOM}px, ${e.clientY / ZOOM}px)`
+    }, true)
+    document.addEventListener('mousedown', (e) => {
+      const r = document.createElement('div')
+      r.className = '__rip'
+      r.style.left = `${e.clientX / ZOOM}px`
+      r.style.top = `${e.clientY / ZOOM}px`
+      document.body.appendChild(r)
+      setTimeout(() => r.remove(), 700)
+    }, true)
+  })
 }
 
 async function smoothScroll(page, top) {
@@ -152,7 +200,7 @@ for (const scene of SCENES) {
     colorScheme: 'dark',
     recordVideo: { dir: tmp, size: { width: 1920, height: 1080 } },
   })
-  if (!isCard) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.zoom = '1.6')))
+  if (!isCard) await context.addInitScript(cursorScript)
   context.setDefaultTimeout(30000)
   const page = await context.newPage()
   const born = Date.now()
