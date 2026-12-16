@@ -30,7 +30,7 @@ caption **"+$116.98 closer today"**.
 **Why:** the first sentence states something surprising and true (pattern interrupt and a
 curiosity gap); the first frames show a real person; the product appears before second 5.
 
-**Spare hooks** (for Shorts and A/B tests):
+**Spare hooks** (for A/B tests of the opening):
 - «Every expense app tells you where your money went. None tells you how close you are.»
 - «This ring moved 117 dollars today. Here's why that's the most motivating number in money.»
 

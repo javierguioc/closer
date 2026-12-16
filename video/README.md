@@ -53,8 +53,8 @@ interfaces moving with the words), rebuilt here with our own code:
   bed whose energy follows the scenes (sparse in the hook, a drop before the aha, full at the end),
   ducked under the voice by side-chain compression; whooshes on cuts, pops on clicks, low impacts
   on the big reveals.
-
-Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`), and a
+Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`). No
+vertical cut: the entry needs only the 16:9 video.
 vertical cut for Shorts.
 
 ## Rules the video has to meet (from the official rules)
