@@ -209,9 +209,9 @@ describe('a question never logs money', () => {
 })
 
 describe('an investing answer starts from the user\'s own numbers', () => {
-  it('states net worth, liquid months, invested and the crypto share, computed, in both languages', () => {
+  it('states net worth, liquid, investments and the crypto share, computed, in both languages', () => {
     const s = { lang: 'en', currency: 'USD', monthlySpend: 2367, netWorth: { assets: 32418, debts: 9124, net: 23293.75, liquid: 23007.37, invested: 9410.54, crypto: 2112.31, cryptoShare: 0.065 } } as unknown as Parameters<typeof investingFacts>[0]
-    expect(investingFacts(s)).toBe('Your numbers: net worth $23,294, $23,007 liquid (about 10 months of spending), $7,298 in investments and $2,112 in crypto (6.5%).')
+    expect(investingFacts(s)).toBe('Your numbers: net worth $23,294, $23,007 liquid, $7,298 in investments and $2,112 in crypto (6.5%).')
     expect(investingFacts({ ...s, lang: 'es' })).toContain('en cripto (6.5 %)')
   })
 })

@@ -121,12 +121,11 @@ const QUESTION = /\?\s*$|^\s*¿|^\s*(how|what|where|when|why|which|should|could|
 export function investingFacts(s: Snapshot): string {
   const m = (n: number) => formatMoney(Math.round(n), s.currency, s.lang)
   const w = s.netWorth
-  const months = s.monthlySpend > 0 ? Math.round(w.liquid / s.monthlySpend) : null // «about»: the nearest month
   const pct = Math.round(w.cryptoShare * 1000) / 10
-  // Split as Wealth shows it (investments, then crypto), so each figure matches a figure on screen.
+  // Only figures the Wealth page shows, split the same way (investments, then crypto).
   return s.lang === 'es'
-    ? `Tus números: patrimonio ${m(w.net)}, ${m(w.liquid)} líquidos${months !== null ? ` (unos ${months} meses de gasto)` : ''}, ${m(w.invested - w.crypto)} en inversiones y ${m(w.crypto)} en cripto (${pct} %).`
-    : `Your numbers: net worth ${m(w.net)}, ${m(w.liquid)} liquid${months !== null ? ` (about ${months} months of spending)` : ''}, ${m(w.invested - w.crypto)} in investments and ${m(w.crypto)} in crypto (${pct}%).`
+    ? `Tus números: patrimonio ${m(w.net)}, ${m(w.liquid)} líquidos, ${m(w.invested - w.crypto)} en inversiones y ${m(w.crypto)} en cripto (${pct} %).`
+    : `Your numbers: net worth ${m(w.net)}, ${m(w.liquid)} liquid, ${m(w.invested - w.crypto)} in investments and ${m(w.crypto)} in crypto (${pct}%).`
 }
 
 export function isInvestingQuestion(message: string): boolean {
