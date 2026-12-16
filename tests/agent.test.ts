@@ -139,6 +139,14 @@ describe('checking what a model proposes', () => {
     expect(readAgentReply('ok {"answer":"Done.","actions":[{"type":"open","tab":"wealth"}]} bye', base)).toEqual({ answer: 'Done.', actions: [{ type: 'open', tab: 'wealth' }] })
     expect(readAgentReply('Just words {not json}', base)).toEqual({ answer: 'Just words {not json}', actions: [] })
   })
+
+  it('never shows the user raw JSON: fences, trailing commas, prose with braces, a cut-off reply', () => {
+    // Seen live (2026-12-16): the CFO answer showed as {"answer":…,"actions":[…]} on screen.
+    expect(readAgentReply('```json\n{"answer":"Runway is 14.8 months.","actions":[],}\n```', base)).toEqual({ answer: 'Runway is 14.8 months.', actions: [] })
+    expect(readAgentReply('{"answer":"Cut {marketing} 10%.","actions":[]} Note: {see below}', base)).toEqual({ answer: 'Cut {marketing} 10%.', actions: [] })
+    expect(readAgentReply('{"answer":"Your runway is 14.8 months, \\"tight\\".","actions":[{"type":"add_entries","entries":[{"kind":"exp', base)).toEqual({ answer: 'Your runway is 14.8 months, "tight".', actions: [] })
+    expect(readAgentReply('{"actions":[{"type":"open","tab":"wea', base)).toEqual({ answer: '', actions: [] })
+  })
 })
 
 describe('the agent as a startup CFO', () => {

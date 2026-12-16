@@ -67,15 +67,46 @@ export function sanitizeActions(raw: unknown, s: Snapshot): AgentAction[] {
 /** The JSON object inside a model's answer: `{answer, actions}`, or the whole text as the answer. */
 export function readAgentReply(out: string, s: Snapshot): { answer: string; actions: AgentAction[] } {
   const start = out.indexOf('{')
-  const end = out.lastIndexOf('}')
-  if (start >= 0 && end > start) {
-    try {
-      const raw = JSON.parse(out.slice(start, end + 1)) as { answer?: unknown; actions?: unknown }
-      const answer = text(raw.answer, 1200)
-      if (answer || Array.isArray(raw.actions)) return { answer, actions: sanitizeActions(raw.actions, s) }
-    } catch {
-      // Not JSON after all: fall through and keep the prose.
+  if (start >= 0) {
+    // The first balanced object (prose with its own braces may follow it), then the same text with
+    // the usual model slips repaired: code fences and trailing commas.
+    const object = balanced(out, start)
+    for (const candidate of [object, object?.replace(/,\s*([}\]])/g, '$1')]) {
+      if (!candidate) continue
+      try {
+        const raw = JSON.parse(candidate) as { answer?: unknown; actions?: unknown }
+        const answer = text(raw.answer, 1200)
+        if (answer || Array.isArray(raw.actions)) return { answer, actions: sanitizeActions(raw.actions, s) }
+      } catch {
+        // Try the next candidate.
+      }
     }
+    // Broken or cut-off JSON: keep the answer if it can be read, and never show the user raw JSON.
+    const quoted = /"answer"\s*:\s*"((?:\\.|[^"\\])*)"/.exec(out)?.[1]
+    if (quoted !== undefined) {
+      try {
+        return { answer: text(JSON.parse(`"${quoted}"`), 1200), actions: [] }
+      } catch {
+        return { answer: text(quoted.replace(/\\"/g, '"'), 1200), actions: [] }
+      }
+    }
+    if (/^\s*(```(json)?\s*)?\{\s*"/.test(out)) return { answer: '', actions: [] }
   }
   return { answer: out.trim().slice(0, 1200), actions: [] }
+}
+
+/** The text of the JSON object that opens at `start`, braces inside strings ignored; null if it never closes. */
+function balanced(out: string, start: number): string | null {
+  let depth = 0
+  let inString = false
+  for (let i = start; i < out.length; i++) {
+    const c = out[i]
+    if (inString) {
+      if (c === '\\') i++
+      else if (c === '"') inString = false
+    } else if (c === '"') inString = true
+    else if (c === '{') depth++
+    else if (c === '}' && --depth === 0) return out.slice(start, i + 1)
+  }
+  return null
 }

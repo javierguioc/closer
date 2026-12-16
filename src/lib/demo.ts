@@ -205,7 +205,7 @@ function startupDemo(today: string, lang: 'en' | 'es'): DemoData {
     id: 'demo-startup',
     mode: 'startup',
     kind: 'runway',
-    title: es ? '18 meses de runway' : '18 months of runway',
+    title: es ? 'Meta: 18 meses de runway' : 'Goal: 18 months of runway',
     target: 18,
     currency: 'USD',
     startingAmount: 420_000,

@@ -92,7 +92,7 @@ function Main() {
     <div className="mx-auto max-w-lg px-4 pb-[calc(11rem+env(safe-area-inset-bottom))] pt-4">
       {mode === 'demo' && (
         <div role="note" className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-2 text-xs text-amber-100">
-          <span>{t.demoBanner}</span>
+          <span>{goal?.mode === 'family' ? t.demoBannerFamily : goal?.mode === 'startup' ? t.demoBannerStartup : t.demoBanner}</span>
           <button onClick={exit} className={`shrink-0 rounded-md font-semibold underline ${focusRing}`}>
             {t.exitDemo}
           </button>

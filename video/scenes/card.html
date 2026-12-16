@@ -29,6 +29,9 @@
   .beat { position: absolute; inset: 0; display: grid; place-items: center; padding: 110px; opacity: 0;
     transform: scale(.9); filter: blur(14px); transition: opacity .55s ease, transform .8s cubic-bezier(.16,1,.3,1), filter .6s ease; }
   .beat.on { opacity: 1; transform: none; filter: none; }
+  /* A slow push-in on the live beat, so a held card still moves. */
+  .beat.on > * { animation: push 7s linear forwards; }
+  @keyframes push { from { transform: scale(1); } to { transform: scale(1.08); } }
   .beat.off { opacity: 0; transform: scale(1.18); filter: blur(18px); transition-duration: .45s; }
 
   /* Kinetic type: each word rises out of a blur, with a little overshoot. */
@@ -38,6 +41,11 @@
   h1 { font-size: 104px; line-height: 1.04; font-weight: 900; letter-spacing: -3px; text-align: center; max-width: 1600px; }
   h2 { font-size: 68px; font-weight: 900; letter-spacing: -1.5px; text-align: center; line-height: 1.1; }
   .grad { background: linear-gradient(100deg,#fff 0%,#d1fae5 40%,#6ee7b7 70%,#fff 100%); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
+  /* Kinetic gradient text: each word carries its own gradient. Clipped on the parent, the gradient
+     was painted from the words' untransformed glyphs and piled them up while they rose in. */
+  .grad:has(.w) { background: none; color: inherit; animation: none; }
+  .grad .w { background: linear-gradient(100deg,#fff 0%,#d1fae5 40%,#6ee7b7 70%,#fff 100%); background-size: 250% 100%;
     -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
   @keyframes shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
   .muted { color: var(--muted); }
@@ -130,7 +138,7 @@ const CARDS = {
       <div class="track"><div class="fill"></div><div class="dot"></div><div class="flag">🏁</div></div>
       <p class="small muted">The closer the goal, the harder we push · Hull, 1932 · Kivetz, Urminsky &amp; Zheng, 2006</p></div>`,
     `<div class="row"><svg class="ring" viewBox="0 0 470 470"><circle class="trk" cx="235" cy="235" r="195"/><circle class="bar" cx="235" cy="235" r="195"/></svg>
-      <div class="col" style="align-items:flex-start"><div class="pct"><span data-count="31">0</span>%</div><div class="pill">closer today ↑</div>
+      <div class="col" style="align-items:flex-start"><div class="pct"><span data-count="31">0</span>%</div><div class="pill">of the way ↑</div>
       <h2 class="kt" style="text-align:left;font-size:54px;margin-top:30px">How close you are. Every single day.</h2></div></div>`,
   ],
   '02-problem': [
@@ -146,7 +154,7 @@ const CARDS = {
     `<div class="col"><div class="kicker">The aha moment</div><h1 class="kt">Remember that <span class="grad">bug?</span></h1></div>`,
     `<div class="col"><h2 class="pop">Receipt total <span class="bad">$1,750</span> → <span class="grad">$17.50</span></h2><h2 class="pop" style="margin-top:56px">«doña Rosa» → <span class="muted">??? not food, not fun</span></h2></div>`,
     `<div class="col"><h2>«doña Rosa», measured with Titan Embeddings</h2><div class="bars"><div class="bar-row"><span>your own history</span><i class="h"></i><b>0.55</b></div><div class="bar-row"><span>“food”</span><i class="f"></i><b class="muted">0.15</b></div></div></div>`,
-    `<div class="col"><h1 class="kt grad">Learns from your corrections first.</h1><p class="small muted">one fix · one test · redeployed in a minute · 12/12 live</p></div>`,
+    `<div class="col"><h1 class="kt grad">Learns from your corrections first.</h1><h2 class="pop" style="margin-top:44px;font-size:52px">next «doña Rosa» → <span class="grad">the category you gave it</span></h2><p class="small muted">one fix · one test · redeployed in a minute · 12/12 live</p></div>`,
   ],
   '13-close': [
     `<div class="vs"><div class="old pop">Expense apps:<br/>where your money went.</div><div class="new pop">Closer:<br/>how close you are.</div></div>`,
@@ -154,10 +162,15 @@ const CARDS = {
     `<div class="col"><div class="logo"><b>C</b><span class="kt">Every day, closer.</span></div><div class="tag pop">#AWSAmplifyCompetition</div></div>`,
   ],
 }
+// The backdrop for app scenes (record.mjs screenshots it): the live background and a lit frame
+// where compose.mjs places the app column (x 130, 848 wide).
+CARDS.appbg = [
+  `<div style="position:absolute;left:118px;top:-30px;width:872px;height:1140px;border-radius:44px;border:2px solid rgba(52,211,153,.35);box-shadow:0 0 120px rgba(16,185,129,.28),inset 0 0 60px rgba(16,185,129,.08);background:#070b0a"></div>`,
+]
 // The YouTube thumbnail (record.mjs screenshots it): one big number, one promise, the AWS badges.
 CARDS.thumb = [
   `<div class="row" style="gap:90px"><div style="position:relative"><svg class="ring" viewBox="0 0 470 470" style="width:620px;height:620px"><circle class="trk" cx="235" cy="235" r="195"/><circle class="bar" cx="235" cy="235" r="195"/></svg>
-    <div style="position:absolute;inset:0;display:grid;place-items:center"><div class="col"><div class="pct" style="font-size:190px"><span data-count="31">0</span>%</div><div class="pill">closer today ↑</div></div></div></div>
+    <div style="position:absolute;inset:0;display:grid;place-items:center"><div class="col"><div class="pct" style="font-size:190px"><span data-count="31">0</span>%</div><div class="pill">of the way ↑</div></div></div></div>
     <div class="col" style="align-items:flex-start;max-width:900px"><h1 style="text-align:left;font-size:120px">Stop tracking.<br/><span class="grad">Get closer.</span></h1>
     <div class="badges" style="justify-content:flex-start"><div class="badge pop">AWS Amplify</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">AI agent</div></div></div></div>`,
 ]
@@ -190,7 +203,7 @@ els.forEach((el) => el.querySelectorAll('.kt').forEach((kt) => {
   walk(kt)
 }))
 function countUp(el) {
-  const to = Number(el.dataset.count), t0 = performance.now(), d = 1300
+  const to = Number(el.dataset.count), t0 = performance.now(), d = 750
   const tick = (now) => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(tick) }
   requestAnimationFrame(tick)
 }
@@ -205,14 +218,14 @@ function typeTerm(el, span) {
 }
 window.__start = () => {
   els.forEach((el, i) => {
-    const t = starts[i] ?? i * 3
+    const t = Math.max(0, (starts[i] ?? i * 3) - (el.querySelector('[data-count]') ? 1 : 0))
     const span = Math.max(1.2, (ends[i] || t + 3) - t)
     setTimeout(() => {
       els.forEach((x, j) => { if (j < i) { x.classList.remove('on'); x.classList.add('off') } })
       el.classList.add('on')
       const words = el.querySelectorAll('.kt .w')
       words.forEach((w, k) => setTimeout(() => w.classList.add('in'), 120 + (k * span * 0.75 * 1000) / Math.max(1, words.length)))
-      el.querySelectorAll('[data-count]').forEach((c) => setTimeout(() => countUp(c), 300))
+      el.querySelectorAll('[data-count]').forEach((c) => setTimeout(() => countUp(c), 80))
       const term = el.querySelector('#term')
       if (term) typeTerm(term, span)
     }, t * 1000)
