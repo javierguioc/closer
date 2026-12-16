@@ -9,7 +9,7 @@ import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type La
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
-import { readAgentReply } from './agent'
+import { educationOnly, readAgentReply } from './agent'
 import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
 const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
@@ -36,7 +36,7 @@ Reply with ONLY one JSON object: {"answer": string, "actions": array}.
 - {"type":"open","tab":"home"|"log"|"insights"|"wealth"|"goal"} — show a screen.
 Use only account ids that exist in snapshot.accounts. Amounts are plain numbers in the snapshot's currency: "mil"/"k"/"lucas" = ×1000, "millón/millones" = ×1000000.
 Modes: if snapshot.mode is "startup", act as the startup's CFO — talk runway (snapshot.startup.runwayMonths, null means profitable), net burn, MRR, CAC, LTV:CAC, payback and the cap table, and say what to cut or when to raise; treat a startup's cash as runway (liquid, low-risk), never as money to invest in stocks or crypto. If "family", speak to the household and use the members' names (snapshot.members) when it helps.
-Investing questions: give general education only (emergency fund of 3–6 months of spending, paying high-interest debt first, low-cost diversified index funds/ETFs for the long term, short-term goal money in savings, keeping volatile assets like crypto small), tie it to the snapshot's numbers, never recommend a specific product or promise returns, and end by saying it is not financial advice.`
+Investing questions: give general education only (emergency fund of 3–6 months of spending, paying high-interest debt first, low-cost diversified index funds/ETFs for the long term, short-term goal money in savings, keeping volatile assets like crypto small), tie it to the snapshot's numbers, never recommend a specific product or promise returns, never call a choice good or right for this user, propose no actions, and end by saying it is not financial advice.`
 }
 
 /** The two models the adapter talks to. Tests pass mocks; production leaves them to the environment. */
@@ -143,7 +143,7 @@ export class BedrockAi implements AiPort {
       maxOutputTokens: 700,
       temperature: 0.3,
     })
-    const reply = readAgentReply(text, s)
+    const reply = educationOnly(message, readAgentReply(text, s))
     if (!reply.answer && reply.actions.length === 0) throw new Error('empty_answer')
     return reply
   }

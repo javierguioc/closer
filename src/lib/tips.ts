@@ -121,7 +121,7 @@ export function dailyTips(x: TipInput): Tip[] {
     const left = x.allowance - x.spentToday
     tips.push(
       left >= 0
-        ? { id: 'today', tone: 'good', rank: 4, text: es ? `Hoy te quedan ${m(left)} para gastar sin frenar tu meta.` : `You can still spend ${m(left)} today without slowing your goal.` }
+        ? { id: 'today', tone: 'good', rank: 4, text: es ? `Hoy te quedan ${formatMoney(left, x.goal.currency, x.lang)} para gastar sin frenar tu meta.` : `You can still spend ${formatMoney(left, x.goal.currency, x.lang)} today without slowing your goal.` }
         : { id: 'today', tone: 'warn', rank: 1.5, text: es ? `Hoy vas ${m(-left)} por encima de tu margen. Mañana es un buen día para un día tranquilo.` : `Today you're ${m(-left)} over your daily room. Tomorrow is a good day for a quiet day.` },
     )
   }

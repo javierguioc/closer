@@ -1,7 +1,8 @@
 // The video, as data: one entry per scene, in order. `lines` is the narration, one caption per
 // line (each line is synthesized on its own, so captions are timed exactly). `kind` says where the
 // picture comes from: `card` is a motion-graphics card from scenes/card.html, `app` is the live app
-// driven by record.mjs. `chapter` starts a YouTube chapter at that scene. Edit this file, then `npm run video` rebuilds only what changed.
+// driven by record.mjs; app scenes sit in a column beside big captions unless `layout: 'full'`,
+// and `photo` shows an image beside the app. `chapter` starts a YouTube chapter at that scene. Edit this file, then `npm run video` rebuilds only what changed.
 export const SCENES = [
   {
     id: '01-hook',
@@ -28,9 +29,9 @@ export const SCENES = [
     chapter: 'Demo: today, logging, receipts',
     kind: 'app',
     lines: [
-      'This is Alex, an invented user saving for a down payment.',
+      'This is Alex, saving for a down payment.',
       'Almost a third of the way there, more than a hundred dollars closer today, and a daily streak to protect.',
-      'Plus a forecast of the arrival date, with a confidence band.',
+      'Plus a forecast of the arrival date, with a ninety percent range.',
     ],
   },
   {
@@ -43,6 +44,7 @@ export const SCENES = [
   },
   {
     id: '05-receipt',
+    photo: 'tests/fixtures/receipt.jpg',
     kind: 'app',
     lines: ['Or snap a receipt. Nova reads the total, the store and the category, and nothing is saved until you add it.'],
   },
@@ -62,12 +64,17 @@ export const SCENES = [
     ],
   },
   {
-    id: '08-startup',
+    id: '08-family',
     chapter: 'Families, startups, net worth',
     kind: 'app',
+    lines: ['It isn’t only personal: a family shares one goal and sees who spends what.'],
+  },
+  {
+    id: '08-startup',
+    kind: 'app',
     lines: [
-      'It isn’t only personal. Families share goals, and for a startup, the goal is runway.',
-      'Burn, MRR, LTV to CAC, and an AI that answers like a CFO.',
+      'For a startup, the goal is runway.',
+      'Burn, MRR, LTV to CAC, and an AI that answers like a CFO: ask for your runway, and it tells you what to cut.',
     ],
   },
   {
@@ -77,13 +84,14 @@ export const SCENES = [
   },
   {
     id: '10-architecture',
+    layout: 'full',
     chapter: 'How it is built on AWS',
     kind: 'app',
     lines: [
       'Under the hood, Closer is one serverless app.',
       'AWS Amplify Gen 3 gives it hosting, Postgres, sign-in and row-level security, so every row belongs to exactly one person.',
       'Amazon Bedrock runs Nova Lite for the agent and the receipts, and Titan Text Embeddings for the categories: pay per call, no GPUs to run.',
-      'The AI sits behind one port, so the model is configuration, not code. Clean architecture, with SOLID principles you can check file by file.',
+      'The AI sits behind one port, so the model is configuration, not code.',
     ],
   },
   {
@@ -91,7 +99,7 @@ export const SCENES = [
     chapter: 'Shipping fast, with proof',
     kind: 'card',
     lines: [
-      'And shipping is fast: from a terminal to a global URL in about a minute, with five database migrations applied in twenty-two seconds.',
+      'And shipping is fast: from a terminal to a global URL in about a minute.',
       'One hundred eighty-three automated tests, and twelve live AI checks against Bedrock.',
     ],
   },
@@ -128,10 +136,11 @@ export const CAPTION_FIXES = [
   ['two hundred dollars', '$200'],
   ['One hundred eighty-three automated tests', '183 automated tests'],
   ['twelve live AI checks', '12 live AI checks'],
-  ['five database migrations applied in twenty-two seconds', '5 database migrations applied in 22 seconds'],
+  ['a ninety percent range', 'a 90% range'],
 ]
 
-export const VOICE = { engine: 'generative', voiceId: 'Matthew', region: 'us-east-1' }
+// rate: 95 % keeps the narration under 175 words a minute (D2 in RUBRIC.md) without sounding slow.
+export const VOICE = { engine: 'generative', voiceId: 'Matthew', region: 'us-east-1', rate: '95%' }
 /** Seconds of silence after each line, and after the last line of a scene. */
-export const GAP = 0.25
-export const TAIL = 0.45
+export const GAP = 0.2
+export const TAIL = 0.3

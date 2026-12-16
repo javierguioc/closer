@@ -44,13 +44,23 @@ const assTime = (s) => {
   return `${Math.floor(cs / 360000)}:${p(Math.floor(cs / 6000) % 60)}:${p(Math.floor(cs / 100) % 60)}.${p(cs % 100)}`
 }
 
+/** Where an app column sits: cropped from the recording, placed on the backdrop (see card.html). */
+const COLUMN = { from: 536, width: 848, at: 130 }
+/** The text area beside the column. */
+const SIDE_X = 1060
+
 /**
- * Word-by-word captions: each narration line is cut into short chunks (at most 5 words) shown
- * big in the lower third, and each word lights up in the brand green as it is spoken (ASS
- * karaoke). Polly's generative voice gives no word marks, so a line's time is shared among its
- * words by length, with a little extra after commas and full stops.
+ * Word-by-word captions: each narration line is cut into chunks and each word lights up in the
+ * brand green as it is spoken (ASS karaoke). Polly's generative voice gives no word marks, so a
+ * line's time is shared among its words by length, with a little extra after punctuation.
+ * `bottom`: short chunks (≤ 5 words) on a dark box in the lower third, for full-frame scenes.
+ * `side`: bigger chunks (≤ 9 words) beside the app column, with a «live» label above; `low` moves
+ * them down when a photo sits beside the app.
  */
-function karaoke(lines) {
+function karaoke(lines, { mode = 'bottom', low = false, duration = 0 } = {}) {
+  const side = mode === 'side'
+  const maxWords = side ? 9 : 5
+  const maxChars = side ? 46 : 30
   const events = []
   for (const l of lines) {
     const words = caption(l.text).split(/\s+/).filter(Boolean)
@@ -68,7 +78,7 @@ function karaoke(lines) {
       const chunk = [timed[i]]
       let chars = timed[i].w.length
       i++
-      while (i < timed.length && chunk.length < 5 && chars + timed[i].w.length < 30 && !/[.,:;!?]$/.test(chunk[chunk.length - 1].w)) {
+      while (i < timed.length && chunk.length < maxWords && chars + timed[i].w.length < maxChars && !/[.,:;!?]$/.test(chunk[chunk.length - 1].w)) {
         chars += timed[i].w.length + 1
         chunk.push(timed[i++])
       }
@@ -77,8 +87,15 @@ function karaoke(lines) {
   }
   // Hold each chunk until the next one starts (no flicker in short pauses).
   events.forEach((e, i) => { if (events[i + 1] && events[i + 1].start - e.end < 0.6) e.end = events[i + 1].start })
-  const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Segoe UI Black,62,&H0099D334,&H00FFFFFF,&H260A0B07,&H00000000,0,0,0,0,100,100,0,0,3,16,0,2,120,120,58,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`
-  return head + events.map((e) => `Dialogue: 0,${assTime(e.start)},${assTime(e.end)},Word,,0,0,0,,${e.text}`).join('\n') + '\n'
+  const style = side ? (low ? 'SideLow' : 'Side') : 'Word'
+  const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Word,Segoe UI Black,62,&H0099D334,&H00FFFFFF,&H260A0B07,&H00000000,0,0,0,0,100,100,0,0,3,16,0,2,120,120,58,1
+Style: Side,Segoe UI Black,74,&H0099D334,&H00FFFFFF,&H00100B07,&H99000000,0,0,0,0,100,100,0,0,1,0,3,4,${SIDE_X},90,0,1
+Style: SideLow,Segoe UI Black,64,&H0099D334,&H00FFFFFF,&H00100B07,&H99000000,0,0,0,0,100,100,0,0,1,0,3,1,${SIDE_X},90,120,1
+Style: Label,Segoe UI Semibold,30,&H0051C4F5,&H0051C4F5,&H00100B07,&H00000000,0,0,0,0,100,100,3,0,1,0,0,7,${SIDE_X},90,90,1
+\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`
+  const label = side ? [`Dialogue: 1,${assTime(0)},${assTime(duration)},Label,,0,0,0,,● LIVE · closer.amplify.app`] : []
+  return head + [...label, ...events.map((e) => `Dialogue: 0,${assTime(e.start)},${assTime(e.end)},${style},,0,0,0,,${e.text}`)].join('\n') + '\n'
 }
 
 /**
@@ -86,8 +103,9 @@ function karaoke(lines) {
  * out; pan between targets. Shots closer than 0.8 s apart are one move. The input is upscaled 2×
  * first so the crop moves in half pixels (zoompan rounds to whole pixels, which looks jittery).
  */
-function camera(shots) {
-  if (!shots?.length) return ''
+function camera(shots, w = 1920, h = 1080, dx = 0, d = 10) {
+  // A slow push-in under everything (5 % over the scene), so the picture is never still.
+  shots = shots?.length ? shots : [{ t: 0, x: dx + w / 2, y: h / 2, zoom: 1, hold: 0 }]
   const ease = (x) => `(${x})*(${x})*(3-2*(${x}))`
   const ramp = (from, len) => ease(`clip((it-${from.toFixed(2)})/${len},0,1)`)
   const groups = []
@@ -99,13 +117,14 @@ function camera(shots) {
       g.zoom = Math.max(g.zoom, c.zoom)
     } else groups.push({ start: c.t, end, zoom: c.zoom })
   }
-  const z = `1${groups.map((g) => `+${(g.zoom - 1).toFixed(2)}*${ramp(g.start, 0.7)}*${ease(`clip((${g.end.toFixed(2)}-it)/0.6,0,1)`)}`).join('')}`
-  const axis = (k) => `${(shots[0][k] * 2).toFixed(1)}${shots.slice(1).map((c, i) => `+${((c[k] - shots[i][k]) * 2).toFixed(1)}*${ramp(c.t, 0.7)}`).join('')}`
-  return `,scale=3840:2160:flags=lanczos,zoompan=z='${z}':x='clip(${axis('x')}-iw/zoom/2,0,iw-iw/zoom)':y='clip(${axis('y')}-ih/zoom/2,0,ih-ih/zoom)':d=1:s=1920x1080:fps=30`
+  const z = `1+${(0.05 / d).toFixed(5)}*it${groups.map((g) => `+${(g.zoom - 1).toFixed(2)}*${ramp(g.start, 0.7)}*${ease(`clip((${g.end.toFixed(2)}-it)/0.6,0,1)`)}`).join('')}`
+  const off = { x: dx, y: 0 }
+  const axis = (k) => `${((shots[0][k] - off[k]) * 2).toFixed(1)}${shots.slice(1).map((c, i) => `+${((c[k] - shots[i][k]) * 2).toFixed(1)}*${ramp(c.t, 0.7)}`).join('')}`
+  return `,scale=${w * 2}:${h * 2}:flags=lanczos,zoompan=z='${z}':x='clip(${axis('x')}-iw/zoom/2,0,iw-iw/zoom)':y='clip(${axis('y')}-ih/zoom/2,0,ih-ih/zoom)':d=1:s=${w}x${h}:fps=30`
 }
 
 /** How much of the groove plays under each scene (0 = pad only, 1 = full). */
-const ENERGY = { '01-hook': 0.15, '02-problem': 0.4, '03-today': 0.7, '04-log': 0.75, '05-receipt': 0.75, '06-shortcut': 0.85, '07-agent': 0.85, '08-startup': 0.9, '09-wealth': 0.9, '10-architecture': 0.6, '11-speed': 1, '12-aha': 0.2, '13-close': 1 }
+const ENERGY = { '01-hook': 0.15, '02-problem': 0.4, '03-today': 0.7, '04-log': 0.75, '05-receipt': 0.75, '06-shortcut': 0.85, '07-agent': 0.85, '08-family': 0.9, '08-startup': 0.9, '09-wealth': 0.9, '10-architecture': 0.6, '11-speed': 1, '12-aha': 0.2, '13-close': 1 }
 
 mkdirSync(OUT, { recursive: true })
 const SEG = join(BUILD, 'segments')
@@ -126,14 +145,23 @@ for (const scene of SCENES) {
   if (scene.id === '12-aha') marks.impacts.push(clock + t.lines[0].start + 0.3)
   if (scene.id === '13-close') marks.impacts.push(clock + t.lines[t.lines.length - 1].start)
   const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text)) }))
-  writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines))
+  const side = scene.kind === 'app' && scene.layout !== 'full'
+  writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines, { mode: side ? 'side' : 'bottom', low: Boolean(scene.photo), duration: t.duration }))
   all.push(...cues.map((c) => ({ ...c, start: c.start + clock, end: c.end + clock })))
   const d = t.duration
-  const video = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS${camera(shots)},fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
+  const base = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS`
+  const finish = `fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
+  // Side layout: the app column (with its camera) on the backdrop, the captions beside it, and an
+  // optional photo (the receipt) above them.
+  const video = !side
+    ? `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
+    : `${base},crop=${COLUMN.width}:1080:${COLUMN.from}:0${camera(shots, COLUMN.width, 1080, COLUMN.from, d)}[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
+      (scene.photo ? `[3:v]scale=-1:560,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[ph];[m0][ph]overlay=${SIDE_X}:110[m1];[m1]` : '[m0]') + finish
+  const extra = side ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'appbg.png'), ...(scene.photo ? ['-loop', '1', '-framerate', '30', '-i', join(DIR, '..', scene.photo)] : [])] : []
   const out = `${scene.id}.ts`
   if (!ONLY || ONLY.includes(scene.id)) execFileSync(
     ffmpeg,
-    ['-y', '-hide_banner', '-loglevel', 'error', '-ss', offset.toFixed(3), '-i', join(BUILD, 'video', `${scene.id}.webm`), '-i', join(BUILD, 'audio', scene.id, 'scene.wav'),
+    ['-y', '-hide_banner', '-loglevel', 'error', '-ss', offset.toFixed(3), '-i', join(BUILD, 'video', `${scene.id}.webm`), '-i', join(BUILD, 'audio', scene.id, 'scene.wav'), ...extra,
       '-filter_complex', video, '-map', '[v]', '-map', '1:a', '-t', d.toFixed(3),
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-threads', '4', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', out],
     { cwd: SEG, stdio: ['ignore', 'inherit', 'inherit'] },
@@ -166,7 +194,9 @@ const target = 'I=-14:TP=-2:LRA=11'
 const probe = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-i', 'mix.wav', '-af', `loudnorm=${target}:print_format=json`, '-f', 'null', '-'], { cwd: SEG, encoding: 'utf8' }).stderr
 const ln = JSON.parse(probe.slice(probe.lastIndexOf('{'), probe.lastIndexOf('}') + 1))
 const norm = `loudnorm=${target}:measured_I=${ln.input_i}:measured_TP=${ln.input_tp}:measured_LRA=${ln.input_lra}:measured_thresh=${ln.input_thresh}:offset=${ln.target_offset}:linear=true`
-run(['-loglevel', 'error', '-i', 'joined.mp4', '-i', 'mix.wav', '-af', norm, '-ar', '48000',
+// A limiter at 4× the sample rate, a 16 kHz low-pass and a second limiter keep the AAC file under
+// −1 dBTP (the native encoder overshot by up to 2 dB on the SFX transients).
+run(['-loglevel', 'error', '-i', 'joined.mp4', '-i', 'mix.wav', '-af', `${norm},aresample=192000,alimiter=limit=0.75:attack=1:release=50:level=false,aresample=48000,lowpass=f=16000,alimiter=limit=0.7:level=false`, '-ar', '48000',
   '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', join(OUT, 'closer-demo.mp4')])
 writeFileSync(join(BUILD, 'marks.json'), JSON.stringify(marks))
 

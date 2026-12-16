@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { readAgentReply, sanitizeActions } from '@/lib/ai/agent'
+import { educationOnly, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
 import { findAccounts, LocalAi } from '@/lib/ai/local'
 import type { Snapshot } from '@/lib/ai/port'
 
@@ -182,5 +182,17 @@ describe('the agent as a startup CFO', () => {
   it('still logs startup spending as business categories', async () => {
     const r = await ask('google ads 1200 and aws 3000', st)
     expect(r.actions[0]).toMatchObject({ type: 'add_entries', entries: [{ category: 'marketing', amount: 1_200 }, { category: 'software', amount: 3_000 }] })
+  })
+})
+
+describe('investing questions get education, never a move', () => {
+  const move = { answer: 'Index funds are…', actions: [{ type: 'transfer' as const, fromAccountId: 'chk', toAccountId: 'inv', amount: 200, note: 'index fund' }] }
+  it('drops every proposed action for an investing question, in English and Spanish', () => {
+    expect(educationOnly('Where could I invest?', move).actions).toEqual([])
+    expect(educationOnly('¿Dónde podría invertir?', move).actions).toEqual([])
+    expect(educationOnly('should I buy an ETF', move).actions).toEqual([])
+  })
+  it('keeps actions for everything else', () => {
+    expect(educationOnly('Move 200 from checking to savings', move).actions).toHaveLength(1)
   })
 })

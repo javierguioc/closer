@@ -64,7 +64,7 @@ checked on the extracted frames and the narration, with the evidence written in 
 | A3 | An open loop, paid off | Auto: the promise and the payoff lines are both in the script | 3 |
 | A4 | One aha moment with a concrete number | Review: the before/after number on screen | 4 |
 | A5 | CTA: URL and hashtag on screen ≥ 3 s | Auto: the close's URL and hashtag beats last ≥ 3 s | 3 |
-| A6 | Pacing: no frozen picture ≥ 3 s | Auto: ffmpeg `freezedetect` finds none | 5 |
+| A6 | Pacing: no still picture ≥ 3 s | Auto: `freezedetect` at −50 dB on a 96×54 copy finds none (calibrated: a clip of the bare animated background counts as still at −50 dB, so only real changes count) | 5 |
 
 ### B. Fit with the judging (25)
 | ID | Criterion | Test | Pts |
@@ -102,7 +102,7 @@ checked on the extracted frames and the narration, with the evidence written in 
 | E1 | Thumbnail 1280×720 | Auto: `video/out/thumbnail.png` | 3 |
 | E2 | Description: hashtag first, chapters from 0:00 each ≥ 10 s, links | Auto: `video/out/youtube.txt` | 3 |
 | E3 | Captions burned in and as `.srt` | Auto | 2 |
-| E4 | Rebuilt from the repo with one command | Auto: `npm run video` exists and runs the four steps | 2 |
+| E4 | Rebuilt and scored from the repo with one command | Auto: `npm run video` runs voice, record, compose, transcribe and check | 2 |
 
 ## 3. Score
 
@@ -113,7 +113,10 @@ evidence. History:
 |---|---|---|---|
 | v3 (2026-12-16) | 68 (33 automatic + 35 reviewed) | C3 loudness −22 LUFS; C4 no stems; C6 no camera in Today and Architecture; C8 no marks; D1 never transcribed; E1 no thumbnail; E2 no description; B2 Bedrock's why unsaid; D3 the live page said 35/35 | (baseline) |
 | v4.1 | 89 | C4 music only 8.4 LU under the voice | two-pass loudnorm to −14 LUFS; stems; camera on the ring and on each diagram box as it is named; thumbnail card; `youtube.txt` with chapters from the script; Amazon Transcribe check (3.6 % WER); «pay per call, no GPUs to run»; /architecture redeployed with 36/36 |
-| v4.2 | **100** | none | music bed 4.5 dB lower (12.9 LU under the voice) |
+| v4.2 | 100, self-reviewed (rejected) | the reviewed items were the author's own verdicts | music bed 4.5 dB lower (12.9 LU under the voice) |
+| v4.2, review 1 | 97 | D3: 86 % confidence on Today vs a 90 % range in Insights; the startup agent header said 100.0 %; the stats card read 180 and 35/36 | from here the 11 reviewed items are judged by a fresh independent agent that never sees `review.json`; the app's band and agent header fixed and redeployed |
+| v4.3, review 2 | 93 | B4 no family on screen; D3 the 183 counter landed after it was said, «31 % closer today» vs «of the way», $100 vs $99.90 left, net worth never framed, «left to spend today» on a startup | checks made stricter (C1, C5, C6, C8, B3, E4, calibrated A6); the agent shows the cent and a startup's net burn; counters lead their line by 1 s; the net worth framed |
+| v5, review 3 | 90 | B4 the family looked like Alex; C7 gradient headlines piled their glyphs while animating; D3 «18 months of runway» beside 14.8, and the CFO reply showed as raw JSON with «cuts» filed as expenses | the agent never shows raw JSON and proposes entries only for real money; persona banners (Ana and Leo, Nova Labs); the family's «Who spends what»; «Goal: 18 months»; per-word gradients |
 
 ## 4. Limits of this score
 

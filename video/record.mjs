@@ -24,19 +24,24 @@ const APP = {
   '03-today': async ({ page, at, line, begin }) => {
     await page.goto(`${BASE}/?demo`)
     await page.getByRole('slider').waitFor()
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await at(line(1) - 0.2)
-    await glide(page, page.getByText(/of the way/).first(), { steps: 45, zoom: 1.35, hold: 4.5 })
-    await at(line(2))
-    await smoothScroll(page, 360)
-    await at(line(2) + 3.2)
-    await smoothScroll(page, 0)
+    await glide(page, page.getByText(/of the way/).first(), { steps: 45, zoom: 1.35, hold: 3.2 })
+    await at(line(1) + 3.9)
+    const streak = page.getByText('day streak').first()
+    await streak.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    await page.waitForTimeout(450)
+    await glide(page, streak, { steps: 12, zoom: 1.3, hold: 2.0 })
+    await at(line(2) - 0.3)
+    await page.getByText('At your pace you arrive').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   },
   '04-log': async ({ page, at, line, begin }) => {
     await page.goto(`${BASE}/?demo`)
     const box = page.getByRole('textbox', { name: 'What did you spend or earn?' })
     await box.waitFor()
     await box.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await at(0.6)
     await glide(page, box)
@@ -56,6 +61,7 @@ const APP = {
     const box = page.getByRole('textbox', { name: 'What did you spend or earn?' })
     await box.waitFor()
     await box.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await glide(page, page.getByRole('button', { name: 'Log a receipt photo' }))
     await at(0.6)
@@ -66,6 +72,7 @@ const APP = {
     await page.goto(`${BASE}/?demo`)
     const slider = page.getByRole('slider')
     await slider.waitFor()
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await slider.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     await at(0.8)
@@ -86,6 +93,7 @@ const APP = {
     await open.click()
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
     await input.waitFor()
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await at(line(1) - 0.6)
     await glide(page, input, { zoom: 1.3, hold: 4 })
@@ -100,26 +108,58 @@ const APP = {
     await input.pressSequentially('Where could I invest?', { delay: 55 })
     await input.press('Enter')
   },
+  '08-family': async ({ page, at, line, begin }) => {
+    await page.goto(`${BASE}/?demo=family`)
+    await page.getByRole('button', { name: 'Ask Closer AI' }).waitFor()
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
+    begin()
+    // The banner names the family, the ring is their shared home; then who spends what, names in frame.
+    shot(960, 330, 1.25, 1.6)
+    await at(line(0) + 1.7)
+    const nav = page.getByRole('navigation', { name: 'Sections' })
+    await glide(page, nav.getByRole('button', { name: 'Insights' }), { steps: 14, zoom: 1.1, hold: 0.4 })
+    await nav.getByRole('button', { name: 'Insights' }).click()
+    const who = page.getByText('Who spends what').first()
+    await who.waitFor()
+    const card = await who.evaluate((el) => { const r = el.closest('section,article,div[aria-label]')?.getBoundingClientRect() ?? el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
+    shot(card.x, card.y, 1.25, 2.6)
+  },
   '08-startup': async ({ page, at, line, begin }) => {
     await page.goto(`${BASE}/?demo=startup`)
     await page.getByRole('button', { name: 'Ask Closer AI' }).waitFor()
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
-    await at(line(1) - 0.8)
-    await glide(page, page.getByRole('button', { name: 'Ask Closer AI' }))
-    await page.getByRole('button', { name: 'Ask Closer AI' }).click()
+    shot(960, 380, 1.25, 1.8) // the runway ring and its goal
+    // Then what is said: the vital signs (burn, MRR), unit economics (LTV:CAC), then the CFO.
+    await at(line(1) - 0.2)
+    await page.getByText('Vital signs').first().evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    await at(line(1) + 1.6)
+    await page.getByText('Unit economics').first().evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    await at(line(1) + 2.8)
+    await smoothScroll(page, 0)
+    await page.waitForTimeout(500)
+    const ask = page.getByRole('button', { name: 'Ask Closer AI' })
+    await glide(page, ask, { steps: 25 })
+    await ask.click()
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
-    await input.pressSequentially('What’s our runway?', { delay: 50 })
+    await input.pressSequentially('How long is our runway and what should we cut?', { delay: 22 })
     await input.press('Enter')
   },
   '09-wealth': async ({ page, at, scene, begin }) => {
     await page.goto(`${BASE}/?demo`)
     const tabs = page.getByRole('navigation', { name: 'Sections' })
     await tabs.waitFor()
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
-    await glide(page, tabs.getByRole('button', { name: 'Wealth' }))
+    await glide(page, tabs.getByRole('button', { name: 'Wealth' }), { zoom: 1.15, hold: 0.6 })
     await tabs.getByRole('button', { name: 'Wealth' }).click()
+    await page.waitForTimeout(500)
+    {
+      const b = await page.getByText('Net worth').first().boundingBox()
+      if (b) shot(b.x + 250, b.y + 60, 1.3, 2.2)
+    }
     await at(scene.duration * 0.5)
-    await glide(page, tabs.getByRole('button', { name: 'Insights' }))
+    await glide(page, tabs.getByRole('button', { name: 'Insights' }), { zoom: 1.15, hold: 0.6 })
     await tabs.getByRole('button', { name: 'Insights' }).click()
     await at(scene.duration * 0.5 + 1.2)
     await smoothScroll(page, 420)
@@ -131,6 +171,7 @@ const APP = {
     }
     await page.goto(`${BASE}/architecture`)
     await page.locator('figure').waitFor()
+    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await at(line(1) - 0.3)
     await page.locator('figure').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
@@ -143,10 +184,8 @@ const APP = {
     await look(node('Amazon Bedrock'), 1.8, 4.4)
     await at(line(3) + 0.1)
     await look(node('AIPort'), 1.7, 1.6)
-    await at(line(3) + 1.9)
+    await at(line(3) + 1.7)
     await page.locator('#layers-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
-    await at(line(3) + 5.5)
-    await page.locator('#solid-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
   },
 }
 
@@ -270,6 +309,18 @@ for (const scene of SCENES) {
   writeFileSync(join(OUT, `${scene.id}.json`), JSON.stringify({ offset, camera, clicks }))
   console.log(`${scene.id.padEnd(18)} recorded (starts at ${offset.toFixed(1)} s)`)
 }
+// The backdrop for app scenes: the card background with a frame where the app column sits.
+if (!ONLY || ONLY.includes('appbg')) {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  const page = await context.newPage()
+  await page.goto(`${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=appbg&t=0&e=1`)
+  await page.evaluate(() => window.__start())
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: join(BUILD, 'appbg.png') })
+  await context.close()
+  console.log('appbg             video/.build/appbg.png')
+}
+
 // The thumbnail: the thumb card once its animations settle, scaled to YouTube's 1280×720.
 if (!ONLY || ONLY.includes('thumbnail')) {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })

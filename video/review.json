@@ -1,46 +1,14 @@
 {
-  "A1": {
-    "pass": true,
-    "evidence": "frame at 1.5 s: struck-out spending list and «Every money app shows you what you already spent» on screen while it is said"
-  },
-  "A2": {
-    "pass": true,
-    "evidence": "problem 01–02, product 03–09, how it's built 10, proof 11, aha 12, CTA 13"
-  },
-  "A4": {
-    "pass": true,
-    "evidence": "12-aha: «Receipt total $1,750 → $17.50» and the 0.55 vs 0.15 bars on screen"
-  },
-  "B1": {
-    "pass": true,
-    "evidence": "03–10 are Playwright recordings of https://closer.amplify.app, typed and clicked live (Nova answers vary per run)"
-  },
-  "B2": {
-    "pass": true,
-    "evidence": "10: Amplify Gen 3 gives hosting, Postgres, sign-in and row-level security (one owner per row); Bedrock: pay per call, no GPUs to run; one port, so the model is configuration. The camera zooms to each box as it is named"
-  },
-  "B4": {
-    "pass": true,
-    "evidence": "Alex saving for a down payment; families share goals; a startup's runway"
-  },
-  "B5": {
-    "pass": true,
-    "evidence": "07: the agent proposes, the user confirms; 12: Titan embeddings learn from the user's corrections; 10: the model is configuration"
-  },
-  "B6": {
-    "pass": true,
-    "evidence": "11: 183 tests, 12/12 live AI checks, 36/36 use cases; the deploy log with real timings"
-  },
-  "C7": {
-    "pass": true,
-    "evidence": "cards share the brand green, Segoe UI Black, word-by-word rise, count-ups, drifting background and grain"
-  },
-  "C9": {
-    "pass": true,
-    "evidence": "beats zoom and blur through each other; scenes dip for 0.25 s under a whoosh; no hard cut"
-  },
-  "D3": {
-    "pass": true,
-    "evidence": "the live /architecture page now shows 36/36 (redeployed 2026-12-16), matching 11-speed; spoken numbers ($200, $17.50, 0.55/0.15, 183, 12, 22 s) match the screen"
-  }
+  "_source": "Verdicts of an independent reviewer (a separate agent that never saw these files), on the cut of 2026-12-16 (v5, review 3). They are replaced by the next independent review, never edited by the author.",
+  "A1": { "pass": true, "evidence": "At 1.5 s the four-row expense list and 'Every money app shows you what' are on screen; the full claim with 'already spent.' struck through from 2.0 s, while it is spoken" },
+  "A2": { "pass": true, "evidence": "problem 0:00–0:12, product 0:12–0:25, proof 0:25–1:40 and 2:12, build 1:40–2:08, aha 2:18–2:40, CTA 2:45–2:55" },
+  "A4": { "pass": true, "evidence": "2:21–2:29 'Receipt total $1,750 → $17.50' while it is said; from 2:29.6 the 0.55 vs 0.15 bars while those numbers are spoken" },
+  "B1": { "pass": true, "evidence": "0:25–1:40 carry the LIVE badge with a real cursor, Thinking… states, Nova splitting 'almuerzo 14 y uber 9.50' (0:45) and a $200 Confirm card (1:10); the CFO reply at 1:31.5–1:34.5 shows as raw JSON" },
+  "B2": { "pass": true, "evidence": "1:44–2:03 and 2:08–2:12: Amplify Gen 3 (hosting, Postgres, sign-in, row-level security) and Bedrock (Nova Lite, Titan, pay per call, no GPUs) with their reasons over the diagram" },
+  "B4": { "pass": false, "evidence": "Alex and the startup are shown, but the family is only a 38.0% 'Our first home' ring at 1:19.4–1:21.7 with the same 'Alex is invented' banner: no members, no family label, nothing shared" },
+  "B5": { "pass": true, "evidence": "1:06–1:12 'it proposes, you confirm' with a Move card, Confirm and ✓ Done; 2:29–2:40 embeddings 0.55 vs 0.15 and 'learns from your corrections first'" },
+  "B6": { "pass": true, "evidence": "2:12.8–2:18 'Checked, not claimed': 183 tests, 12/12 live AI checks, 36/36 use cases; the architecture page repeats them" },
+  "C7": { "pass": false, "evidence": "kinetic headline transitions overlap and clip: 0:03–0:05 'goal-gradient' cut and stacked over 'The'; 2:35–2:38.3 the aha headline is an unreadable pile-up for about 3 s" },
+  "C9": { "pass": true, "evidence": "no hard cut at any of the 12 scene boundaries; scenes fade (1:00.9→1:02.8, 2:08.0–2:08.5, 2:40.3–2:41.2) and beats blur into each other" },
+  "D3": { "pass": false, "evidence": "spoken numbers and counters agree, but the runway card shows '18 months of runway' beside the 14.8 it has (and the agent chip '14.8/18 — 18 months of runw…'), and the CFO reply says cuts save $8,252.40 while its actions add $10,252.08 and $5,170.96 expenses labelled 'cut'" }
 }

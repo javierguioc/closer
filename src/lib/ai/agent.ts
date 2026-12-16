@@ -110,3 +110,9 @@ function balanced(out: string, start: number): string | null {
   }
   return null
 }
+
+/** An investing question gets education only: whatever the model proposed, nothing is moved. */
+const INVESTING = /\b(invest\w*|invert\w*|inversi\w*|etfs?|index funds?|fondos? indexados?|stocks?|acciones)\b/i
+export function educationOnly<R extends { answer: string; actions: AgentAction[] }>(message: string, reply: R): R {
+  return INVESTING.test(message) ? { ...reply, actions: [] } : reply
+}

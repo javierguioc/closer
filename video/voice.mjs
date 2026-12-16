@@ -26,7 +26,10 @@ export function duration(file) {
 }
 
 function synthesize(text, file) {
-  execFileSync('aws', ['polly', 'synthesize-speech', '--engine', VOICE.engine, '--voice-id', VOICE.voiceId, '--output-format', 'mp3', '--sample-rate', '24000', '--text', text, file, '--region', VOICE.region, ...profile, '--output', 'text'], { stdio: ['ignore', 'ignore', 'inherit'] })
+  // An optional slower rate, as SSML (the generative engine supports prosody rate).
+  const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const input = VOICE.rate ? ['--text-type', 'ssml', '--text', `<speak><prosody rate="${VOICE.rate}">${xml(text)}</prosody></speak>`] : ['--text', text]
+  execFileSync('aws', ['polly', 'synthesize-speech', '--engine', VOICE.engine, '--voice-id', VOICE.voiceId, '--output-format', 'mp3', '--sample-rate', '24000', ...input, file, '--region', VOICE.region, ...profile, '--output', 'text'], { stdio: ['ignore', 'ignore', 'inherit'] })
 }
 
 const timing = {}
@@ -38,7 +41,7 @@ for (const scene of SCENES) {
   const lines = []
   let t = 0
   scene.lines.forEach((text, i) => {
-    const hash = createHash('sha1').update(`${VOICE.engine}|${VOICE.voiceId}|${text}`).digest('hex').slice(0, 10)
+    const hash = createHash('sha1').update(`${VOICE.engine}|${VOICE.voiceId}|${VOICE.rate ?? ''}|${text}`).digest('hex').slice(0, 10)
     const file = join(dir, `${i}-${hash}.mp3`)
     if (!existsSync(file)) {
       synthesize(text, file)
