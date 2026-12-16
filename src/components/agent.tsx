@@ -260,10 +260,19 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
                   </div>
                   <div className="text-muted">{goal.title.length > 18 ? `${goal.title.slice(0, 17)}…` : goal.title}</div>
                 </div>
-                <div className="rounded-2xl bg-fill/5 p-2">
-                  <div className={`font-bold tabular-nums ${left >= 0 ? 'text-ink' : 'text-rose-300'}`}>{m(Math.abs(Math.round(left)))}</div>
-                  <div className="text-muted">{left >= 0 ? t.remindLeft : t.remindOver}</div>
-                </div>
+                {derived.startup ? (
+                  // A startup has no daily allowance: its second number is the net burn.
+                  <div className="rounded-2xl bg-fill/5 p-2">
+                    <div className="font-bold tabular-nums text-ink">{m(Math.abs(derived.startup.netBurn))}</div>
+                    <div className="text-muted">{derived.startup.netBurn > 0 ? t.agentNetBurn : t.agentNetProfit}</div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl bg-fill/5 p-2">
+                    {/* Same figure, to the cent, as «left to spend today» on Today. */}
+                    <div className={`font-bold tabular-nums ${left >= 0 ? 'text-ink' : 'text-rose-300'}`}>{m(Math.abs(left))}</div>
+                    <div className="text-muted">{left >= 0 ? t.remindLeft : t.remindOver}</div>
+                  </div>
+                )}
                 <div className="rounded-2xl bg-fill/5 p-2">
                   <div className="font-bold tabular-nums text-ink">{accounts.length ? m(Math.round(derived.wealth.net)) : '—'}</div>
                   <div className="text-muted">{t.netWorth}</div>
