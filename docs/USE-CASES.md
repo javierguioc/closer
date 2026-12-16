@@ -57,6 +57,7 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 | UC-33 | Keep the cap table and simulate a round's dilution | founder | Wealth → Equity, Goal → profile |
 | UC-34 | Get today's tips from my own numbers | user, household, founder | «Today's tips» |
 | UC-35 | Ask Closer AI as a CFO | founder | floating agent in startup mode |
+| UC-36 | See how Closer is built | builder, judge, AI crawler | «Architecture» in the menu and «I build things too» under Built on AWS → `/architecture` |
 
 ## Scores
 
@@ -125,7 +126,8 @@ Average before: **76 / 100**.
 | UC-34 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Two or three tips per mode from the user's numbers — a growing category with the days it costs, card debt, emergency fund, streak at risk; runway, LTV:CAC, payback, software share (`src/lib/tips.ts`, tested in EN/ES, no NaN) |
 | UC-35 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Runway with the monthly cut to reach the goal, unit economics, cap table and treasury basics, in EN/ES (`tests/agent.test.ts`); the server keeps only valid startup fields (`tests/routes.test.ts`). Live on the preview (2026-12-15, `npm run smoke:ai`, 12/12): «How long is our runway and what should we cut?» → «Your runway is 14.8 months… payroll is your top expense at $26,000» |
 
-Average after: **100 / 100** over 35 use cases (before: 76 over 18; UC-19, light mode, and
+| UC-36 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Server-rendered page in EN/ES: an SVG diagram with `<title>`/`<desc>` plus the same flow as an ordered list, the clean-architecture layers, SOLID with the file behind each principle, decisions with trade-offs, TechArticle JSON-LD, in the sitemap and `llms.txt`. Live on production (2026-12-15): `/architecture` and `/architecture?lang=es` answer 200 with the diagram description and the JSON-LD; the landing links to it |
+Average after: **100 / 100** over 36 use cases (before: 76 over 18; UC-19, light mode, and
 UC-20–27 — accounts, transfers, value updates, labels, charts, agent actions, investing basics and
 demo links — UC-28, the share card, and UC-29–35, the family and startup modes with today's tips, were added on 2026-12-14 and 2026-12-15). The last gaps closed with the first deploy
 (2026-12-15): `npm run smoke:ai -- https://preview-fm62--closer.amplify.app` passed 12/12 live

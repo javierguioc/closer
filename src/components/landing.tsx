@@ -127,7 +127,7 @@ export function Toggles() {
 }
 
 export function Landing({ onStart }: { onStart: () => void }) {
-  const { t, startDemo } = useCloser()
+  const { t, lang, startDemo } = useCloser()
   const link = `rounded-md text-sm text-muted transition hover:text-ink ${focusRing}`
 
   const ctas = (center = false) => (
@@ -168,6 +168,9 @@ export function Landing({ onStart }: { onStart: () => void }) {
           </a>
           <a href="#faq" className={`hidden sm:inline ${link}`}>
             {t.nav.faq}
+          </a>
+          <a href={lang === 'es' ? '/architecture?lang=es' : '/architecture'} className={`hidden sm:inline ${link}`}>
+            {t.archNav}
           </a>
           <Toggles />
         </nav>
@@ -366,6 +369,14 @@ export function Landing({ onStart }: { onStart: () => void }) {
               )
             })}
           </ul>
+          <a
+            href={lang === 'es' ? '/architecture?lang=es' : '/architecture'}
+            className={`mt-6 inline-flex items-center gap-2 rounded-2xl border border-gold/40 bg-gold/10 px-5 py-3 text-sm font-semibold text-ink transition hover:bg-gold/20 ${focusRing}`}
+          >
+            <Code size={18} className="text-gold" aria-hidden />
+            {t.archCta}
+            <ArrowRight size={16} aria-hidden />
+          </a>
         </section>
 
         {/* FAQ */}

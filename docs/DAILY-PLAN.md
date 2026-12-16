@@ -1,0 +1,51 @@
+# Closer — daily plan, Dec 15 → Jan 8
+
+One shippable commit a day until January 8, a week before the January 15 deadline, so the last
+week is buffer, not panic. Every day names the judging criterion it moves (each is 25 %):
+
+- **INN** technical innovation and originality
+- **CRA** craft and execution (clean UI, error handling, organized repo, README)
+- **USE** usefulness and impact for a named user
+- **STO** creativity and storytelling (the article and the video)
+
+**Rules for every day**
+
+1. One commit (or a small series) that leaves `main` green: `npm run verify` locally, CI on GitHub.
+2. If users can see the change, it goes to production the same day (`npm run deploy:production`)
+   and gets a live check (`npm run smoke:ai -- https://closer.amplify.app` when AI is involved).
+3. `docs/USE-CASES.md` gets a new row or new evidence. A case only reaches 100 with live proof.
+4. Days marked **(you)** need Javier: recording, publishing, anything signed with your name.
+
+| Day | Date | Commit of the day | Criterion |
+| --- | --- | --- | --- |
+| 1 | Tue Dec 15 | `/architecture`: an accessible AWS diagram, the clean-architecture layers, SOLID with the file behind each principle, the decisions and their trade-offs. This plan. `video/` with the storyboard, hooks and tools. | INN · STO |
+| 2 | Wed Dec 16 | Real cost from Billing into the article. `video/record.mjs`: Playwright drives the live app and records every demo scene (scripted clicks, so takes are repeatable). | STO · CRA |
+| 3 | Thu Dec 17 | **(you)** Record the three face-and-voice clips (hook, aha, close), using `video/STORYBOARD.md`. In the repo: the final narration, an `.srt` captions file, and a draft narration from Amazon Polly to time the cut. | STO |
+| 4 | Fri Dec 18 | `video/compose.mjs`: scenes, motion graphics (HTML rendered to video) and narration assembled with ffmpeg into cut v1 (under 3:00), with burned-in captions. | STO · INN |
+| 5 | Sat Dec 19 | A "For judges: 60 seconds" section at the top of the README: live link, demo link, architecture link, a GIF, CI, license and live-check badges. | CRA |
+| 6 | Sun Dec 20 | End-to-end Playwright tests of the main flows (demo, log, agent confirm, transfer, startup) running in CI. | CRA |
+| 7 | Mon Dec 21 | Log by voice: the browser turns speech into text and Closer's parser does the rest (EN/ES). No new service, no new cost. | USE · INN |
+| 8 | Tue Dec 22 | Subscriptions and recurring expenses detected from history (pure domain code with tests) and a tip: "Netflix, Spotify and the gym add $41 a month; cutting one gets you there 9 days sooner". | USE |
+| 9 | Wed Dec 23 | Amazon Bedrock Guardrails on the agent (denied topics such as personalized investment advice, PII filters), shown on `/architecture`. | INN · CRA |
+| 10 | Thu Dec 24 | Light day: a Lighthouse and axe accessibility pass, with the reports saved in `docs/proof/`. | CRA |
+| 11 | Fri Dec 25 | Rest. Optional: fix whatever the audit found. | — |
+| 12 | Sat Dec 26 | Observability: structured logs and CloudWatch metrics for AI latency, tokens and cost per request; the measured cost per active user on `/architecture` and in the article. | INN · CRA |
+| 13 | Sun Dec 27 | Import a bank statement (CSV, or a photo of one): Nova reads the rows, the user reviews them, then confirms. | USE |
+| 14 | Mon Dec 28 | Weekly review: every Sunday, Closer AI writes three lines about your week (what got you closer, what pushed you back, one tip). | USE · STO |
+| 15 | Tue Dec 29 | Hardening: the per-user AI caps move from server memory into Postgres, so they hold across instances; a friendly retry UI and an offline queue for logging. | CRA |
+| 16 | Wed Dec 30 | Prompt evals: a fixed set of agent questions with expected answers (`tests/evals/`), run against Bedrock by one command, with the report saved. | CRA · INN |
+| 17 | Thu Dec 31 | Light day: article v2 with the real numbers (cost, latency, tests) and fresh screenshots. | STO |
+| 18 | Fri Jan 1 | Rest. | — |
+| 19 | Sat Jan 2 | **(you)** Video v2, the final cut: changes from v1's feedback, a thumbnail, the description with chapters. Upload to YouTube as public (`#AWSAmplifyCompetition` first, accurate captions uploaded). | STO |
+| 20 | Sun Jan 3 | **(you)** Publish the article on Builder Center (`#daily-life-enhancement`, live URL, repo, video). The repo links to it. | STO |
+| 21 | Mon Jan 4 | Security pass: dependency audit, headers (CSP), input limits, `SECURITY.md`; each finding fixed or recorded. | CRA |
+| 22 | Tue Jan 5 | Mobile and Spanish polish: every screen at 360 px, every string reviewed by a native speaker (you). | CRA · USE |
+| 23 | Wed Jan 6 | Stretch goal, only if days 1–22 are done: a shared family goal (invite a second account; new RLS policies for members), with a live two-user check. | USE · INN |
+| 24 | Thu Jan 7 | Freeze: production deploy, the full live re-check (smoke, RLS, round trip), every use case re-verified, the budget alarm checked. | CRA |
+| 25 | Fri Jan 8 | **(you)** Submit the entry on the hackathon page. Afterwards only fixes until Jan 15, and the app stays live through judging (late February). | — |
+
+## Not on the list, on purpose
+
+- No new AWS services just to show them: every service must do a job a user feels.
+- No bank connections and no real money movement: trust is the product.
+- Nothing that breaks the free tier or the USD 10 budget alarm.

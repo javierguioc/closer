@@ -42,6 +42,8 @@ const en = {
   ],
   awsTitle: 'Built on AWS',
   awsLead: 'One serverless app. No servers to babysit.',
+  archNav: 'Architecture',
+  archCta: 'I build things too: show me the architecture',
   aws: [
     {
       name: 'AWS Amplify Gen 3',
@@ -373,6 +375,8 @@ const es: Dict = {
   ],
   awsTitle: 'Hecho en AWS',
   awsLead: 'Una sola app sin servidores que cuidar.',
+  archNav: 'Arquitectura',
+  archCta: 'Yo también construyo: muéstrame la arquitectura',
   aws: [
     {
       name: 'AWS Amplify Gen 3',

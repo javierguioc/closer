@@ -1,5 +1,8 @@
 # Closer — demo video script (under 3 minutes)
 
+> Superseded by [`video/STORYBOARD.md`](../video/STORYBOARD.md) (v2, with the hook psychology and
+> the architecture beat). Kept as v1 for the record.
+
 For the «Amplify Your Ideas» submission. Record the live Amplify URL on a phone-sized browser
 window (about 400 px wide), in light mode, English. Read the lines at a calm pace; the times are
 the latest each part should end.

@@ -56,6 +56,10 @@ daily-life-enhancement. Live at https://closer.amplify.app
 
 ## Architecture on AWS
 
+The full architecture page, with the diagram, the clean-architecture layers, SOLID with the file
+that proves each principle, and the design decisions: https://closer.amplify.app/architecture
+(Spanish: https://closer.amplify.app/architecture?lang=es).
+
 - AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, email and password
   sign-in, Data API, and row-level security with owner-only policies on every table (goals,
   accounts, entries, quiet days); a trigger refuses entries that point at another user's account.
