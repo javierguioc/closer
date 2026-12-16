@@ -5,8 +5,29 @@ repeatable. Judges can see how it was made, and anyone can rebuild it.
 
 - [`STORYBOARD.md`](STORYBOARD.md): the 3-minute cut, shot by shot, with the narration, the hook
   psychology behind each beat, and where each judging criterion is answered.
-- `record.mjs` (day 2): Playwright drives the live app and records each demo scene.
-- `compose.mjs` (day 4): scenes, motion graphics and narration assembled into the final cut.
+- [`script.mjs`](script.mjs): the cut as data, 13 scenes with their narration lines. **Edit this
+  file to change the video.**
+- [`voice.mjs`](voice.mjs): narrates each line with Amazon Polly (generative voice), one clip per
+  line, so the captions are timed exactly. Unchanged lines are not sent again.
+- [`record.mjs`](record.mjs): Playwright and the installed Chrome record each scene: the live app
+  driven by scripted clicks, or a motion card from [`scenes/card.html`](scenes/card.html), paced
+  by the narration.
+- [`compose.mjs`](compose.mjs): ffmpeg trims each recording to its narration, burns in the
+  captions, fades between scenes, joins them, and writes `out/closer-demo.mp4` plus
+  `out/closer-demo.srt` for YouTube.
+
+## Rebuild it
+
+```
+VIDEO_AWS_PROFILE=<your profile> npm run video   # voice → record → compose
+node video/record.mjs --only=07-agent             # re-record one scene, then npm run video:compose
+```
+
+Needs Google Chrome and an AWS profile allowed to call `polly:SynthesizeSpeech`. The whole
+narration (≈2,500 characters) costs about $0.08 with the generative engine.
+
+**v1 (2026-12-15):** a first cut with no human in it: Polly narrates, the app is recorded live.
+Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`).
 
 ## Rules the video has to meet (from the official rules)
 

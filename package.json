@@ -14,7 +14,11 @@
     "deploy:production": "aws amplifygen3 deploy -e production",
     "check:rls": "node scripts/check-rls.mjs",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build",
-    "smoke:ai": "node scripts/smoke-ai.mjs"
+    "smoke:ai": "node scripts/smoke-ai.mjs",
+    "video:voice": "node video/voice.mjs",
+    "video:record": "node video/record.mjs",
+    "video:compose": "node video/compose.mjs",
+    "video": "npm run video:voice && npm run video:record && npm run video:compose"
   },
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "^5.0.161",
@@ -38,6 +42,8 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "ffmpeg-static": "5.3.0",
+    "playwright-core": "1.66.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

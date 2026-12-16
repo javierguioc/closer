@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- Motion-graphics cards for the demo video, recorded by record.mjs at 1920×1080.
+     ?s=<scene id>&t=<start of each narration line, in seconds, comma separated>
+     Each beat appears when its narration line starts, so the picture follows the voice. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Closer · video card</title>
+<style>
+  :root { --bg:#070b0a; --ink:#eef4f1; --muted:#a7b5af; --brand:#10b981; --brand2:#34d399; --gold:#f5c451; --bad:#fb7185; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif; }
+  body::before { content: ""; position: fixed; inset: -20%; background:
+    radial-gradient(40% 40% at 20% 20%, rgba(16,185,129,.28), transparent 70%),
+    radial-gradient(35% 35% at 85% 80%, rgba(245,196,81,.14), transparent 70%);
+    animation: drift 18s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate(4%, -3%) scale(1.08); } }
+  .stage { position: absolute; inset: 0; display: grid; place-items: center; padding: 120px; }
+  .beat { position: absolute; inset: 0; display: grid; place-items: center; padding: 120px; opacity: 0;
+    transform: translateY(30px) scale(.98); transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+  .beat.on { opacity: 1; transform: none; }
+  .beat.off { opacity: 0; transform: translateY(-30px); }
+  h1 { font-size: 96px; line-height: 1.05; font-weight: 900; letter-spacing: -2px; text-align: center; max-width: 1500px; }
+  h2 { font-size: 64px; font-weight: 900; letter-spacing: -1px; text-align: center; }
+  .grad { background: linear-gradient(100deg,#fff 0%,#d1fae5 45%,#6ee7b7 100%); -webkit-background-clip: text; color: transparent; }
+  .muted { color: var(--muted); }
+  .small { font-size: 30px; margin-top: 28px; text-align: center; }
+  .kicker { font-size: 28px; letter-spacing: 6px; text-transform: uppercase; color: var(--brand2); font-weight: 700; text-align: center; margin-bottom: 26px; }
+  .col { display: flex; flex-direction: column; align-items: center; }
+  .row { display: flex; gap: 56px; align-items: center; justify-content: center; }
+  .ring { width: 460px; height: 460px; }
+  .ring circle { fill: none; stroke-width: 34; }
+  .ring .track { stroke: rgba(255,255,255,.08); }
+  .ring .bar { stroke: url(#g); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%;
+    stroke-dasharray: 1194; stroke-dashoffset: 1194; transition: stroke-dashoffset 2.6s cubic-bezier(.2,.8,.2,1); }
+  .on .ring .bar { stroke-dashoffset: calc(1194 * (1 - .31)); }
+  .pct { font-size: 120px; font-weight: 900; }
+  .pill { display: inline-block; padding: 16px 30px; border-radius: 999px; background: rgba(16,185,129,.16); color: var(--brand2); font-size: 40px; font-weight: 800; }
+  .logo { display: flex; align-items: center; gap: 28px; font-size: 140px; font-weight: 900; letter-spacing: -4px; }
+  .logo b { display: grid; place-items: center; width: 170px; height: 170px; border-radius: 44px; font-size: 96px; color: #fff;
+    background: linear-gradient(135deg,#34d399,#047857); box-shadow: 0 30px 90px rgba(16,185,129,.45); }
+  .term { width: 1400px; border-radius: 28px; background: #0b1210; border: 1px solid rgba(255,255,255,.1); padding: 46px 54px;
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 34px; line-height: 1.7; box-shadow: 0 40px 120px rgba(0,0,0,.5); }
+  .term p { opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  .term p.show { opacity: 1; }
+  .ok { color: var(--brand2); } .cmd { color: var(--gold); }
+  .stats { display: flex; gap: 40px; margin-top: 50px; }
+  .stat { width: 420px; padding: 36px; border-radius: 32px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); text-align: center; }
+  .stat b { display: block; font-size: 96px; font-weight: 900; } .stat span { font-size: 28px; color: var(--muted); }
+  .bars { width: 1300px; margin-top: 40px; }
+  .bar-row { display: grid; grid-template-columns: 380px 1fr 140px; gap: 30px; align-items: center; font-size: 38px; margin: 28px 0; }
+  .bar-row i { display: block; height: 56px; border-radius: 16px; width: 0; transition: width 1.8s cubic-bezier(.2,.8,.2,1); }
+  .on .bar-row .h { width: 55%; background: linear-gradient(90deg,#047857,#34d399); }
+  .on .bar-row .f { width: 15%; background: rgba(255,255,255,.25); }
+  .bad { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 6px; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; width: 1600px; }
+  .vs div { padding: 50px; border-radius: 36px; font-size: 50px; font-weight: 800; line-height: 1.2; }
+  .vs .old { background: rgba(255,255,255,.04); color: var(--muted); }
+  .vs .new { background: rgba(16,185,129,.14); border: 2px solid rgba(52,211,153,.5); }
+  .url { font-size: 92px; font-weight: 900; color: var(--brand2); letter-spacing: -1px; }
+  .tag { margin-top: 30px; font-size: 44px; font-weight: 800; color: var(--gold); }
+  .pie { width: 380px; height: 380px; border-radius: 50%; filter: grayscale(1) brightness(.75);
+    background: conic-gradient(#64748b 0 34%, #94a3b8 0 58%, #475569 0 79%, #cbd5e1 0 100%); transition: filter 1s, transform 1s; }
+  .on .pie { animation: fade 3.5s 1.2s forwards; }
+  @keyframes fade { to { opacity: .25; transform: scale(.92); } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset=".6" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/></linearGradient></defs></svg>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search)
+const starts = (q.get('t') || '0').split(',').map(Number)
+const ring = (label) => `<div class="row"><svg class="ring" viewBox="0 0 460 460"><circle class="track" cx="230" cy="230" r="190"/><circle class="bar" cx="230" cy="230" r="190"/></svg>
+  <div class="col" style="align-items:flex-start"><div class="pct">31%</div><div class="pill">${label}</div><p class="small muted" style="text-align:left">your streak · your arrival date · every day</p></div></div>`
+const CARDS = {
+  '01-hook': [
+    `<h1>Your brain works harder<br/>the <span class="grad">closer</span> you get to a goal.</h1>`,
+    `<div class="col"><div class="kicker">Psychology</div><h1 class="grad">The goal-gradient effect</h1><p class="small muted">Hull, 1932 · Kivetz, Urminsky &amp; Zheng, 2006</p></div>`,
+    `<div class="col">${ring('closer today')}</div>`,
+  ],
+  '02-problem': [
+    `<div class="row"><div class="pie"></div><div class="col" style="align-items:flex-start"><div class="kicker" style="text-align:left">Expense trackers</div><h2 style="text-align:left">Last month.<br/><span class="muted">Already spent.</span></h2></div></div>`,
+    `<div class="col"><div class="logo"><b>C</b>Closer</div><p class="small muted">Every day, closer. · Built on AWS Amplify · Amplify Your Ideas</p></div>`,
+  ],
+  '11-speed': [
+    `<div class="term"><p class="cmd">$ aws amplifygen3 deploy -e production</p><p>-&gt; Uploading files</p><p class="ok">OK Migrations applied in 22s (5 applied)</p><p class="ok">OK Built in 25s</p><p class="ok">OK Deployment succeeded! (1m 00s)</p><p class="ok">OK https://closer.amplify.app answers 200</p></div>`,
+    `<div class="col"><h2>Checked, not claimed</h2><div class="stats"><div class="stat"><b>183</b><span>automated tests</span></div><div class="stat"><b>12/12</b><span>live AI checks on Bedrock</span></div><div class="stat"><b>36/36</b><span>use cases at 100</span></div></div></div>`,
+  ],
+  '12-aha': [
+    `<div class="col"><div class="kicker">The aha moment</div><h1>The best part of the build<br/>was a <span class="grad">bug</span>.</h1></div>`,
+    `<div class="col"><h2>Receipt total <span class="bad">$1,750</span> → <span class="grad">$17.50</span></h2><h2 style="margin-top:50px">«doña Rosa» → <span class="muted">?</span></h2></div>`,
+    `<div class="col"><h2>«doña Rosa», measured with Titan Embeddings</h2><div class="bars"><div class="bar-row"><span>your history</span><i class="h"></i><b>0.55</b></div><div class="bar-row"><span>“food”</span><i class="f"></i><b class="muted">0.15</b></div></div></div>`,
+    `<div class="col"><h1><span class="grad">Learns from your corrections first.</span></h1><p class="small muted">One fix · one test · redeployed in a minute · 12/12 live</p></div>`,
+  ],
+  '13-close': [
+    `<div class="vs"><div class="old">Expense apps:<br/>where your money went.</div><div class="new">Closer:<br/>how close you are.</div></div>`,
+    `<div class="col"><div class="kicker">Try the demo · no sign-up</div><div class="url">closer.amplify.app</div><p class="small muted">github.com/javierguioc/closer · /architecture</p></div>`,
+    `<div class="col"><div class="logo"><b>C</b>Every day, closer.</div><div class="tag">#AWSAmplifyCompetition</div></div>`,
+  ],
+}
+const beats = CARDS[q.get('s')] || []
+const root = document.getElementById('root')
+root.innerHTML = beats.map((html) => `<section class="beat">${html}</section>`).join('')
+const els = [...root.children]
+window.__start = () => {
+  els.forEach((el, i) => {
+    setTimeout(() => {
+      els.forEach((x, j) => { if (j < i) { x.classList.remove('on'); x.classList.add('off') } })
+      el.classList.add('on')
+      el.querySelectorAll('.term p').forEach((p, k) => setTimeout(() => p.classList.add('show'), 350 + k * 650))
+    }, (starts[i] ?? i * 3) * 1000)
+  })
+}
+</script>
+</body>
+</html>

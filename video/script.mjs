@@ -1,0 +1,127 @@
+// The video, as data: one entry per scene, in order. `lines` is the narration, one caption per
+// line (each line is synthesized on its own, so captions are timed exactly). `kind` says where the
+// picture comes from: `card` is a motion-graphics card from scenes/card.html, `app` is the live app
+// driven by record.mjs. Edit this file, then `npm run video` rebuilds only what changed.
+export const SCENES = [
+  {
+    id: '01-hook',
+    kind: 'card',
+    lines: [
+      'Your brain works harder the closer you get to a goal.',
+      'Psychologists call it the goal-gradient effect.',
+      'So what if an app showed you exactly how close you are, every single day?',
+    ],
+  },
+  {
+    id: '02-problem',
+    kind: 'card',
+    lines: [
+      'Expense trackers look backwards: a pie chart of last month, when the money is already gone.',
+      'Meet Closer, built on AWS Amplify for the Amplify Your Ideas competition.',
+    ],
+  },
+  {
+    id: '03-today',
+    kind: 'app',
+    lines: [
+      'This is Alex, an invented user saving for a down payment.',
+      'Almost a third of the way there, more than a hundred dollars closer today, and a daily streak to protect.',
+      'Plus a forecast of the arrival date, with a confidence band.',
+    ],
+  },
+  {
+    id: '04-log',
+    kind: 'app',
+    lines: [
+      'Logging is just talking.',
+      'In Spanish, two expenses in one line, on the right card: Amazon Nova Lite on Bedrock splits them and picks the categories.',
+    ],
+  },
+  {
+    id: '05-receipt',
+    kind: 'app',
+    lines: ['Or snap a receipt. Nova reads the total, the store and the category, and nothing is saved until you add it.'],
+  },
+  {
+    id: '06-shortcut',
+    kind: 'app',
+    lines: ['Then the shortcut simulator: spend a little less each day, and see exactly how much sooner Alex arrives.'],
+  },
+  {
+    id: '07-agent',
+    kind: 'app',
+    lines: [
+      'Closer AI is a money agent that answers from your own numbers.',
+      'Ask it to move two hundred dollars to savings: it proposes, you confirm. Nothing moves until you tap.',
+      'Ask where to invest, and it teaches the basics with Alex’s numbers. Education, never advice.',
+    ],
+  },
+  {
+    id: '08-startup',
+    kind: 'app',
+    lines: [
+      'It isn’t only personal. Families share goals, and for a startup, the goal is runway.',
+      'Burn, MRR, LTV to CAC, and an AI that answers like a CFO.',
+    ],
+  },
+  {
+    id: '09-wealth',
+    kind: 'app',
+    lines: ['Every account adds up to one net worth, and Insights shows where the money goes, and where it’s taking you.'],
+  },
+  {
+    id: '10-architecture',
+    kind: 'app',
+    lines: [
+      'Under the hood, Closer is one serverless app.',
+      'AWS Amplify Gen 3 gives it hosting, Postgres, sign-in and row-level security, so every row belongs to exactly one person.',
+      'Amazon Bedrock runs Nova Lite for the agent and the receipts, and Titan Text Embeddings for the categories.',
+      'The AI sits behind one port, so the model is configuration, not code. Clean architecture, with SOLID principles you can check file by file.',
+    ],
+  },
+  {
+    id: '11-speed',
+    kind: 'card',
+    lines: [
+      'And shipping is fast: from a terminal to a global URL in about a minute, with five database migrations applied in twenty-two seconds.',
+      'One hundred eighty-three automated tests, and twelve live AI checks against Bedrock.',
+    ],
+  },
+  {
+    id: '12-aha',
+    kind: 'card',
+    lines: [
+      'The best moment of the build was a bug.',
+      'The first live run read a seventeen-fifty receipt as one thousand seven hundred fifty, and had no idea that doña Rosa is a lunch place.',
+      'Measured: point five five similar to the user’s own history, point one five to food.',
+      'So Closer now learns from your corrections first. One fix, one test, redeployed in a minute.',
+    ],
+  },
+  {
+    id: '13-close',
+    kind: 'card',
+    lines: [
+      'Expense apps tell you where your money went. Closer tells you how close you are.',
+      'Try the demo, no sign-up, at closer dot amplify dot app.',
+      'Every day, closer. Hashtag AWS Amplify Competition.',
+    ],
+  },
+]
+
+/** Captions show what was meant, not how the voice had to say it. */
+export const CAPTION_FIXES = [
+  ['closer dot amplify dot app', 'closer.amplify.app'],
+  ['Hashtag AWS Amplify Competition', '#AWSAmplifyCompetition'],
+  ['a seventeen-fifty receipt as one thousand seven hundred fifty', 'a $17.50 receipt as $1,750'],
+  ['point five five similar', '0.55 similar'],
+  ['point one five to food', '0.15 to food'],
+  ['two hundred dollars', '$200'],
+  ['One hundred eighty-three automated tests', '183 automated tests'],
+  ['twelve live AI checks', '12 live AI checks'],
+  ['five database migrations applied in twenty-two seconds', '5 database migrations applied in 22 seconds'],
+]
+
+export const VOICE = { engine: 'generative', voiceId: 'Matthew', region: 'us-east-1' }
+/** Seconds of silence after each line, and after the last line of a scene. */
+export const GAP = 0.25
+export const TAIL = 0.45

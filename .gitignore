@@ -51,3 +51,7 @@ next-env.d.ts
 
 # agents' local settings
 .claude/
+
+# Demo video build output
+/video/.build/
+/video/out/

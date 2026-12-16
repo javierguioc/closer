@@ -1,0 +1,190 @@
+// Records every scene of the video with Playwright and the installed Chrome: motion cards from
+// scenes/card.html, and the live app driven by scripted clicks, paced by the narration's timing
+// (run voice.mjs first). Usage: node video/record.mjs [--only=07-agent] [--base=https://…]
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright-core'
+
+import { SCENES } from './script.mjs'
+
+const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
+const BASE = arg('base') ?? 'https://closer.amplify.app'
+const ONLY = arg('only')?.split(',')
+const DIR = new URL('./', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const BUILD = join(DIR, '.build')
+const OUT = join(BUILD, 'video')
+const RECEIPT = join(DIR, '..', 'tests', 'fixtures', 'receipt.jpg')
+const timing = JSON.parse(readFileSync(join(BUILD, 'timing.json'), 'utf8'))
+
+/** What happens on screen in each app scene. `at(s)` waits until s seconds into the narration. */
+const APP = {
+  '03-today': async ({ page, at, line, begin }) => {
+    await page.goto(`${BASE}/?demo`)
+    await page.getByRole('slider').waitFor()
+    begin()
+    await at(line(1) + 0.5)
+    await page.mouse.move(960, 420, { steps: 20 })
+    await at(line(2))
+    await smoothScroll(page, 360)
+    await at(line(2) + 3.2)
+    await smoothScroll(page, 0)
+  },
+  '04-log': async ({ page, at, line, begin }) => {
+    await page.goto(`${BASE}/?demo`)
+    const box = page.getByRole('textbox', { name: 'What did you spend or earn?' })
+    await box.waitFor()
+    await box.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    begin()
+    await at(0.6)
+    await box.click()
+    await box.pressSequentially('almuerzo 14 y uber 9.50 con la tarjeta', { delay: 65 })
+    await box.press('Enter')
+    const addAll = page.getByRole('button', { name: /Add all/ })
+    await addAll.waitFor({ timeout: 25000 })
+    // Let the categorized lines sit on screen before adding them.
+    await page.waitForTimeout(3000)
+    await at(line(1) + 4.5)
+    await addAll.click()
+  },
+  '05-receipt': async ({ page, at, begin }) => {
+    await page.goto(`${BASE}/?demo`)
+    const box = page.getByRole('textbox', { name: 'What did you spend or earn?' })
+    await box.waitFor()
+    await box.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    begin()
+    await at(0.4)
+    await page.locator('input[type=file]').first().setInputFiles(RECEIPT)
+    await page.getByText(/17[.,]50/).first().waitFor({ timeout: 25000 })
+  },
+  '06-shortcut': async ({ page, at, begin }) => {
+    await page.goto(`${BASE}/?demo`)
+    const slider = page.getByRole('slider')
+    await slider.waitFor()
+    begin()
+    await slider.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    await at(1)
+    await slider.focus()
+    for (let i = 0; i < 6; i++) {
+      await slider.press('ArrowRight')
+      await page.waitForTimeout(420)
+    }
+  },
+  '07-agent': async ({ page, at, line, begin }) => {
+    await page.goto(`${BASE}/?demo`)
+    await page.getByRole('button', { name: 'Ask Closer AI' }).click()
+    const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
+    await input.waitFor()
+    begin()
+    await at(line(1) - 0.6)
+    await input.pressSequentially('Move 200 from checking to savings', { delay: 55 })
+    await input.press('Enter')
+    const confirm = page.getByRole('button', { name: 'Confirm' }).last()
+    await confirm.waitFor({ timeout: 25000 })
+    await at(line(1) + 4.5)
+    await confirm.click()
+    await at(line(2) - 0.4)
+    await input.pressSequentially('Where could I invest?', { delay: 55 })
+    await input.press('Enter')
+  },
+  '08-startup': async ({ page, at, line, begin }) => {
+    await page.goto(`${BASE}/?demo=startup`)
+    await page.getByRole('button', { name: 'Ask Closer AI' }).waitFor()
+    begin()
+    await at(line(1) - 0.8)
+    await page.getByRole('button', { name: 'Ask Closer AI' }).click()
+    const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
+    await input.pressSequentially('What’s our runway?', { delay: 50 })
+    await input.press('Enter')
+  },
+  '09-wealth': async ({ page, at, scene, begin }) => {
+    await page.goto(`${BASE}/?demo`)
+    const tabs = page.getByRole('navigation', { name: 'Sections' })
+    await tabs.waitFor()
+    begin()
+    await at(0.3)
+    await tabs.getByRole('button', { name: 'Wealth' }).click()
+    await at(scene.duration * 0.5)
+    await tabs.getByRole('button', { name: 'Insights' }).click()
+    await at(scene.duration * 0.5 + 1.2)
+    await smoothScroll(page, 420)
+  },
+  '10-architecture': async ({ page, at, line, begin }) => {
+    await page.goto(`${BASE}/architecture`)
+    await page.locator('figure').waitFor()
+    begin()
+    await at(line(1) - 0.3)
+    await page.locator('figure').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    await at(line(3) + 1.5)
+    await page.locator('#layers-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    await at(line(3) + 5.5)
+    await page.locator('#solid-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  },
+}
+
+async function smoothScroll(page, top) {
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), top)
+}
+
+mkdirSync(OUT, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome' })
+// Warm-up: the first recorded page of a fresh browser sometimes comes out black, so load the app
+// once, unrecorded, before the first scene.
+{
+  const warm = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  const page = await warm.newPage()
+  await page.goto(`${BASE}/?demo`).catch(() => {})
+  await page.waitForTimeout(2000)
+  await warm.close()
+}
+for (const scene of SCENES) {
+  if (ONLY && !ONLY.includes(scene.id)) continue
+  const t = timing[scene.id]
+  const isCard = scene.kind === 'card'
+  // Everything renders at 1920×1080 (Playwright records CSS pixels, so a 2× device scale would only
+  // fill a corner). The app is zoomed so its mobile-first UI fills the frame.
+  const viewport = { width: 1920, height: 1080 }
+  const tmp = join(OUT, `tmp-${scene.id}`)
+  rmSync(tmp, { recursive: true, force: true })
+  const context = await browser.newContext({
+    viewport,
+    locale: 'en-US',
+    colorScheme: 'dark',
+    recordVideo: { dir: tmp, size: { width: 1920, height: 1080 } },
+  })
+  if (!isCard) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.zoom = '1.6')))
+  context.setDefaultTimeout(30000)
+  const page = await context.newPage()
+  const born = Date.now()
+  let start = 0
+  const at = async (s) => {
+    const ms = start + s * 1000 - Date.now()
+    if (ms > 0) await page.waitForTimeout(ms)
+  }
+  const line = (i) => t.lines[Math.min(i, t.lines.length - 1)].start
+  try {
+    if (isCard) {
+      const url = `${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=${scene.id}&t=${t.lines.map((l) => l.start.toFixed(2)).join(',')}`
+      await page.goto(url)
+      await page.waitForTimeout(300)
+      start = Date.now()
+      await page.evaluate(() => window.__start())
+    } else {
+      // The clock starts when the scene calls begin(), once its first element is on screen.
+      start = Date.now()
+      await APP[scene.id]({ page, at, line, scene: t, begin: () => (start = Date.now()) })
+    }
+  } catch (error) {
+    console.error(`${scene.id}: ${error.message.split('\n')[0]}`)
+  }
+  await at(t.duration + 0.4)
+  const offset = (start - born) / 1000
+  const video = page.video()
+  await context.close()
+  const path = await video.path()
+  renameSync(path, join(OUT, `${scene.id}.webm`))
+  rmSync(tmp, { recursive: true, force: true })
+  writeFileSync(join(OUT, `${scene.id}.json`), JSON.stringify({ offset }))
+  console.log(`${scene.id.padEnd(18)} recorded (starts at ${offset.toFixed(1)} s)`)
+}
+await browser.close()
