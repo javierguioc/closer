@@ -114,15 +114,15 @@ const APP = {
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     // The banner names the family, the ring is their shared home; then who spends what, names in frame.
-    shot(960, 330, 1.25, 1.6)
+    shot(960, 330, 1.05, 1.6) // shots this close merge to the largest zoom: keep all at 1.05
     await at(line(0) + 1.7)
     const nav = page.getByRole('navigation', { name: 'Sections' })
-    await glide(page, nav.getByRole('button', { name: 'Insights' }), { steps: 14, zoom: 1.1, hold: 0.4 })
+    await glide(page, nav.getByRole('button', { name: 'Insights' }), { steps: 14, zoom: 1.05, hold: 0.4 })
     await nav.getByRole('button', { name: 'Insights' }).click()
     const who = page.getByText('Who spends what').first()
     await who.waitFor()
     const card = await who.evaluate((el) => { const r = el.closest('section,article,div[aria-label]')?.getBoundingClientRect() ?? el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
-    shot(card.x, card.y, 1.1, 2.6)
+    shot(960, card.y, 1.05, 2.6) // centred on the app column, so the names stay in frame
   },
   '08-startup': async ({ page, at, line, begin }) => {
     await page.goto(`${BASE}/?demo=startup`)

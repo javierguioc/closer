@@ -120,6 +120,9 @@ evidence. History:
 | v6, review 4 | 94 | C7 gradient words cut their descenders; D3 the day tip said $100 beside $99.90, the invest answer called a choice good and offered a move, the landing page flashed between personas, 36/36 had two labels | educationOnly guard for investing questions; the tip shows cents; family and startup are two scenes; descender padding; one label; true-peak limiter after AAC overshoot |
 | v7, review 5 | 97 | D3 only: the live CFO answer offered to log the cuts as expenses, and the invest answer quoted none of Alex's numbers | a question never logs money (code guard, tested); investing answers quote two snapshot figures; the wealth scene opens on Wealth |
 | v8, review 6 | **100** | none (the reviewer's remaining weaknesses: camera crops the shortcut amount and the family's names at the edge, Confirm is visible about 1 s, the 183 counter lands 0.1 s into its line, two burn figures, the family shares Alex's «Day 74») | both live answers re-recorded after the guards |
+| v8.1, review 7 | 97 | D3: the CFO named a «log» tab the app calls Activity and miscomputed a 10 % cut; the invest answer opened «you could consider» against «never advice» | screens by their on-screen names; the server computes cut10/cut20 for the CFO to quote; the narration says what the invest answer is (general guidance, always marked not advice) |
+| v8.2, review 8 | 100 | none; it noted «about 9 months» used a different average than Insights | the invest answer opens with the user's figures computed by the app, only those Wealth shows |
+| v9, review 9 | **100** | none (remaining weaknesses: the deploy card leaves before the URL finishes, the CFO's cut amounts are not on screen, «first.» wraps alone, the shortcut's $18 touches the edge) | final cut |
 
 ## 4. Limits of this score
 
