@@ -173,7 +173,7 @@ for (const scene of SCENES) {
     : !side
     ? `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
     : `${base},crop=${COLUMN.width}:1080:${COLUMN.from}:0${camera(shots, COLUMN.width, 1080, COLUMN.from, d)}[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
-      (scene.photo ? `[3:v]crop=520:540:0:0,scale=-1:600,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[ph];[m0][ph]overlay=${SIDE_X}:160[m1];[m1]` : '[m0]') + finish
+      (scene.photo ? `[3:v]crop=520:540:0:0,scale=-1:600,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,fade=t=in:st=0:d=0.45:alpha=1,fade=t=out:st=${(d - 0.45).toFixed(3)}:d=0.45:alpha=1[ph];[m0][ph]overlay=${SIDE_X}:160[m1];[m1]` : '[m0]') + finish
   const extra = framed ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'fullbg.png')] : side ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'appbg.png'), ...(scene.photo ? ['-loop', '1', '-framerate', '30', '-i', join(DIR, '..', scene.photo)] : [])] : []
   const out = `${scene.id}.ts`
   if (!ONLY || ONLY.includes(scene.id)) execFileSync(
