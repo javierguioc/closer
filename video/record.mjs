@@ -114,6 +114,7 @@ const APP = {
       await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 40 })
     }
     await at(line(1) + 5.6)
+    if (cb) shot(960, cb.y, 1.08, 1.2) // the camera is on Confirm when it is tapped
     await confirm.click()
     await away(page)
     await at(line(2) + 1.0)
@@ -204,8 +205,11 @@ const APP = {
     await scrollTo(page.locator('figure'), 'center')
     const node = (name) => page.locator('figure svg text', { hasText: name }).first()
     // Hosting, sign-in and Postgres share one shot, so each is in frame as it is named.
+    // The camera drifts from hosting and sign-in to Postgres as they are named.
     await at(line(1) + 0.4)
-    await lookAll([node('Amplify Hosting'), node('Amplify Auth'), node('Amplify Data')], 1.25, 6.6)
+    await lookAll([node('Amplify Hosting'), node('Amplify Auth')], 1.3, 2.8)
+    await at(line(1) + 3.4)
+    await lookAll([node('Amplify Auth'), node('Amplify Data')], 1.3, 3.4)
     await at(line(2) + 0.2)
     await lookAll([node('Nova Lite'), node('Titan v2')], 1.7, 2.2)
     // Then the why of each Bedrock model, in words, held long enough to read.
@@ -216,7 +220,9 @@ const APP = {
     await at(line(3) - 0.1)
     await scrollTo(page.locator('#layers-title'), 'start')
     const layer = (name) => page.locator('#layers-title ~ ol li', { has: page.locator('h3', { hasText: name }) }).first()
-    await lookAll([layer('Ports'), layer('Adapters')], 1.15, 5)
+    await lookAll([layer('Ports')], 1.15, 2.2)
+    await page.waitForTimeout(2300)
+    await lookAll([layer('Adapters')], 1.15, 2.6)
   },
 }
 
