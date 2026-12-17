@@ -186,7 +186,7 @@ export function withoutOwnFigures(text: string): string {
   // Its questions go too: this answer proposes nothing, so there is nothing to agree to.
   return sentences(text).filter((x) => !/\d/.test(x) && !/[?¿]/.test(x)).join('').trim()
 }
-const PRAISE = /\b(great|smart|wise|excellent|awesome|fantastic|good) (path|job|choice|move|way|decision|idea|step|work|progress)|doing (great|well|amazing|fantastic)|well done|keep it up|on a great|buen (camino|trabajo)|excelente (decisión|idea)|muy bien\b/i
+const PRAISE = /\b(great|smart|wise|excellent|awesome|fantastic|good|nice|solid) (path|job|choice|move|way|decision|idea|step|work|progress|plan|call)|doing (great|well|amazing|fantastic)|well done|keep it up|on a great|buen (camino|trabajo)|(excelente|gran|buen) (decisión|idea|plan)|muy bien\b/i
 /** The agent never praises a choice: a sentence that does is dropped (when something else is left). */
 export function withoutPraise(text: string): string {
   const kept = sentences(text).filter((x) => !PRAISE.test(x)).join('').trim()

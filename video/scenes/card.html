@@ -225,7 +225,9 @@ function typeTerm(el, span) {
 }
 window.__start = () => {
   els.forEach((el, i) => {
-    const t = Math.max(0, (starts[i] ?? i * 3) - (el.querySelector('[data-count]') ? 1.4 : 0))
+    // A beat enters as the previous line ends (lines are 0.2 s apart), so it is sharp when its line
+    // starts; counters lead by more, so they land as they are said.
+    const t = Math.max(0, (starts[i] ?? i * 3) - (el.querySelector('[data-count]') ? 1.4 : i ? 0.2 : 0))
     const span = Math.max(1.2, (ends[i] || t + 3) - t)
     setTimeout(() => {
       els.forEach((x, j) => { if (j < i) { x.classList.remove('on'); x.classList.add('off') } })
@@ -237,7 +239,7 @@ window.__start = () => {
       el.querySelectorAll('[data-count]').forEach((c) => setTimeout(() => countUp(c), 80))
       const term = el.querySelector('#term')
       // The next beat may enter early (counters lead their line): finish typing before it does.
-      const nx = els[i + 1], next = nx ? (starts[i + 1] ?? t + span) - (nx.querySelector('[data-count]') ? 1.4 : 0) : t + span
+      const nx = els[i + 1], next = nx ? (starts[i + 1] ?? t + span) - (nx.querySelector('[data-count]') ? 1.4 : 0.2) : t + span
       if (term) typeTerm(term, Math.max(1.2, Math.min(span, next - t - 0.6)))
     }, t * 1000)
   })

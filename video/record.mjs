@@ -115,7 +115,13 @@ const APP = {
     }
     await at(line(1) + 5.6)
     if (cb) shot(960, cb.y, 1.08, 1.2) // the camera is on Confirm when it is tapped
-    await confirm.click({ position: { x: (cb?.width ?? 20) - 6, y: (cb?.height ?? 20) - 4 } })
+    // Tapped at its right end, so the pointer (it points up-left) does not cover the label.
+    const at2 = await confirm.boundingBox()
+    if (at2) {
+      await page.mouse.move(at2.x + at2.width - 7, at2.y + at2.height / 2 + 2, { steps: 6 })
+      await page.mouse.down()
+      await page.mouse.up()
+    } else await confirm.click()
     await away(page)
     await at(line(2) + 0.2)
     await input.pressSequentially('Where could I invest?', { delay: 35 })
