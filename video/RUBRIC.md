@@ -122,7 +122,11 @@ evidence. History:
 | v8, review 6 | **100** | none (the reviewer's remaining weaknesses: camera crops the shortcut amount and the family's names at the edge, Confirm is visible about 1 s, the 183 counter lands 0.1 s into its line, two burn figures, the family shares Alex's «Day 74») | both live answers re-recorded after the guards |
 | v8.1, review 7 | 97 | D3: the CFO named a «log» tab the app calls Activity and miscomputed a 10 % cut; the invest answer opened «you could consider» against «never advice» | screens by their on-screen names; the server computes cut10/cut20 for the CFO to quote; the narration says what the invest answer is (general guidance, always marked not advice) |
 | v8.2, review 8 | 100 | none; it noted «about 9 months» used a different average than Insights | the invest answer opens with the user's figures computed by the app, only those Wealth shows |
-| v9, review 9 | **100** | none (remaining weaknesses: the deploy card leaves before the URL finishes, the CFO's cut amounts are not on screen, «first.» wraps alone, the shortcut's $18 touches the edge) | final cut |
+| v9, review 9 | **100** | none (remaining weaknesses: the deploy card leaves before the URL finishes, the CFO's cut amounts are not on screen, «first.» wraps alone, the shortcut's $18 touches the edge) | compound-interest line added (user request) |
+| v10, review 10 | 97 | D3: the narration said the invest answer explains compounding «with Alex's numbers» and «always» marks it not advice; the answer gave generic compounding after his figures | the app states compound interest the same way every time (rule of 72, hypothetical rate); «You could invest in» rewritten impersonally; narration says what the answer does |
+| v11, review 11 | 97 | D3: the CFO answer was readable for about 1.2 s | the CFO's figures come from the app (cash, net burn, runway, the two biggest costs, the runway each 10 % cut buys, the cut that reaches the goal); the model's own numbers, questions and actions dropped; praise dropped; deploy card finishes its URL; 195 tests everywhere |
+| v12, review 12 | 97 | D3: the Spanish split was readable for about 1.2 s | the CFO answer held about 5 s while its result is said; «on the right card» dropped (never shown) |
+| v13, review 13 | **100** | none (remaining weaknesses: the split rows leave 1.5 s before «picks the categories» ends, takes reset between scenes, the receipt-total fix is never explained, the architecture «why» table scrolls past, captions over page headings) | final cut |
 
 ## 4. Limits of this score
 
