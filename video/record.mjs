@@ -43,17 +43,16 @@ const APP = {
     await box.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
-    await at(0.6)
-    await glide(page, box)
+    await at(0.2)
+    await glide(page, box, { steps: 20 })
     await box.click()
-    await box.pressSequentially('almuerzo 14 y uber 9.50 con la tarjeta', { delay: 65 })
+    await box.pressSequentially('almuerzo 14 y uber 9.50 con la tarjeta', { delay: 30 })
     await box.press('Enter')
     const addAll = page.getByRole('button', { name: /Add all/ })
     await addAll.waitFor({ timeout: 25000 })
-    // Let the categorized lines sit on screen before adding them.
-    await page.waitForTimeout(3000)
-    await at(line(1) + 4.5)
-    await glide(page, addAll)
+    // Let the categorized lines sit on screen, readable, before adding them.
+    await page.waitForTimeout(2600)
+    await glide(page, addAll, { steps: 20, hold: 1.2 })
     await addAll.click()
   },
   '05-receipt': async ({ page, at, begin }) => {
