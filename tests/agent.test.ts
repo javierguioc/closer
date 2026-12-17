@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compoundingNote, educationOnly, impersonal, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
+import { compoundingNote, educationOnly, impersonal, runwayFacts, withoutOwnFigures, withoutPraise, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
 import { findAccounts, LocalAi } from '@/lib/ai/local'
 import type { Snapshot } from '@/lib/ai/port'
 
@@ -229,5 +229,29 @@ describe('investing education never addresses the user with a suggestion', () =>
     expect(impersonal('You could invest in low-cost index funds for the long term.')).toBe('Common options include low-cost index funds for the long term.')
     expect(impersonal('Podrías invertir en fondos indexados.')).toBe('Opciones comunes son fondos indexados.')
     expect(impersonal('Index funds are diversified.')).toBe('Index funds are diversified.')
+  })
+})
+
+describe('a startup runway question starts from the app\'s own figures', () => {
+  const s = { mode: 'startup', lang: 'en', currency: 'USD', startup: { cash: 338900, netBurn: 22889, runwayMonths: 14.806, runwayGoalMonths: 18, topBurn: [{ category: 'payroll', amount: 41000, cut10: 4100, cut20: 8200 }, { category: 'marketing', amount: 10252, cut10: 1025, cut20: 2050 }, { category: 'software', amount: 3000, cut10: 300, cut20: 600 }] } } as unknown as Parameters<typeof runwayFacts>[1]
+  it('states cash, net burn, runway and the two biggest costs with their 10 % cut', () => {
+    expect(runwayFacts('How long is our runway and what should we cut?', s)).toBe('Your numbers: cash $338,900, net burn $22,889 a month: 14.8 months of runway. Biggest costs a month: Payroll $41,000 (−10 % = $4,100 → 18 months), Marketing $10,252 (−10 % = $1,025 → 15.5 months). To reach the 18-month goal: cut Payroll by 10 %.')
+    expect(runwayFacts('¿Qué recortamos?', { ...s, lang: 'es' })).toContain('14,8 meses de runway')
+  })
+  it('stays out of other questions and other modes', () => {
+    expect(runwayFacts('What is our MRR?', s)).toBeNull()
+    expect(runwayFacts('What should we cut?', { ...s, mode: 'personal' })).toBeNull()
+  })
+})
+
+describe('the model never shows a figure of its own next to the app\'s, nor praises a choice', () => {
+  it('drops its sentences with amounts or months, keeping the reasoning', () => {
+    const a = 'Your runway is 14.8 months. The top costs are payroll and marketing. Cutting payroll by 10% saves $4,100 and extends your runway by 1.5 months. Payroll is the biggest lever.'
+    expect(withoutOwnFigures(a)).toBe('The top costs are payroll and marketing. Payroll is the biggest lever.')
+    expect(withoutOwnFigures('Are you okay with cutting payroll by 20%? It is the biggest cost. Would you like to proceed?')).toBe('It is the biggest cost.')
+  })
+  it('drops praise but never empties an answer', () => {
+    expect(withoutPraise('Here is the move. You\'re on a great path towards your home goal!')).toBe('Here is the move.')
+    expect(withoutPraise('Great choice!')).toBe('Great choice!')
   })
 })

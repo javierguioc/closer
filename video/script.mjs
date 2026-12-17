@@ -61,7 +61,7 @@ export const SCENES = [
       'Closer AI is a money agent that answers from your own numbers.',
       'Ask it to move two hundred dollars to savings: it proposes, you confirm. Nothing moves until you tap.',
       'They call compound interest the eighth wonder of the world.',
-      'So ask where to invest: it explains compounding with Alex’s numbers, and always says it isn’t financial advice.',
+      'So ask where to invest: it starts from Alex’s numbers, explains compounding, and ends by saying it isn’t financial advice.',
     ],
   },
   {
@@ -101,7 +101,7 @@ export const SCENES = [
     kind: 'card',
     lines: [
       'And shipping is fast: from a terminal to a global URL in about a minute.',
-      'One hundred eighty-three automated tests, and twelve live AI checks against Bedrock.',
+      'One hundred ninety-five automated tests, and twelve live AI checks against Bedrock.',
     ],
   },
   {
@@ -109,7 +109,7 @@ export const SCENES = [
     chapter: 'The aha moment',
     kind: 'card',
     lines: [
-      'Remember that bug? Here it is.',
+      'Remember that bug?',
       'The first live run read a seventeen-fifty receipt as one thousand seven hundred fifty, and had no idea that doña Rosa is a lunch place.',
       'Measured: point five five similar to the user’s own history, point one five to food.',
       'So Closer now learns from your corrections first. One fix, one test, redeployed in a minute.',
@@ -135,7 +135,7 @@ export const CAPTION_FIXES = [
   ['point five five similar', '0.55 similar'],
   ['point one five to food', '0.15 to food'],
   ['two hundred dollars', '$200'],
-  ['One hundred eighty-three automated tests', '183 automated tests'],
+  ['One hundred ninety-five automated tests', '195 automated tests'],
   ['twelve live AI checks', '12 live AI checks'],
   ['a ninety percent range', 'a 90% range'],
 ]

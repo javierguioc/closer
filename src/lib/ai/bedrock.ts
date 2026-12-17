@@ -9,7 +9,7 @@ import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type La
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
-import { compoundingNote, educationOnly, impersonal, investingFacts, isInvestingQuestion, readAgentReply } from './agent'
+import { compoundingNote, educationOnly, impersonal, withoutOwnFigures, withoutPraise, investingFacts, runwayFacts, isInvestingQuestion, readAgentReply } from './agent'
 import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
 const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
@@ -35,7 +35,7 @@ Reply with ONLY one JSON object: {"answer": string, "actions": array}.
 - {"type":"update_balance","accountId":id,"balance":number} — the account's new current value (e.g. crypto or a fund moved), as the user says it.
 - {"type":"open","tab":"home"|"log"|"insights"|"wealth"|"goal"} — show a screen.
 Use only account ids that exist in snapshot.accounts. Amounts are plain numbers in the snapshot's currency: "mil"/"k"/"lucas" = ×1000, "millón/millones" = ×1000000.
-Modes: if snapshot.mode is "startup", act as the startup's CFO — talk runway (snapshot.startup.runwayMonths, null means profitable), net burn, MRR, CAC, LTV:CAC, payback and the cap table, and say what to cut or when to raise (a cut's monthly saving is snapshot.startup.topBurn's cut10 or cut20: never compute one yourself); treat a startup's cash as runway (liquid, low-risk), never as money to invest in stocks or crypto. If "family", speak to the household and use the members' names (snapshot.members) when it helps.
+Modes: if snapshot.mode is "startup", act as the startup's CFO — talk runway (snapshot.startup.runwayMonths, null means profitable), net burn, MRR, CAC, LTV:CAC, payback and the cap table, and say what to cut or when to raise (a cut's monthly saving is snapshot.startup.topBurn's cut10 or cut20: never compute one yourself); for a runway, burn or cuts question the app already puts the cash, net burn, runway and the two biggest costs with their 10 % cut and the runway it buys right before your answer, and which cut reaches the goal, so do not repeat or compute any figure: add only the reasoning, in words; treat a startup's cash as runway (liquid, low-risk), never as money to invest in stocks or crypto. If "family", speak to the household and use the members' names (snapshot.members) when it helps.
 Investing questions: the app puts the user's figures (net worth, liquid money, investments, crypto) and a sentence on compound interest right before your answer, so do not repeat them; refer to them in words, then give general education only, phrased impersonally as how things work and common rules of thumb ("index funds are…", "a common rule is…"), never addressed to the user as a suggestion ("you could", "consider", "you should") (emergency fund of 3–6 months of spending, paying high-interest debt first, low-cost diversified index funds/ETFs for the long term, short-term goal money in savings, keeping volatile assets like crypto small), tie it to the snapshot's numbers, never recommend a specific product or promise returns, never call a choice good or right for this user, propose no actions, and end by saying it is not financial advice.`
 }
 
@@ -144,7 +144,10 @@ export class BedrockAi implements AiPort {
       temperature: 0.3,
     })
     const reply = educationOnly(message, readAgentReply(text, s))
+    reply.answer = withoutPraise(reply.answer)
     if (isInvestingQuestion(message) && s.mode !== 'startup' && reply.answer) reply.answer = `${investingFacts(s)} ${compoundingNote(s.lang)} ${impersonal(reply.answer)}`
+    const runway = runwayFacts(message, s)
+    if (runway) Object.assign(reply, { answer: `${runway} ${withoutOwnFigures(reply.answer)}`.trim(), actions: [] })
     if (!reply.answer && reply.actions.length === 0) throw new Error('empty_answer')
     return reply
   }

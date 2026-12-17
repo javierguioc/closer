@@ -3,6 +3,7 @@
 // a confused (or manipulated) model can at worst propose nothing.
 import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category } from '../types'
 import { formatMoney } from '../money'
+import { CATEGORY_META } from '../categories'
 import type { AgentAction, Snapshot } from './port'
 
 const TABS = new Set(['home', 'log', 'insights', 'wealth', 'goal'])
@@ -142,6 +143,53 @@ export function impersonal(text: string): string {
   return text
     .replace(/\bYou (?:could|might|can|may) (?:invest in|consider(?: investing in)?|look (?:at|into)|put (?:your )?money (?:in|into))\s+/g, 'Common options include ')
     .replace(/\bPodrías (?:invertir en|considerar(?: invertir en)?)\s+/g, 'Opciones comunes son ')
+}
+
+const RUNWAY = /\b(runway|burn\w*|cuts?|cutting|recort\w*|quema\w*|pista)\b/i
+/** A startup's runway question gets its figures from the app, put first: cash, net burn, runway and
+ *  the two biggest monthly costs with what a 10 % cut saves, so every amount the CFO quotes is on
+ *  screen and none is computed by the model. */
+export function runwayFacts(message: string, s: Snapshot): string | null {
+  const st = s.startup
+  if (s.mode !== 'startup' || !st || !RUNWAY.test(message)) return null
+  const m = (n: number) => formatMoney(Math.round(n), s.currency, s.lang)
+  const es = s.lang === 'es'
+  const months = st.runwayMonths === null ? null : String(Math.round(st.runwayMonths * 10) / 10).replace('.', es ? ',' : '.') // the app's own figure
+  const runway = months === null ? (es ? 'rentable, sin fecha de caja cero' : 'profitable, no zero-cash date') : es ? `${months} meses de runway` : `${months} months of runway`
+  const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', es ? ',' : '.')
+  const name = (c: { category: keyof typeof CATEGORY_META }) => CATEGORY_META[c.category][es ? 'es' : 'en']
+  // Runway if a cut were made: the same cash over the smaller net burn.
+  const cuts = st.topBurn.slice(0, 2).map((c) => {
+    const cut = c.cut10 ?? Math.round(c.amount * 0.1)
+    return { c, cut, after: st.netBurn - cut > 0 ? st.cash / (st.netBurn - cut) : null }
+  })
+  const top = cuts.map(({ c, cut, after }) => `${name(c)} ${m(c.amount)} (−10 % = ${m(cut)}${after === null ? '' : ` → ${fmt(after)} ${es ? 'meses' : 'months'}`})`)
+  // The recommendation, by rule: the first of the biggest costs whose 10 % cut reaches the goal.
+  const goal = st.runwayGoalMonths
+  const hit = cuts.find((x) => x.after !== null && x.after >= goal)
+  const advice = st.runwayMonths === null || !cuts.length || !goal ? ''
+    : st.runwayMonths >= goal ? (es ? ` Ya superan la meta de ${goal} meses.` : ` Already past the ${goal}-month goal.`)
+    : hit ? (es ? ` Para llegar a la meta de ${goal} meses: recortar ${name(hit.c)} un 10 %.` : ` To reach the ${goal}-month goal: cut ${name(hit.c)} by 10 %.`)
+    : (es ? ` Ningún recorte del 10 % llega a la meta de ${goal} meses; ${name(cuts[0].c)} es el que más la acerca.` : ` No single 10 % cut reaches the ${goal}-month goal; ${name(cuts[0].c)} moves it most.`)
+  const costs = top.length ? (es ? ` Mayores costos al mes: ${top.join(', ')}.` : ` Biggest costs a month: ${top.join(', ')}.`) : ''
+  return es
+    ? `Tus números: caja ${m(st.cash)}, burn neto ${m(st.netBurn)} al mes: ${runway}.${costs}${advice}`
+    : `Your numbers: cash ${m(st.cash)}, net burn ${m(st.netBurn)} a month: ${runway}.${costs}${advice}`
+}
+
+// A sentence ends at . ! or ? followed by a space or the end, so 14.8 or $4,100.50 stay whole.
+const sentences = (text: string) => text.match(/[\s\S]+?(?:[.!?]+(?=\s|$)|$)\s*/g) ?? []
+/** With the app's figures already first, the model keeps only its reasoning: any sentence of its
+ *  own with a number in it is dropped, so a miscomputed figure never shows. */
+export function withoutOwnFigures(text: string): string {
+  // Its questions go too: this answer proposes nothing, so there is nothing to agree to.
+  return sentences(text).filter((x) => !/\d/.test(x) && !/[?¿]/.test(x)).join('').trim()
+}
+const PRAISE = /\b(great|smart|wise|excellent|awesome|fantastic|good) (path|job|choice|move|way|decision|idea|step)|well done|keep it up|on a great|buen (camino|trabajo)|excelente (decisión|idea)|muy bien\b/i
+/** The agent never praises a choice: a sentence that does is dropped (when something else is left). */
+export function withoutPraise(text: string): string {
+  const kept = sentences(text).filter((x) => !PRAISE.test(x)).join('').trim()
+  return kept || text
 }
 
 export function isInvestingQuestion(message: string): boolean {
