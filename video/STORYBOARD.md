@@ -83,20 +83,22 @@ Closer logo. **Says the competition's name in the first 20 seconds.**
 > Amazon Bedrock runs Nova Lite for the agent and the receipts, and Titan Embeddings for the
 > categories. The AI sits behind one port, so the model is configuration, not code.»
 
-> «And it's fast to ship: from my terminal to a global URL in about a minute — five migrations
-> applied in twenty-two seconds.»
+> «And shipping is fast: from a terminal to a global URL in under a minute.»
 
-**On screen:** the diagram, then the real deploy log («Deployment succeeded! (1m 00s)»), then
-`195 tests · 12/12 live AI checks · 36/36 use cases`.
+**On screen:** the diagram, then the real log of the 2026-12-17 production deploy, labelled as a
+replay («Deployment succeeded! (35s)», kept in `video/deploy.log`), then
+`200 tests · 12/12 live AI checks · 36/36 use cases`.
 
 ## 2:25–2:45 · The aha moment (FACE, then MOTION) — STO
 
 > «My favourite bug: the first live run failed. Nova read a 17-dollar-50 receipt as 1,750, and the
 > categorizer didn't know that "doña rosa" is my lunch place. I measured it: 0.55 similar to my own
-> history, 0.15 to "food". So Closer now learns from your corrections first. One fix, one test,
-> redeployed in a minute.»
+> history, 0.15 to "food". So now it keeps the cents, and learns from your corrections first. Two
+> fixes, each tested, redeployed in a minute.»
 
-**On screen:** the two numbers side by side (0.55 vs 0.15) and the green 12/12 check.
+**On screen:** what each bug was (the prompt asked for «whole units», so the cents became dollars;
+«doña Rosa», a lunch place, had no category), the two numbers side by side (0.55 vs 0.15), and
+both fixes with the green 12/12 check.
 **Why:** an honest mistake builds trust, and the rubric asks for it.
 
 ## 2:45–2:55 · Close (FACE, then the end card) — STO

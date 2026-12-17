@@ -148,8 +148,8 @@ const CARDS = {
     `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt">A bug taught it to <span class="grad">think like you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="redact">???????</span></p></div>`,
   ],
   '11-speed': [
-    `<div class="col"><div class="kicker">Real log of the production deploy · replayed fast</div><div class="term" id="term"></div></div>`,
-    `<div class="col"><div class="kicker">Checked, not claimed</div><div class="stats"><div class="stat pop"><b data-count="195">0</b><span>automated tests</span></div><div class="stat pop"><b><span data-count="12">0</span>/12</b><span>live AI checks on Bedrock</span></div><div class="stat pop"><b><span data-count="36">0</span>/36</b><span>use cases checked live</span></div></div></div>`,
+    `<div class="col"><div class="kicker">Real log · production deploy, Dec 17 · replayed fast</div><div class="term" id="term"></div></div>`,
+    `<div class="col"><div class="kicker">Checked, not claimed</div><div class="stats"><div class="stat pop"><b data-count="200">0</b><span>automated tests</span></div><div class="stat pop"><b><span data-count="12">0</span>/12</b><span>live AI checks on Bedrock</span></div><div class="stat pop"><b><span data-count="36">0</span>/36</b><span>use cases checked live</span></div></div></div>`,
   ],
   '12-aha': [
     `<div class="col"><div class="kicker">The aha moment</div><h1 class="kt">Remember that <span class="grad">bug?</span></h1></div>`,
@@ -180,13 +180,14 @@ CARDS.thumb = [
     <div class="col" style="align-items:flex-start;max-width:900px"><h1 style="text-align:left;font-size:120px">Stop tracking.<br/><span class="grad">Get closer.</span></h1>
     <div class="badges" style="justify-content:flex-start"><div class="badge pop">AWS Amplify</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">AI agent</div></div></div></div>`,
 ]
+// The real output of the production deploy of 2026-12-17 (video/deploy.log), typed out faster.
 const TERM = [
   ['cmd', '$ aws amplifygen3 deploy -e production'],
   ['', '-> Uploading files'],
-  ['ok', 'OK Migrations applied in 22s (5 applied)'],
-  ['ok', 'OK Built in 25s'],
-  ['ok', 'OK Deployment succeeded! (1m 00s)'],
-  ['ok', 'OK https://closer.amplify.app answers 200'],
+  ['ok', 'OK Migrations applied in 7.9s (0 applied, 5 skipped)'],
+  ['ok', 'OK Built in 18s'],
+  ['ok', 'OK Deployment succeeded! (35s)'],
+  ['ok', 'OK https://closer.amplify.app answers 200 after 2s'],
 ]
 
 const beats = CARDS[q.get('s')] || []

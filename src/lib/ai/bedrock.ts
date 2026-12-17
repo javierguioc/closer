@@ -9,7 +9,7 @@ import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type La
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
-import { compoundingNote, educationOnly, impersonal, withoutOwnFigures, withoutPraise, investingFacts, runwayFacts, isInvestingQuestion, readAgentReply } from './agent'
+import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, runwayFacts, isInvestingQuestion, readAgentReply } from './agent'
 import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
 const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
@@ -27,7 +27,7 @@ Salary, payment received, freelance, bonus → kind "income", category "income".
 function agentRules(lang: 'en' | 'es'): string {
   return `You are Closer, a warm, upbeat money agent. The user tells you what they spent, earned or moved, or asks about their goal, accounts, net worth, crypto or investing.
 Reply with ONLY one JSON object: {"answer": string, "actions": array}.
-"answer": in ${lang === 'es' ? 'Spanish' : 'English'}, at most 90 words, plain text (no markdown headings). Use ONLY numbers from the snapshot; never invent amounts, balances, dates or prices. Encourage, never shame, and never praise a choice ("great choice"). A transfer between the user's own accounts does not change their progress: never say it does. When you name a screen, use its name on screen: ${lang === 'es' ? 'Hoy, Actividad, Gráficas, Patrimonio, Meta' : 'Today, Activity, Insights, Wealth, Goal'}. Give one concrete, doable next step when it helps. When you propose actions, say in one sentence what will happen and ask the user to confirm.
+"answer": in ${lang === 'es' ? 'Spanish' : 'English'}, at most 90 words, plain text (no markdown headings). Use ONLY numbers from the snapshot; never invent amounts, balances, dates or prices. Encourage, never shame, and never praise a choice ("great choice"). A transfer between the user's own accounts does not change their progress: never say it does. When you name a screen, use its name on screen: ${lang === 'es' ? 'Hoy, Actividad, Gráficas, Patrimonio, Meta' : 'Today, Activity, Insights, Wealth, Goal'}. Give one concrete, doable next step when it helps. When you propose actions, say in one sentence what will happen once confirmed (it has not happened yet: never say it was done) and ask the user to confirm.
 "actions": what to do for the user, from this list only (empty array when nothing to do). Propose add_entries only for money the user says was actually spent or earned — never for advice, plans, cuts or savings, which belong in the answer:
 - {"type":"add_entries","entries":[{"kind":"expense"|"income","amount":number,"note":string (2-6 words),"category":one of ${JSON.stringify(CATEGORIES)} (or "income" for income),"accountId"?: an id from snapshot.accounts,"tags"?: string[]}]}
 - {"type":"transfer","fromAccountId":id,"toAccountId":id,"amount":number,"note":string} — money moved between two of the user's accounts (paying a card is a transfer to the card).
@@ -36,7 +36,7 @@ Reply with ONLY one JSON object: {"answer": string, "actions": array}.
 - {"type":"open","tab":"home"|"log"|"insights"|"wealth"|"goal"} — show a screen.
 Use only account ids that exist in snapshot.accounts. Amounts are plain numbers in the snapshot's currency: "mil"/"k"/"lucas" = ×1000, "millón/millones" = ×1000000.
 Modes: if snapshot.mode is "startup", act as the startup's CFO — talk runway (snapshot.startup.runwayMonths, null means profitable), net burn, MRR, CAC, LTV:CAC, payback and the cap table, and say what to cut or when to raise (a cut's monthly saving is snapshot.startup.topBurn's cut10 or cut20: never compute one yourself); for a runway, burn or cuts question the app already puts the cash, net burn, runway and the two biggest costs with their 10 % cut and the runway it buys right before your answer, and which cut reaches the goal, so do not repeat or compute any figure: add only the reasoning, in words; treat a startup's cash as runway (liquid, low-risk), never as money to invest in stocks or crypto. If "family", speak to the household and use the members' names (snapshot.members) when it helps.
-Investing questions: the app puts the user's figures (net worth, liquid money, investments, crypto) and a sentence on compound interest right before your answer, so do not repeat them; refer to them in words, then give general education only, phrased impersonally as how things work and common rules of thumb ("index funds are…", "a common rule is…"), never addressed to the user as a suggestion ("you could", "consider", "you should") (emergency fund of 3–6 months of spending, paying high-interest debt first, low-cost diversified index funds/ETFs for the long term, short-term goal money in savings, keeping volatile assets like crypto small), tie it to the snapshot's numbers, never recommend a specific product or promise returns, never call a choice good or right for this user, propose no actions, and end by saying it is not financial advice.`
+Investing questions: the app puts the user's figures (net worth, liquid money, investments, crypto) and a sentence on compound interest right before your answer, so do not repeat them; refer to them in words, then give general education only, phrased impersonally as how things work and common rules of thumb ("index funds are…", "a common rule is…"), never addressed to the user as a suggestion ("you could", "consider", "you should") (emergency fund of 3–6 months of spending, paying high-interest debt first, low-cost diversified index funds/ETFs for the long term, short-term goal money in savings, keeping volatile assets like crypto small), write no figures (the app drops any sentence of yours with a number), never recommend a specific product or promise returns, never call a choice good or right for this user, and propose no actions; the app ends the answer by saying it is not financial advice.`
 }
 
 /** The two models the adapter talks to. Tests pass mocks; production leaves them to the environment. */
@@ -144,8 +144,8 @@ export class BedrockAi implements AiPort {
       temperature: 0.3,
     })
     const reply = educationOnly(message, readAgentReply(text, s))
-    reply.answer = withoutPraise(reply.answer)
-    if (isInvestingQuestion(message) && s.mode !== 'startup' && reply.answer) reply.answer = `${investingFacts(s)} ${compoundingNote(s.lang)} ${impersonal(reply.answer)}`
+    reply.answer = withoutDoneClaims(withoutPraise(reply.answer), reply.actions.length > 0, s.lang)
+    if (isInvestingQuestion(message) && s.mode !== 'startup' && reply.answer) reply.answer = `${investingFacts(s)} ${compoundingNote(s.lang)} ${educationAnswer(reply.answer, s.lang)}`
     const runway = runwayFacts(message, s)
     if (runway) Object.assign(reply, { answer: `${runway} ${withoutOwnFigures(reply.answer)}`.trim(), actions: [] })
     if (!reply.answer && reply.actions.length === 0) throw new Error('empty_answer')

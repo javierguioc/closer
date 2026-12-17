@@ -50,7 +50,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     stats: [
       { value: '2', label: 'AWS services that run it: Amplify and Bedrock' },
       { value: '4', label: 'tables, every one owner-only (RLS)' },
-      { value: '195', label: 'automated tests in CI' },
+      { value: '200', label: 'automated tests in CI' },
       { value: '36/36', label: 'use cases checked live' },
     ],
     diagramTitle: 'Closer on AWS: request flow',
@@ -64,7 +64,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'Every AI request hits a Next.js route that first admits the caller (signed-in user or demo) under a daily cap, and validates the body.',
       'The route calls one AiPort. In production it is the Bedrock adapter: Amazon Nova Lite turns plain words and receipt photos into entries and powers the Closer AI agent; Amazon Titan Text Embeddings v2 categorizes and learns from the user’s corrections.',
       'If the model fails, the local-rules adapter answers instead, so the user always gets a result. The agent only proposes actions; the server validates them and nothing runs until the user taps Confirm.',
-      'On every push, GitHub Actions runs lint, the type checker, 195 tests and the build. Deploys go through the Agent Toolkit for AWS and its Amplify skill.',
+      'On every push, GitHub Actions runs lint, the type checker, 200 tests and the build. Deploys go through the Agent Toolkit for AWS and its Amplify skill.',
     ],
     servicesTitle: 'AWS services and what each one does',
     services: [
@@ -145,7 +145,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     ],
     qualityTitle: 'Quality you can run',
     quality: [
-      '195 automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
+      '200 automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
       'A live smoke run against Bedrock: 12 checks, from receipts to the startup CFO.',
       'WCAG AA contrast in light and dark, keyboard focus everywhere, English and Spanish.',
       'MIT licensed; the README runs it locally with no AWS account (local AI rules).',
@@ -173,7 +173,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       data: 'Amplify Data',
       dataSub: 'Postgres · RLS owner-only',
       ci: 'GitHub Actions',
-      ciSub: 'lint · 195 tests · build',
+      ciSub: 'lint · 200 tests · build',
       toolkit: 'Agent Toolkit for AWS',
       toolkitSub: 'deploy',
       cloud: 'AWS Cloud',
@@ -189,7 +189,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     stats: [
       { value: '2', label: 'servicios de AWS que la hacen funcionar: Amplify y Bedrock' },
       { value: '4', label: 'tablas, todas sólo del dueño (RLS)' },
-      { value: '195', label: 'pruebas automáticas en CI' },
+      { value: '200', label: 'pruebas automáticas en CI' },
       { value: '36/36', label: 'casos de uso probados en vivo' },
     ],
     diagramTitle: 'Closer en AWS: el recorrido de una petición',
@@ -203,7 +203,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'Cada petición de IA llega a una ruta de Next.js que primero admite a quien llama (usuario o demo) con un tope diario y valida el cuerpo.',
       'La ruta llama a un AiPort. En producción es el adaptador de Bedrock: Amazon Nova Lite convierte palabras y fotos de recibos en movimientos y mueve al agente Closer AI; Amazon Titan Text Embeddings v2 categoriza y aprende de las correcciones del usuario.',
       'Si el modelo falla, responde el adaptador de reglas locales, así que siempre hay respuesta. El agente sólo propone acciones; el servidor las valida y nada corre hasta que el usuario toca Confirmar.',
-      'En cada push, GitHub Actions corre lint, el verificador de tipos, 195 pruebas y el build. Los despliegues van por el Agent Toolkit for AWS y su skill de Amplify.',
+      'En cada push, GitHub Actions corre lint, el verificador de tipos, 200 pruebas y el build. Los despliegues van por el Agent Toolkit for AWS y su skill de Amplify.',
     ],
     servicesTitle: 'Servicios de AWS y qué hace cada uno',
     services: [
@@ -284,7 +284,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     ],
     qualityTitle: 'Calidad que puedes correr',
     quality: [
-      '195 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
+      '200 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
       'Una corrida en vivo contra Bedrock: 12 chequeos, de los recibos al CFO de la startup.',
       'Contraste WCAG AA en claro y oscuro, foco de teclado en todo, inglés y español.',
       'Licencia MIT; el README lo corre en local sin cuenta de AWS (reglas de IA locales).',
@@ -312,7 +312,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       data: 'Amplify Data',
       dataSub: 'Postgres · RLS sólo-dueño',
       ci: 'GitHub Actions',
-      ciSub: 'lint · 195 pruebas · build',
+      ciSub: 'lint · 200 pruebas · build',
       toolkit: 'Agent Toolkit for AWS',
       toolkitSub: 'despliegue',
       cloud: 'Nube de AWS',

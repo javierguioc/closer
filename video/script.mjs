@@ -101,8 +101,8 @@ export const SCENES = [
     chapter: 'Shipping fast, with proof',
     kind: 'card',
     lines: [
-      'And shipping is fast: from a terminal to a global URL in about a minute.',
-      'One hundred ninety-five automated tests, and twelve live AI checks against Bedrock.',
+      'And shipping is fast: from a terminal to a global URL in under a minute.',
+      'Two hundred automated tests, and twelve live AI checks against Bedrock.',
     ],
   },
   {
@@ -136,7 +136,7 @@ export const CAPTION_FIXES = [
   ['point five five similar', '0.55 similar'],
   ['point one five to food', '0.15 to food'],
   ['two hundred dollars', '$200'],
-  ['One hundred ninety-five automated tests', '195 automated tests'],
+  ['Two hundred automated tests', '200 automated tests'],
   ['twelve live AI checks', '12 live AI checks'],
   ['a ninety percent range', 'a 90% range'],
 ]

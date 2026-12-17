@@ -186,11 +186,28 @@ export function withoutOwnFigures(text: string): string {
   // Its questions go too: this answer proposes nothing, so there is nothing to agree to.
   return sentences(text).filter((x) => !/\d/.test(x) && !/[?¿]/.test(x)).join('').trim()
 }
-const PRAISE = /\b(great|smart|wise|excellent|awesome|fantastic|good) (path|job|choice|move|way|decision|idea|step)|well done|keep it up|on a great|buen (camino|trabajo)|excelente (decisión|idea)|muy bien\b/i
+const PRAISE = /\b(great|smart|wise|excellent|awesome|fantastic|good) (path|job|choice|move|way|decision|idea|step|work|progress)|doing (great|well|amazing|fantastic)|well done|keep it up|on a great|buen (camino|trabajo)|excelente (decisión|idea)|muy bien\b/i
 /** The agent never praises a choice: a sentence that does is dropped (when something else is left). */
 export function withoutPraise(text: string): string {
   const kept = sentences(text).filter((x) => !PRAISE.test(x)).join('').trim()
   return kept || text
+}
+
+// Past-tense claims that something already ran: «I've added the transfer», «He movido…».
+const DONE = /\b(I'?ve|I have|I just|has been|have been)\s+(added|moved|transferred|logged|created|updated|made)\b|\b(he|ya) (agregado|movido|transferido|registrado|creado|actualizado|hecho)\b/i
+/** While an action waits for the user's tap, the answer never says it already happened. */
+export function withoutDoneClaims(text: string, proposing: boolean, lang: 'en' | 'es'): string {
+  if (!proposing) return text
+  const kept = sentences(text).filter((x) => !DONE.test(x)).join('').trim()
+  return kept || (lang === 'es' ? 'Esta es la propuesta: nada se mueve hasta que confirmes.' : 'Here is the proposal: nothing moves until you confirm.')
+}
+
+const NOT_ADVICE = /not (financial|investment) advice|no (es|son) (asesoría|consejo|recomendación)/i
+/** An investing answer: the model's own figures and disclaimers go, and the app's disclaimer ends it. */
+export function educationAnswer(text: string, lang: 'en' | 'es'): string {
+  const kept = sentences(withoutOwnFigures(text)).filter((x) => !NOT_ADVICE.test(x)).join('').trim()
+  const note = lang === 'es' ? 'Esto es educación general, no asesoría financiera.' : 'This is general education, not financial advice.'
+  return `${impersonal(kept)} ${note}`.trim()
 }
 
 export function isInvestingQuestion(message: string): boolean {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compoundingNote, educationOnly, impersonal, runwayFacts, withoutOwnFigures, withoutPraise, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
+import { compoundingNote, educationAnswer, educationOnly, impersonal, withoutDoneClaims, runwayFacts, withoutOwnFigures, withoutPraise, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
 import { findAccounts, LocalAi } from '@/lib/ai/local'
 import type { Snapshot } from '@/lib/ai/port'
 
@@ -253,5 +253,29 @@ describe('the model never shows a figure of its own next to the app\'s, nor prai
   it('drops praise but never empties an answer', () => {
     expect(withoutPraise('Here is the move. You\'re on a great path towards your home goal!')).toBe('Here is the move.')
     expect(withoutPraise('Great choice!')).toBe('Great choice!')
+  })
+})
+
+describe('a proposal is never told as done', () => {
+  it('drops a sentence that says the action already ran, only while it waits for a tap', () => {
+    const text = "I've added the transfer from your checking to your savings. Confirm to move $200 to House fund."
+    expect(withoutDoneClaims(text, true, 'en')).toBe('Confirm to move $200 to House fund.')
+    expect(withoutDoneClaims(text, false, 'en')).toBe(text)
+  })
+  it('falls back to a plain proposal line when nothing else is left', () => {
+    expect(withoutDoneClaims('He movido $200 a tus ahorros.', true, 'es')).toBe('Esta es la propuesta: nada se mueve hasta que confirmes.')
+  })
+  it('drops "you are doing great" as praise', () => {
+    expect(withoutPraise("You're doing great with your savings! Confirm to move it.")).toBe('Confirm to move it.')
+  })
+})
+
+describe('an investing answer is education that ends with the disclaimer', () => {
+  it('keeps the model\'s words without its figures, and the app\'s disclaimer comes last', () => {
+    const text = "It's not financial advice, but a common rule is to diversify. You have $9,425.96 invested. Index funds spread risk."
+    expect(educationAnswer(text, 'en')).toBe('Index funds spread risk. This is general education, not financial advice.')
+  })
+  it('in Spanish too', () => {
+    expect(educationAnswer('Los fondos indexados reparten el riesgo. No es asesoría financiera.', 'es')).toBe('Los fondos indexados reparten el riesgo. Esto es educación general, no asesoría financiera.')
   })
 })

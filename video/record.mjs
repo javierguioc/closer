@@ -27,12 +27,12 @@ const APP = {
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await at(line(1) - 0.2)
-    await glide(page, page.getByText(/of the way/).first(), { steps: 45, zoom: 1.35, hold: 3.2 })
+    await look(page, page.getByText(/of the way/).first(), { zoom: 1.35, hold: 3.2 })
     await at(line(1) + 3.9)
     const streak = page.getByText('day streak').first()
     await streak.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     await page.waitForTimeout(450)
-    await glide(page, streak, { steps: 12, zoom: 1.3, hold: 2.0 })
+    await look(page, streak, { zoom: 1.3, hold: 2.0 })
     await at(line(2) - 0.3)
     await page.getByText('At your pace you arrive').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   },
@@ -102,11 +102,18 @@ const APP = {
     await glide(page, input, { zoom: 1.3, hold: 4 })
     await input.pressSequentially('Move 200 from checking to savings', { delay: 35 })
     await input.press('Enter')
+    await away(page)
     const confirm = page.getByRole('button', { name: 'Confirm' }).last()
     await confirm.waitFor({ timeout: 25000 })
-    await glide(page, confirm)
+    // Centred on the column, so the proposal's text stays in frame; then the pointer goes to Confirm.
+    const cb = await confirm.boundingBox()
+    if (cb) {
+      shot(960, cb.y, 1.08, 2.6)
+      await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 40 })
+    }
     await at(line(1) + 5.6)
     await confirm.click()
+    await away(page)
     await at(line(2) + 1.0)
     await input.pressSequentially('Where could I invest?', { delay: 55 })
     await input.press('Enter')
@@ -147,6 +154,7 @@ const APP = {
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
     await input.pressSequentially('How long is our runway and what should we cut?', { delay: 12 })
     await input.press('Enter')
+    await away(page)
     // Hold the whole answer on screen while its result is said.
     const answer = page.getByText(/To reach the/).last()
     await answer.waitFor({ timeout: 25000 })
@@ -258,6 +266,18 @@ function cursorScript() {
       setTimeout(() => r.remove(), 700)
     }, true)
   })
+}
+
+/** The camera looks at an element the narration names, with the pointer out of the way. */
+async function look(page, locator, { zoom = 1.3, hold = 2.6 } = {}) {
+  const b = await locator.boundingBox()
+  if (b) shot(b.x + b.width / 2, b.y + b.height / 2, zoom, hold)
+  await away(page)
+}
+
+/** The pointer leaves the app column (it is cropped out), so it never sits on an answer. */
+async function away(page) {
+  await page.mouse.move(1560, 980, { steps: 10 })
 }
 
 /** Wait until a smooth scroll has stopped, so what is measured next is where it will stay. */
