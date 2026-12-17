@@ -20,7 +20,7 @@ export const SCENES = [
     kind: 'card',
     lines: [
       'Stop tracking expenses. Start getting closer.',
-      'Built on AWS Amplify and Amazon Bedrock, for the Amplify Your Ideas competition.',
+      'Built on AWS Amplify and Amazon Bedrock.',
       'And stay to the end: a bug taught it to think like you.',
     ],
   },
@@ -39,7 +39,7 @@ export const SCENES = [
     kind: 'app',
     lines: [
       'Logging is just talking.',
-      'In Spanish, two expenses in one line, on the right card: Amazon Nova Lite on Bedrock splits them and picks the categories.',
+      'In Spanish, two expenses in one line: Amazon Nova Lite on Bedrock splits them and picks the categories.',
     ],
   },
   {
@@ -76,6 +76,7 @@ export const SCENES = [
     lines: [
       'For a startup, the goal is runway.',
       'Net burn, MRR, LTV to CAC, and an AI that answers like a CFO: ask for your runway, and it tells you what to cut.',
+      'Ten percent off payroll: eighteen months.',
     ],
   },
   {

@@ -133,17 +133,22 @@ const APP = {
     // Then what is said: the vital signs (burn, MRR), unit economics (LTV:CAC), then the CFO.
     await at(line(1) - 0.2)
     await page.getByText('Vital signs').first().evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
-    await at(line(1) + 1.6)
+    await at(line(1) + 1.2)
     await page.getByText('Unit economics').first().evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
-    await at(line(1) + 2.8)
+    await at(line(1) + 2.2)
     await smoothScroll(page, 0)
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(300)
     const ask = page.getByRole('button', { name: 'Ask Closer AI' })
-    await glide(page, ask, { steps: 25 })
+    await glide(page, ask, { steps: 12, zoom: 1.15, hold: 1.0 })
     await ask.click()
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
-    await input.pressSequentially('How long is our runway and what should we cut?', { delay: 22 })
+    await input.pressSequentially('How long is our runway and what should we cut?', { delay: 12 })
     await input.press('Enter')
+    // Hold the whole answer on screen while its result is said.
+    const answer = page.getByText(/To reach the/).last()
+    await answer.waitFor({ timeout: 25000 })
+    const a = await answer.boundingBox()
+    if (a) shot(960, 540, 1, 4) // unzoomed: the bubble spans the column, any zoom crops its edges
   },
   '09-wealth': async ({ page, at, scene, begin }) => {
     // Opens on Wealth, so the net worth has finished counting before it is said.
