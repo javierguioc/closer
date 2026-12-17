@@ -101,7 +101,8 @@ const APP = {
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await at(line(1) - 1.4)
-    await look(page, input, { zoom: 1.15, hold: 4 })
+    // The chat panel is wider than the app: a light zoom keeps its text whole.
+    await look(page, input, { zoom: 1.04, hold: 4 })
     await input.pressSequentially('Move 200 from checking to savings', { delay: 35 })
     await input.press('Enter')
     await away(page)
@@ -110,11 +111,11 @@ const APP = {
     // Centred on the column, so the proposal's text stays in frame; then the pointer goes to Confirm.
     const cb = await confirm.boundingBox()
     if (cb) {
-      shot(960, cb.y, 1.08, 2.6)
+      shot(960, cb.y, 1.04, 2.6)
       await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 40 })
     }
     await at(line(1) + 5.6)
-    if (cb) shot(960, cb.y, 1.08, 1.2) // the camera is on Confirm when it is tapped
+    if (cb) shot(960, cb.y, 1.04, 1.2) // the camera is on Confirm when it is tapped
     // Tapped at its right end, so the pointer (it points up-left) does not cover the label.
     const at2 = await confirm.boundingBox()
     if (at2) {
@@ -123,7 +124,9 @@ const APP = {
       await page.mouse.up()
     } else await confirm.click()
     await away(page)
-    await at(line(2) + 0.2)
+    // Asked right after the tap: Bedrock may take a few seconds, and the answer must be there by
+    // the time its numbers are named.
+    await page.waitForTimeout(500)
     await input.pressSequentially('Where could I invest?', { delay: 35 })
     await input.press('Enter')
   },
