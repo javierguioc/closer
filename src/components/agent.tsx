@@ -192,24 +192,27 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
 
   return (
     <>
-      <AnimatePresence>
-        {!open && (
-          <motion.button
-            key="fab"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            onClick={toggle}
-            aria-label={t.agentOpen}
-            title={t.agentOpen}
-            // Docked at the end of the tab bar (which leaves it room), so it never covers content.
-            className={`btn-glow fixed bottom-[calc(max(1rem,env(safe-area-inset-bottom))+0.375rem)] right-[max(1rem,calc(50vw-15rem))] z-40 grid h-14 w-14 place-items-center rounded-full text-white shadow-2xl ${focusRing}`}
-          >
-            <Sparkles size={22} aria-hidden />
-            {!seen && <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-bg bg-gold" aria-hidden />}
-          </motion.button>
-        )}
-      </AnimatePresence>
+      {/* Docked at the end of the tab bar, in a box as wide as the bar (so it lines up at any zoom)
+          that leaves it room: it never covers content. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-lg justify-end px-4 pb-[calc(max(1rem,env(safe-area-inset-bottom))+0.375rem)]">
+        <AnimatePresence>
+          {!open && (
+            <motion.button
+              key="fab"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              onClick={toggle}
+              aria-label={t.agentOpen}
+              title={t.agentOpen}
+              className={`btn-glow pointer-events-auto relative grid h-14 w-14 place-items-center rounded-full text-white shadow-2xl ${focusRing}`}
+            >
+              <Sparkles size={22} aria-hidden />
+              {!seen && <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-bg bg-gold" aria-hidden />}
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
 
       <AnimatePresence>
         {open && (
