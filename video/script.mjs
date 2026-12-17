@@ -87,7 +87,7 @@ export const SCENES = [
   {
     id: '10-architecture',
     layout: 'full',
-    chapter: 'How it is built on AWS',
+    chapter: 'How it is built on AWS, and shipped',
     kind: 'app',
     lines: [
       'Under the hood, Closer is one serverless app.',
@@ -98,7 +98,6 @@ export const SCENES = [
   },
   {
     id: '11-speed',
-    chapter: 'Shipping fast, with proof',
     kind: 'card',
     lines: [
       'And shipping is fast: from a terminal to a global URL in under a minute.',
