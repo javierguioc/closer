@@ -104,7 +104,7 @@ const APP = {
     await glide(page, confirm)
     await at(line(1) + 5.6)
     await confirm.click()
-    await at(line(2) - 0.4)
+    await at(line(2) + 1.0)
     await input.pressSequentially('Where could I invest?', { delay: 55 })
     await input.press('Enter')
   },

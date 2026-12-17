@@ -60,7 +60,8 @@ export const SCENES = [
     lines: [
       'Closer AI is a money agent that answers from your own numbers.',
       'Ask it to move two hundred dollars to savings: it proposes, you confirm. Nothing moves until you tap.',
-      'Ask where to invest: general guidance with Alex’s numbers, and it always says it isn’t financial advice.',
+      'They call compound interest the eighth wonder of the world.',
+      'So ask where to invest: it explains compounding with Alex’s numbers, and always says it isn’t financial advice.',
     ],
   },
   {
@@ -80,7 +81,7 @@ export const SCENES = [
   {
     id: '09-wealth',
     kind: 'app',
-    lines: ['Every account adds up to one net worth, and Insights shows where the money goes, and where it’s taking you.'],
+    lines: ['Every account adds up to one net worth, and Insights shows where the money goes.'],
   },
   {
     id: '10-architecture',
@@ -89,7 +90,7 @@ export const SCENES = [
     kind: 'app',
     lines: [
       'Under the hood, Closer is one serverless app.',
-      'AWS Amplify Gen 3 gives it hosting, Postgres, sign-in and row-level security, so every row belongs to exactly one person.',
+      'AWS Amplify Gen 3 gives it hosting, Postgres, sign-in, and row-level security for every user.',
       'Amazon Bedrock runs Nova Lite for the agent and the receipts, and Titan Text Embeddings for the categories: pay per call, no GPUs to run.',
       'The AI sits behind one port, so the model is configuration, not code.',
     ],

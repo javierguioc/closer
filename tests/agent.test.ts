@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { educationOnly, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
+import { compoundingNote, educationOnly, impersonal, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
 import { findAccounts, LocalAi } from '@/lib/ai/local'
 import type { Snapshot } from '@/lib/ai/port'
 
@@ -213,5 +213,21 @@ describe('an investing answer starts from the user\'s own numbers', () => {
     const s = { lang: 'en', currency: 'USD', monthlySpend: 2367, netWorth: { assets: 32418, debts: 9124, net: 23293.75, liquid: 23007.37, invested: 9410.54, crypto: 2112.31, cryptoShare: 0.065 } } as unknown as Parameters<typeof investingFacts>[0]
     expect(investingFacts(s)).toBe('Your numbers: net worth $23,294, $23,007 liquid, $7,298 in investments and $2,112 in crypto (6.5%).')
     expect(investingFacts({ ...s, lang: 'es' })).toContain('en cripto (6.5 %)')
+  })
+})
+
+describe('an investing answer explains compound interest the same way every time', () => {
+  it('uses the rule of 72 at a hypothetical rate, never the user\'s own projected returns', () => {
+    expect(compoundingNote('en')).toContain('hypothetical 7% a year, money doubles in about 10 years')
+    expect(compoundingNote('es')).toContain('7 % anual hipotético')
+    expect(compoundingNote('en')).not.toMatch(/your/i)
+  })
+})
+
+describe('investing education never addresses the user with a suggestion', () => {
+  it('rewrites «you could invest in» impersonally, in both languages', () => {
+    expect(impersonal('You could invest in low-cost index funds for the long term.')).toBe('Common options include low-cost index funds for the long term.')
+    expect(impersonal('Podrías invertir en fondos indexados.')).toBe('Opciones comunes son fondos indexados.')
+    expect(impersonal('Index funds are diversified.')).toBe('Index funds are diversified.')
   })
 })

@@ -128,6 +128,22 @@ export function investingFacts(s: Snapshot): string {
     : `Your numbers: net worth ${m(w.net)}, ${m(w.liquid)} liquid, ${m(w.invested - w.crypto)} in investments and ${m(w.crypto)} in crypto (${pct}%).`
 }
 
+/** How compounding works, stated the same way every time: a fixed rule of thumb (the rule of 72),
+ *  labelled hypothetical, so it teaches the idea without projecting the user's own returns. */
+export function compoundingNote(lang: Snapshot['lang']): string {
+  return lang === 'es'
+    ? 'Interés compuesto: los rendimientos generan sus propios rendimientos, así que el tiempo pesa más que el momento; a un 7 % anual hipotético, el dinero se duplica en unos 10 años (regla del 72).'
+    : 'Compound interest: returns earn their own returns, so time matters more than timing; at a hypothetical 7% a year, money doubles in about 10 years (the rule of 72).'
+}
+
+/** Investing education stays impersonal even when the model slips into a suggestion addressed to
+ *  the user («You could invest in…» → «Common options include…»). */
+export function impersonal(text: string): string {
+  return text
+    .replace(/\bYou (?:could|might|can|may) (?:invest in|consider(?: investing in)?|look (?:at|into)|put (?:your )?money (?:in|into))\s+/g, 'Common options include ')
+    .replace(/\bPodrías (?:invertir en|considerar(?: invertir en)?)\s+/g, 'Opciones comunes son ')
+}
+
 export function isInvestingQuestion(message: string): boolean {
   return INVESTING.test(message)
 }

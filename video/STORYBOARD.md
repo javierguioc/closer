@@ -63,7 +63,9 @@ Closer logo. **Says the competition's name in the first 20 seconds.**
 
 > «Closer AI answers from your own numbers.» (*Move 200 from checking to savings* → the proposal →
 > **Confirm**) «It proposes; I confirm. Nothing moves until I tap.»
-> (*Where could I invest?*) «And it teaches the basics with Alex's numbers: card debt first, an
+> «They call compound interest the eighth wonder of the world.» (not attributed to anyone: the
+> quote is popular, its author unknown)
+> (*Where could I invest?*) «And it explains compounding (the rule of 72, at a hypothetical rate) and the basics with Alex's numbers: card debt first, an
 > emergency fund, keep crypto small — always education, never advice.»
 
 **Why:** trust before automation; the human in the loop is the feature.
