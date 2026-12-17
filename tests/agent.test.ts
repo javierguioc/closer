@@ -265,10 +265,8 @@ describe('a proposal is never told as done', () => {
   it('falls back to a plain proposal line when nothing else is left', () => {
     expect(withoutDoneClaims('He movido $200 a tus ahorros.', true, 'es')).toBe('Esta es la propuesta: nada se mueve hasta que confirmes.')
   })
-  it('drops "great plan" as praise', () => {
+  it('drops "you are doing great" and "great plan" as praise', () => {
     expect(withoutPraise('Great plan! Once you confirm, 200 will be transferred.')).toBe('Once you confirm, 200 will be transferred.')
-  })
-  it('drops "you are doing great" as praise', () => {
     expect(withoutPraise("You're doing great with your savings! Confirm to move it.")).toBe('Confirm to move it.')
   })
 })
