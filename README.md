@@ -1,6 +1,6 @@
-# Closer — every day, closer to your first million
+# Closer — every day, closer to your goal
 
-> **Stop tracking expenses. Start getting closer.**
+> **Don’t just track expenses. Get closer.**
 
 [![CI](https://github.com/javierguioc/closer/actions/workflows/ci.yml/badge.svg)](https://github.com/javierguioc/closer/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-10b981)

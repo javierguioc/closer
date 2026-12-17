@@ -143,9 +143,9 @@ const CARDS = {
       <h2 class="kt" style="text-align:left;font-size:54px;margin-top:30px">How close you are. Every single day.</h2></div></div>`,
   ],
   '02-problem': [
-    `<div class="col"><h1 class="kt"><span class="muted">Stop tracking expenses.</span></h1><h1 class="kt grad" style="margin-top:20px">Start getting closer.</h1></div>`,
+    `<div class="col"><h1 class="kt"><span class="muted">Don’t just track expenses.</span></h1><h1 class="kt grad" style="margin-top:20px">Get closer.</h1></div>`,
     `<div class="col"><div class="logo"><b>C</b>Closer</div><div class="badges"><div class="badge pop">AWS Amplify Gen 3</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">Nova Lite</div><div class="badge g pop">Titan Embeddings</div><div class="badge g pop">Amplify Your Ideas</div></div></div>`,
-    `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt">A bug taught it to <span class="grad">think like you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="redact">???????</span></p></div>`,
+    `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt">A bug taught it to <span class="grad">think like you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="grad">which category?</span></p></div>`,
   ],
   '11-speed': [
     `<div class="col"><div class="kicker">Real log · production deploy, Dec 17 · replayed fast</div><div class="term" id="term"></div></div>`,
@@ -155,7 +155,7 @@ const CARDS = {
     `<div class="col"><div class="kicker">The aha moment</div><h1 class="kt">Remember that <span class="grad">bug?</span></h1></div>`,
     `<div class="col"><h2 class="pop">Receipt total <span class="bad">$1,750</span> → <span class="grad">$17.50</span></h2><p class="small muted pop" style="transition-delay:1.2s;font-family:'Cascadia Code',Consolas,monospace;font-size:31px;color:#cfe0d8">commit d999e66 · “the entry rules said ‘whole units’, so Nova Lite read 17.50 as 1750”</p><h2 class="pop" style="margin-top:56px;transition-delay:3.8s">«doña Rosa», a lunch place → <span class="muted">category: no idea</span></h2></div>`,
     `<div class="col"><h2>«doña Rosa», measured with Titan Embeddings</h2><div class="bars"><div class="bar-row"><span>your own history</span><i class="h"></i><b>0.55</b></div><div class="bar-row"><span>“food”</span><i class="f"></i><b class="muted">0.15</b></div></div><p class="small muted pop" style="transition-delay:1.4s;font-family:'Cascadia Code',Consolas,monospace;font-size:31px;color:#cfe0d8">tests/bedrock.test.ts · “uses the memory … when it is clearly closer than every category”</p></div>`,
-    `<div class="col"><h1 class="kt grad" style="text-wrap:balance;font-size:92px">Keeps the cents. Learns from your corrections first.</h1><h2 class="pop" style="margin-top:40px;font-size:50px">receipt “17.50” → <span class="grad">$17.50</span></h2><h2 class="pop" style="margin-top:18px;font-size:50px">next «doña Rosa» → <span class="grad">the category you gave it</span></h2><p class="small muted pop">two fixes · each with a test · redeployed in a minute · 12/12 live</p></div>`,
+    `<div class="col"><h1 class="kt grad" style="text-wrap:balance;font-size:92px">Keeps the cents. Learns from your corrections first.</h1><h2 class="pop" style="margin-top:40px;font-size:50px">receipt “17.50” → <span class="grad">$17.50</span></h2><h2 class="pop" style="margin-top:18px;font-size:50px">next «doña Rosa» → <span class="grad">the category you gave it</span></h2><p class="small pop" style="font-size:36px;color:#cfe0d8">two fixes · each with a test · redeployed in a minute · 12/12 live</p></div>`,
   ],
   '13-close': [
     `<div class="vs"><div class="old pop">Expense apps:<br/>where your money went.</div><div class="new pop">Closer:<br/>how close you are.</div></div>`,
@@ -177,17 +177,19 @@ CARDS.fullbg = [
 CARDS.thumb = [
   `<div class="row" style="gap:90px"><div style="position:relative"><svg class="ring" viewBox="0 0 470 470" style="width:620px;height:620px"><circle class="trk" cx="235" cy="235" r="195"/><circle class="bar" cx="235" cy="235" r="195"/></svg>
     <div style="position:absolute;inset:0;display:grid;place-items:center"><div class="col"><div class="pct" style="font-size:190px"><span data-count="31">0</span>%</div><div class="pill">of the way ↑</div></div></div></div>
-    <div class="col" style="align-items:flex-start;max-width:900px"><h1 style="text-align:left;font-size:120px">Stop tracking.<br/><span class="grad">Get closer.</span></h1>
+    <div class="col" style="align-items:flex-start;max-width:900px"><h1 style="text-align:left;font-size:120px">Don’t just track.<br/><span class="grad">Get closer.</span></h1>
     <div class="badges" style="justify-content:flex-start"><div class="badge pop">AWS Amplify</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">AI agent</div></div></div></div>`,
 ]
 // The real output of the production deploy of 2026-12-17 (video/deploy.log), typed out faster.
-const TERM = [
-  ['cmd', '$ aws amplifygen3 deploy -e production'],
+const TERM = window.__TERM ?? [
+  ['cmd', '$ time aws amplifygen3 deploy -e production'],
   ['', '-> Uploading files'],
-  ['ok', 'OK Migrations applied in 7.9s (0 applied, 5 skipped)'],
-  ['ok', 'OK Built in 18s'],
-  ['ok', 'OK Deployment succeeded! (35s)'],
+  ['ok', '   OK Migrations applied in 7.9s (0 applied, 5 skipped)'],
+  ['ok', '   OK Built in 16s'],
+  ['ok', '   OK Deployed in 8.0s'],
+  ['ok', 'OK Deployment succeeded! (34s, the three steps above included)'],
   ['ok', 'OK https://closer.amplify.app answers 200 after 2s'],
+  ['cmd', 'real 0m41s   terminal → live global URL'],
 ]
 
 const beats = CARDS[q.get('s')] || []

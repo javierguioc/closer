@@ -3,7 +3,7 @@
 // picked below (remembered for next time), with the #labels read out of the text; or a receipt photo.
 import { AnimatePresence, motion } from 'motion/react'
 import { Camera, Check, Loader2, Send, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { splitTags } from '@/lib/accounts'
 import { CATEGORY_META } from '@/lib/categories'
@@ -32,6 +32,9 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
   const [pending, setPending] = useState<Pending[]>([])
   const [busy, setBusy] = useState<'text' | 'photo' | 'save' | null>(null)
   const [note, setNote] = useState<Note | null>(null)
+  // The photo being read, shown small beside the status, so you see which receipt it is.
+  const [shot, setShot] = useState<string | null>(null)
+  useEffect(() => () => void (shot && URL.revokeObjectURL(shot)), [shot])
   const fileRef = useRef<HTMLInputElement>(null)
   const hintId = useId()
   if (!goal) return null
@@ -59,6 +62,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
   }
 
   const photo = async (file: File) => {
+    setShot(URL.createObjectURL(file))
     setBusy('photo')
     setNote(null)
     try {
@@ -69,6 +73,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
       setPending((p) => [...p, { ...res.entry, source: 'photo' }])
     } catch (e) {
       setNote({ text: errorMessage(t, codeOf(e), 'photo'), tone: 'error' })
+      setShot(null)
     } finally {
       setBusy(null)
       if (fileRef.current) fileRef.current.value = ''
@@ -85,6 +90,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
       )
       if (account) localStorage.setItem(LAST_ACCOUNT, account)
       setPending([])
+      setShot(null)
       setText('')
       setNote(null)
       onAdded?.()
@@ -140,7 +146,11 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.target.files?.[0] && void photo(e.target.files[0])} />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p id={hintId} aria-live="polite" className={`text-xs ${note?.tone === 'error' && !busy ? 'text-rose-300' : 'text-muted'}`}>
+        <p id={hintId} aria-live="polite" className={`flex items-center gap-2 text-xs ${note?.tone === 'error' && !busy ? 'text-rose-300' : 'text-muted'}`}>
+          {shot && (busy === 'photo' || pending.some((p) => p.source === 'photo')) && (
+            // eslint-disable-next-line @next/next/no-img-element -- a local object URL, not a remote image
+            <img src={shot} alt={t.photoPreview} className="h-14 w-11 rounded-lg border border-fill/15 object-cover object-top" />
+          )}
           {status}
         </p>
         {goal.mode === 'family' && (goal.members?.length ?? 0) > 0 && (

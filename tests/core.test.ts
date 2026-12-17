@@ -4,7 +4,7 @@ import { readEntries } from '@/lib/ai/bedrock'
 import { LocalAi } from '@/lib/ai/local'
 import { guessCategory } from '@/lib/categories'
 import { addDays, daysBetween } from '@/lib/dates'
-import { demoData } from '@/lib/demo'
+import { demoData, demoHeadline } from '@/lib/demo'
 import { forecast, shortcut } from '@/lib/forecast'
 import { formatMoney, parseAmounts } from '@/lib/money'
 import { dailyAllowance, impact, progress, streak } from '@/lib/progress'
@@ -187,6 +187,8 @@ describe('reading Bedrock’s answer defensively', () => {
       { amount: 25_000, note: 'almuerzo', kind: 'expense', category: 'food', confidence: 0.9 },
       { amount: 9, note: 'Expense', kind: 'expense', category: 'other', confidence: 0.7 },
     ])
+    // A note names what was bought: a filler word the model adds is dropped.
+    expect(readEntries('[{"amount": 14, "note": "lunch cost", "kind": "expense", "category": "food"}]')[0].note).toBe('lunch')
   })
 
   it('returns nothing for nonsense', () => {
@@ -203,6 +205,8 @@ describe('the demo', () => {
     expect(p.ratio).toBeGreaterThan(0.25)
     expect(p.ratio).toBeLessThan(0.5)
     expect(streak(a.goal, a.entries, a.quiet, '2026-12-14').best).toBeGreaterThan(3)
+    // The same figures on any day, so the landing, the live demo and the video agree.
+    expect(demoHeadline('2026-12-14')).toEqual(demoHeadline('2027-01-15'))
   })
 })
 

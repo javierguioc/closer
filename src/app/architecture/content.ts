@@ -48,7 +48,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     headline: 'One serverless app. Amplify and Bedrock do the work. Zero servers to babysit.',
     lead: 'Closer is a Next.js app deployed with AWS Amplify Gen 3. The money math is plain, unit-tested TypeScript; the AI sits behind one port, so the model is configuration, not code; and Postgres row-level security guarantees that every row belongs to exactly one person.',
     stats: [
-      { value: '2', label: 'AWS services that run it: Amplify and Bedrock' },
+      { value: '2', label: 'AWS services in the request path: Amplify and Bedrock' },
       { value: '4', label: 'tables, every one owner-only (RLS)' },
       { value: '200', label: 'automated tests in CI' },
       { value: '36/36', label: 'use cases checked live' },
@@ -187,7 +187,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     headline: 'Una app sin servidores. Amplify y Bedrock hacen el trabajo. Cero servidores que cuidar.',
     lead: 'Closer es una app Next.js desplegada con AWS Amplify Gen 3. La matemática del dinero es TypeScript puro con pruebas; la IA vive detrás de un solo puerto, así que el modelo es configuración y no código; y la seguridad por filas de Postgres garantiza que cada fila es de una sola persona.',
     stats: [
-      { value: '2', label: 'servicios de AWS que la hacen funcionar: Amplify y Bedrock' },
+      { value: '2', label: 'servicios de AWS en el camino de cada petición: Amplify y Bedrock' },
       { value: '4', label: 'tablas, todas sólo del dueño (RLS)' },
       { value: '200', label: 'pruebas automáticas en CI' },
       { value: '36/36', label: 'casos de uso probados en vivo' },

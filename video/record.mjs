@@ -30,11 +30,10 @@ const APP = {
     await look(page, page.getByText(/of the way/).first(), { zoom: 1.35, hold: 3.2 })
     await at(line(1) + 3.9)
     const streak = page.getByText('day streak').first()
-    await streak.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
-    await page.waitForTimeout(450)
+    await easeScroll(page, streak, 'center', 900)
     await look(page, streak, { zoom: 1.3, hold: 2.0 })
     await at(line(2) - 0.3)
-    await page.getByText('At your pace you arrive').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    await easeScroll(page, page.getByText('At your pace you arrive').first(), 'center', 900)
   },
   '04-log': async ({ page, at, begin }) => {
     await page.goto(`${BASE}/?demo`)
@@ -46,9 +45,11 @@ const APP = {
     await at(0.2)
     await glide(page, box, { steps: 20 })
     await box.click()
-    // The pointer steps off the text, so it never sits on what is typed.
+    // The pointer rests on the send button, beside the box, never on what is typed.
+    const send = await page.getByRole('button', { name: 'Add', exact: true }).first().boundingBox().catch(() => null)
     const b = await box.boundingBox()
-    if (b) await page.mouse.move(b.x + b.width - 24, b.y + b.height + 70, { steps: 8 })
+    if (send) await page.mouse.move(send.x + send.width * 0.7, send.y + send.height * 0.75, { steps: 8 })
+    else if (b) await page.mouse.move(b.x + b.width + 30, b.y + b.height / 2, { steps: 8 })
     await box.pressSequentially('almuerzo 14 y uber 9.50 con la tarjeta', { delay: 30 })
     await box.press('Enter')
     const addAll = page.getByRole('button', { name: /Add all/ })
@@ -110,16 +111,14 @@ const APP = {
     await confirm.waitFor({ timeout: 25000 })
     // Centred on the column, so the proposal's text stays in frame; then the pointer goes to Confirm.
     const cb = await confirm.boundingBox()
-    if (cb) {
-      shot(960, cb.y, 1.04, 2.6)
-      await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 40 })
-    }
+    if (cb) shot(960, cb.y, 1.04, 2.6)
     await at(line(1) + 5.6)
     if (cb) shot(960, cb.y, 1.04, 1.2) // the camera is on Confirm when it is tapped
     // Tapped at its right end, so the pointer (it points up-left) does not cover the label.
     const at2 = await confirm.boundingBox()
     if (at2) {
-      await page.mouse.move(at2.x + at2.width - 7, at2.y + at2.height / 2 + 2, { steps: 6 })
+      await page.mouse.move(at2.x + at2.width + 60, at2.y + at2.height + 30, { steps: 4 })
+      await page.mouse.move(at2.x + at2.width - 5, at2.y + at2.height - 5, { steps: 8 })
       await page.mouse.down()
       await page.mouse.up()
     } else await confirm.click()
@@ -136,7 +135,7 @@ const APP = {
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     // The banner names the family, the ring is their shared home; then who spends what, names in frame.
-    shot(960, 330, 1.05, 1.6) // shots this close merge to the largest zoom: keep all at 1.05
+    shot(960, 540, 1, 1.6) // the whole column: the «invented» banner is read whole
     await at(line(0) + 1.7)
     const nav = page.getByRole('navigation', { name: 'Sections' })
     await glide(page, nav.getByRole('button', { name: 'Insights' }), { steps: 14, zoom: 1.05, hold: 0.4 })
@@ -152,15 +151,16 @@ const APP = {
     await page.getByRole('button', { name: 'Ask Closer AI' }).waitFor()
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
-    shot(960, 380, 1.25, 1.8) // the runway ring and its goal
+    shot(960, 540, 1, 1.4) // the whole column: the «invented» banner is read whole
+    await at(1.5)
+    shot(960, 420, 1.18, 1.8) // then the runway ring and its goal
     // Then what is said: the vital signs (burn, MRR), unit economics (LTV:CAC), then the CFO.
     await at(line(1) - 0.2)
-    await page.getByText('Vital signs').first().evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    await easeScroll(page, page.getByText('Vital signs').first(), 'start', 700)
     await at(line(1) + 1.2)
-    await page.getByText('Unit economics').first().evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    await easeScroll(page, page.getByText('Unit economics').first(), 'start', 700)
     await at(line(1) + 2.2)
-    await smoothScroll(page, 0)
-    await page.waitForTimeout(300)
+    await easeScroll(page, 0, 'start', 800)
     const ask = page.getByRole('button', { name: 'Ask Closer AI' })
     await glide(page, ask, { steps: 12, zoom: 1.15, hold: 1.0 })
     await ask.click()
@@ -187,67 +187,57 @@ const APP = {
       const b = await page.getByText('Net worth').first().boundingBox()
       if (b) shot(b.x + 250, b.y + 60, 1.3, 2.2)
     }
-    await at(scene.duration * 0.3)
+    await at(scene.lines[0].end * 0.44)
     await glide(page, tabs.getByRole('button', { name: 'Insights' }), { steps: 16, zoom: 1.15, hold: 0.6 })
     await tabs.getByRole('button', { name: 'Insights' }).click()
     await away(page)
-    await at(scene.duration * 0.3 + 0.9)
-    await smoothScroll(page, 420)
+    await at(scene.lines[0].end * 0.44 + 1.0)
+    await easeScroll(page, 420, 'start', 900)
   },
   '10-architecture': async ({ page, at, line, begin }) => {
     // The middle of several elements, so a pair (two services, two layers) shares one shot.
-    const lookAll = async (locators, zoom, hold) => {
+    // `fit`: never zoom in so far that this box (the whole diagram) is cut at its sides.
+    const lookAll = async (locators, zoom, hold, fit) => {
       const boxes = (await Promise.all(locators.map((l) => l.boundingBox()))).filter(Boolean)
       if (!boxes.length) return
       const x0 = Math.min(...boxes.map((b) => b.x)), x1 = Math.max(...boxes.map((b) => b.x + b.width))
       const y0 = Math.min(...boxes.map((b) => b.y)), y1 = Math.max(...boxes.map((b) => b.y + b.height))
-      shot((x0 + x1) / 2, (y0 + y1) / 2, zoom, hold)
+      const f = fit ? await fit.boundingBox() : null
+      const z = f ? Math.max(1, Math.min(zoom, 1920 / (f.width + 80))) : zoom
+      shot(f ? f.x + f.width / 2 : (x0 + x1) / 2, (y0 + y1) / 2, z, hold)
     }
-    // A slow, eased scroll (about a second): the browser's smooth scroll whips past the text.
-    const scrollTo = async (locator, block) => {
-      await locator.evaluate(async (el, block) => {
-        const r = el.getBoundingClientRect()
-        const from = window.scrollY
-        const to = Math.max(0, from + r.top - (block === 'center' ? (window.innerHeight - r.height) / 2 : 0))
-        const t0 = performance.now()
-        await new Promise((done) => {
-          const step = (now) => {
-            const k = Math.min(1, (now - t0) / 1000)
-            window.scrollTo(0, from + (to - from) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2))
-            if (k < 1) requestAnimationFrame(step)
-            else done()
-          }
-          requestAnimationFrame(step)
-        })
-      }, block)
-      await settle(page)
-    }
+    const scrollTo = (locator, block) => easeScroll(page, locator, block, 1100)
     await page.goto(`${BASE}/architecture`)
     await page.locator('figure').waitFor()
     await page.waitForTimeout(2400) // the stats count up on load: start once they settle
     begin()
+    // The headline stats, read close while the opening line is said.
+    await at(0.6)
+    const stats = page.locator('section[aria-labelledby="arch-title"] dl').first()
+    if (await stats.count()) await lookAll([stats], 1.35, Math.max(1.5, line(1) - 1.4))
     await at(line(1) - 0.3)
     await scrollTo(page.locator('figure'), 'center')
     const node = (name) => page.locator('figure svg text', { hasText: name }).first()
     // Hosting, sign-in and Postgres share one shot, so each is in frame as it is named.
     // The camera drifts from hosting and sign-in to Postgres as they are named.
     await at(line(1) + 0.4)
-    await lookAll([node('Amplify Hosting'), node('Amplify Auth')], 1.3, 2.8)
+    const fig = page.locator('figure svg').first()
+    await lookAll([node('Amplify Hosting'), node('Amplify Auth')], 1.3, 2.8, fig)
     await at(line(1) + 3.4)
-    await lookAll([node('Amplify Auth'), node('Amplify Data')], 1.3, 3.4)
+    await lookAll([node('Amplify Auth'), node('Amplify Data')], 1.3, 3.4, fig)
     await at(line(2) + 0.2)
-    await lookAll([node('Nova Lite'), node('Titan v2')], 1.7, 2.2)
+    await lookAll([node('Nova Lite'), node('Titan v2')], 1.3, 2.2, fig)
     // Then the why of each Bedrock model, in words, held long enough to read.
     await at(line(2) + 3.0)
     await scrollTo(page.locator('#services-title'), 'start')
     const service = (name) => page.locator('#services-title ~ ul li', { hasText: name }).first()
-    await lookAll([service('Nova Lite'), service('Titan Text Embeddings')], 1.15, 5.6)
+    await lookAll([page.locator('#services-title'), service('Nova Lite'), service('Titan Text Embeddings')], 1.1, 5.6)
     await at(line(3) - 0.1)
     await scrollTo(page.locator('#layers-title'), 'start')
     const layer = (name) => page.locator('#layers-title ~ ol li', { has: page.locator('h3', { hasText: name }) }).first()
-    await lookAll([layer('Ports')], 1.15, 2.2)
+    await lookAll([page.locator('#layers-title'), layer('Ports')], 1.1, 2.2)
     await page.waitForTimeout(2300)
-    await lookAll([layer('Adapters')], 1.15, 2.6)
+    await lookAll([page.locator('#layers-title'), layer('Adapters')], 1.1, 2.6)
   },
 }
 
@@ -321,8 +311,45 @@ async function settle(page) {
   }
 }
 
-async function smoothScroll(page, top) {
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), top)
+/** A slow, eased scroll to an element or a y: the page's CSS smooth scroll whips past the text in
+ *  a fifth of a second, so each frame jumps instantly to its eased position. 'start' leaves the
+ *  element 110 px below the top, so its heading stays in frame under any zoom. */
+async function easeScroll(page, target, block = 'start', ms = 1000) {
+  const go = async (el, [y, block, ms]) => {
+    const from = window.scrollY
+    let to = y
+    if (el) {
+      const r = el.getBoundingClientRect()
+      to = from + r.top - (block === 'center' ? (window.innerHeight - r.height) / 2 : 110 / 1.6)
+    }
+    to = Math.max(0, Math.min(to, document.documentElement.scrollHeight - window.innerHeight))
+    const t0 = performance.now()
+    await new Promise((done) => {
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / ms)
+        window.scrollTo({ top: from + (to - from) * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), behavior: 'instant' })
+        if (k < 1) requestAnimationFrame(step)
+        else done()
+      }
+      requestAnimationFrame(step)
+    })
+  }
+  if (typeof target === 'number') await page.evaluate(([y, , m]) => (async () => {
+    const from = window.scrollY
+    const to = Math.max(0, Math.min(y, document.documentElement.scrollHeight - window.innerHeight))
+    const t0 = performance.now()
+    await new Promise((done) => {
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / m)
+        window.scrollTo({ top: from + (to - from) * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), behavior: 'instant' })
+        if (k < 1) requestAnimationFrame(step)
+        else done()
+      }
+      requestAnimationFrame(step)
+    })
+  })(), [target, block, ms])
+  else await target.evaluate(go, [0, block, ms])
+  await settle(page)
 }
 
 mkdirSync(OUT, { recursive: true })

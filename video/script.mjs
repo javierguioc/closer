@@ -19,7 +19,7 @@ export const SCENES = [
     chapter: 'Closer, built on AWS',
     kind: 'card',
     lines: [
-      'Stop tracking expenses. Start getting closer.',
+      'Don’t just track expenses. Get closer.',
       'Built on AWS Amplify and Amazon Bedrock.',
       'And stay to the end: a bug taught it to think like you.',
     ],

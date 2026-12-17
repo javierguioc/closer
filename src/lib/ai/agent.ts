@@ -205,7 +205,9 @@ export function withoutDoneClaims(text: string, proposing: boolean, lang: 'en' |
 const NOT_ADVICE = /not (financial|investment) advice|no (es|son) (asesoría|consejo|recomendación)/i
 /** An investing answer: the model's own figures and disclaimers go, and the app's disclaimer ends it. */
 export function educationAnswer(text: string, lang: 'en' | 'es'): string {
-  const kept = sentences(withoutOwnFigures(text)).filter((x) => !NOT_ADVICE.test(x)).join('').trim()
+  // Two sentences of the model's own: the app has already given the numbers and the compounding,
+  // and a wall of text hides the disclaimer.
+  const kept = sentences(withoutOwnFigures(text)).filter((x) => !NOT_ADVICE.test(x)).slice(0, 2).join('').trim()
   const note = lang === 'es' ? 'Esto es educación general, no asesoría financiera.' : 'This is general education, not financial advice.'
   return `${impersonal(kept)} ${note}`.trim()
 }

@@ -26,6 +26,8 @@ import {
 import { useEffect, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { REPO_URL } from '@/app/site'
+import { demoHeadline } from '@/lib/demo'
+import { formatMoney } from '@/lib/money'
 import { nextThemePref, readThemePref, resolveTheme, THEME_KEY, type ThemePref } from '@/lib/theme'
 
 import { useCloser } from './closer-context'
@@ -128,6 +130,10 @@ export function Toggles() {
 
 export function Landing({ onStart }: { onStart: () => void }) {
   const { t, lang, startDemo } = useCloser()
+  // The example card is Alex's own demo, computed, so the landing, the demo and the video agree.
+  const hero = demoHeadline()
+  const heroPct = `${(hero.ratio * 100).toFixed(1)}%`
+  const heroToday = formatMoney(hero.today, 'USD', lang)
   const link = `rounded-md text-sm text-muted transition hover:text-ink ${focusRing}`
 
   const ctas = (center = false) => (
@@ -195,20 +201,20 @@ export function Landing({ onStart }: { onStart: () => void }) {
 
           <div className="rise relative" style={delay(0.15)}>
             <div className="glass rounded-[2rem] p-6">
-              <Ring ratio={0.334} size={250} label={t.heroRingLabel}>
-                <div className="text-5xl font-black tracking-tight">33.4%</div>
+              <Ring ratio={hero.ratio} size={250} label={`${heroPct} ${t.ofTheWay}, ${heroToday} ${t.closerToday}`}>
+                <div className="text-5xl font-black tracking-tight">{heroPct}</div>
                 <div className="text-sm text-muted">{t.ofTheWay}</div>
-                <div className="mt-2 text-xs font-semibold text-emerald-300">+$118 {t.closerToday}</div>
+                <div className="mt-2 text-xs font-semibold text-emerald-300">+{heroToday} {t.closerToday}</div>
               </Ring>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-2xl bg-fill/5 p-3">
                   <div className="text-2xl font-bold">
-                    <span aria-hidden>🔥</span> 12
+                    <span aria-hidden>🔥</span> {hero.streak}
                   </div>
                   <div className="text-xs text-muted">{t.streak}</div>
                 </div>
                 <div className="rounded-2xl bg-fill/5 p-3">
-                  <div className="text-2xl font-bold">2029</div>
+                  <div className="text-2xl font-bold">{hero.arrivalYear ?? '—'}</div>
                   <div className="text-xs text-muted">{t.arrival}</div>
                 </div>
               </div>

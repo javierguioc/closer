@@ -159,7 +159,8 @@ function Main() {
       <Agent onOpenTab={go} />
 
       <nav aria-label={t.tabsLabel} className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="grid grid-cols-5 rounded-3xl border border-fill/10 bg-panel-2/95 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-xl">
+        {/* Room at the end for the Closer AI button, docked here rather than floating over content. */}
+        <div className="mr-[4.25rem] grid grid-cols-5 rounded-3xl border border-fill/10 bg-panel-2/95 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-xl">
           {tabs.map((x) => (
             <button
               key={x.id}

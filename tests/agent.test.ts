@@ -275,6 +275,8 @@ describe('an investing answer is education that ends with the disclaimer', () =>
   it('keeps the model\'s words without its figures, and the app\'s disclaimer comes last', () => {
     const text = "It's not financial advice, but a common rule is to diversify. You have $9,425.96 invested. Index funds spread risk."
     expect(educationAnswer(text, 'en')).toBe('Index funds spread risk. This is general education, not financial advice.')
+    // Two of the model's sentences at most, so the disclaimer is never buried.
+    expect(educationAnswer('Diversify. Index funds are cheap. Bonds are steadier. Rebalance yearly.', 'en')).toBe('Diversify. Index funds are cheap. This is general education, not financial advice.')
   })
   it('in Spanish too', () => {
     expect(educationAnswer('Los fondos indexados reparten el riesgo. No es asesoría financiera.', 'es')).toBe('Los fondos indexados reparten el riesgo. Esto es educación general, no asesoría financiera.')

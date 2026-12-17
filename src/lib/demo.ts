@@ -2,9 +2,10 @@
 // believable month of lunches, rides and the occasional splurge, seven accounts (bank, savings,
 // cash, an index fund, crypto, a credit card and a student loan), monthly transfers to savings and
 // the card, market moves, and a few labels. Seeded, so the demo looks the same every time; dated
-// relative to today, so it always looks alive.
+// relative to today, so it always looks alive, with the same figures on any day.
 import { addDays, isoDay } from './dates'
-import { dailyAllowance, everydaySpentOn, FIXED_CATEGORIES } from './progress'
+import { forecast } from './forecast'
+import { dailyAllowance, everydaySpentOn, FIXED_CATEGORIES, netSeries, progress, streak } from './progress'
 import type { Account, Entry, Goal, QuietDay } from './types'
 
 const DAYS = 74
@@ -58,7 +59,9 @@ export function demoData(
 
   for (let i = 0; i < DAYS; i++) {
     const date = addDays(goal.startDate, i)
-    const weekday = new Date(date + 'T12:00:00').getDay()
+    // Alex's own week (day 0 was a Monday), not the calendar's: the demo shows the same figures
+    // whatever day it is opened, so a judge sees what the video shows.
+    const weekday = (1 + i) % 7
     // Two days in the last three weeks with no log at all: the streak broke and came back.
     if (i === DAYS - 19 || i === DAYS - 33) continue
     if (weekday === 0 && rand() < 0.5) {
@@ -257,4 +260,13 @@ function startupDemo(today: string, lang: 'en' | 'es'): DemoData {
     if (i % 30 === 0) push(date, es ? 'Ingresos recurrentes (MRR)' : 'Recurring revenue (MRR)', 26_400, 'adjustment', 'adjustment', 'acc-op')
   }
   return { goal, entries, quiet: [], accounts }
+}
+
+/** What the landing's example card shows: Alex's own ring, today, streak and arrival year, so the
+ * landing, the demo and the video agree. */
+export function demoHeadline(today = isoDay(new Date())): { ratio: number; today: number; streak: number; arrivalYear: string | null } {
+  const d = demoData(today)
+  const p = progress(d.goal, d.entries, today)
+  const f = forecast(netSeries(d.goal, d.entries, today), p.remaining, today)
+  return { ratio: p.ratio, today: p.today, streak: streak(d.goal, d.entries, d.quiet, today).current, arrivalYear: f.kind === 'eta' ? f.date.slice(0, 4) : null }
 }

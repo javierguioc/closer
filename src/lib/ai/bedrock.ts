@@ -19,7 +19,7 @@ const MEMORY_SURE = 0.82
 const MEMORY_CLOSE = 0.5
 const MEMORY_MARGIN = 0.25
 
-const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (currency units: drop thousands separators but keep cents as decimals — a receipt total "17.50" is 17.5, "$1,234.56" is 1234.56, "45.000" pesos is 45000), "note": string (2-6 words, in the user's language), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
+const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (currency units: drop thousands separators but keep cents as decimals — a receipt total "17.50" is 17.5, "$1,234.56" is 1234.56, "45.000" pesos is 45000), "note": string (2-6 words, in the user's language, naming what was bought — "Lunch", "Uber ride" —, never words like cost or payment), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
 Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000.
 Salary, payment received, freelance, bonus → kind "income", category "income". Never invent an amount that is not in the input.`
 
@@ -202,7 +202,7 @@ export function readEntries(out: string): ParsedEntry[] {
       const category = (valid.has(String(x.category)) ? x.category : kind === 'income' ? 'income' : 'other') as Category
       return {
         amount: Math.round(amount * 100) / 100,
-        note: String(x.note ?? '').slice(0, 80) || (kind === 'income' ? 'Income' : 'Expense'),
+        note: cleanNote(String(x.note ?? '')).slice(0, 80) || (kind === 'income' ? 'Income' : 'Expense'),
         kind,
         category: kind === 'income' ? 'income' : category === 'income' ? 'other' : category,
         confidence: Math.max(0, Math.min(1, Number(x.confidence ?? 0.7))),
@@ -210,4 +210,14 @@ export function readEntries(out: string): ParsedEntry[] {
     })
     .filter((e) => Number.isFinite(e.amount) && e.amount > 0 && e.amount < 1e12)
     .slice(0, 12)
+}
+
+/** A note names what was bought («Lunch», «Uber ride»): the model sometimes adds a filler word
+ * («lunch cost», «pago del uber»), dropped here when something is left. */
+export function cleanNote(note: string): string {
+  const words = note.trim().split(/\s+/)
+  const FILLER = /^(cost|costs|expense|expenses|payment|purchase|charge|gasto|gastos|pago|compra|cobro)$/i
+  const kept = words.filter((w, i) => !(FILLER.test(w) && (i === 0 || i === words.length - 1)) || words.length === 1)
+  const text = (kept.length ? kept : words).join(' ').replace(/^(de|del|of)\s+/i, '')
+  return text
 }

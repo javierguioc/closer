@@ -2,8 +2,8 @@
 export type Lang = 'en' | 'es'
 
 const en = {
-  tagline: 'Every day, closer to your first million.',
-  heroTitle: 'Stop tracking expenses. Start getting closer.',
+  tagline: 'Every day, closer to your goal.',
+  heroTitle: 'Don’t just track expenses. Get closer.',
   heroBody:
     'For you, your family or your startup. Pick the goal that matters — your first million, a home, getting out of debt, 18 months of runway — and tell Closer AI what you spend, move and own, in plain words. Every day you get your distance, your streak, tips from your own numbers and the day you arrive.',
   tryDemo: 'Try it as Alex',
@@ -14,7 +14,6 @@ const en = {
   footerNote: 'Open source under the MIT license. Built for the AWS “Amplify Your Ideas” competition.',
   skipToContent: 'Skip to content',
   nav: { how: 'How it works', aws: 'Built on AWS', faq: 'FAQ', modes: 'For you, family, startups' },
-  heroRingLabel: 'Example: 33.4% of the way to the goal, 118 dollars closer today',
   featuresTitle: 'Everything points to one goal',
   features: [
     { title: 'Closer AI, your money agent', body: 'Say “lunch 14 on my card” or “move 200 to savings”: it proposes, you confirm with one tap. Ask about your net worth or investing basics.' },
@@ -165,6 +164,7 @@ const en = {
   add: 'Add',
   addAll: 'Add all',
   photo: 'Receipt',
+  photoPreview: 'The receipt photo being read',
   photoLabel: 'Log a receipt photo',
   reading: 'Reading…',
   thinking: 'Thinking…',
@@ -342,8 +342,8 @@ export type Dict = typeof en
 export type ErrorCode = keyof Dict['errors']
 
 const es: Dict = {
-  tagline: 'Cada día, más cerca de tu primer millón.',
-  heroTitle: 'Deja de anotar gastos. Empieza a acercarte.',
+  tagline: 'Cada día, más cerca de tu meta.',
+  heroTitle: 'No solo anotes gastos. Acércate.',
   heroBody:
     'Para ti, tu familia o tu startup. Elige la meta que importa — tu primer millón, una casa, salir de deudas, 18 meses de runway — y cuéntale a Closer AI lo que gastas, mueves y tienes, con tus palabras. Cada día ves tu distancia, tu racha, consejos con tus propios números y el día en que llegas.',
   tryDemo: 'Pruébalo como Alex',
@@ -354,7 +354,6 @@ const es: Dict = {
   footerNote: 'Código abierto con licencia MIT. Hecho para la competencia «Amplify Your Ideas» de AWS.',
   skipToContent: 'Saltar al contenido',
   nav: { how: 'Cómo funciona', aws: 'Hecho en AWS', faq: 'Preguntas', modes: 'Para ti, familia, startups' },
-  heroRingLabel: 'Ejemplo: 33,4 % del camino a la meta, 118 dólares más cerca hoy',
   featuresTitle: 'Todo apunta a una sola meta',
   features: [
     { title: 'Closer AI, tu agente de plata', body: 'Dile «almuerzo 25 mil con la tarjeta» o «mueve 200 a ahorro»: propone y tú confirmas con un toque. Pregúntale por tu patrimonio o lo básico de invertir.' },
@@ -505,6 +504,7 @@ const es: Dict = {
   add: 'Agregar',
   addAll: 'Agregar todo',
   photo: 'Recibo',
+  photoPreview: 'La foto del recibo que se está leyendo',
   photoLabel: 'Registrar la foto de un recibo',
   reading: 'Leyendo…',
   thinking: 'Pensando…',

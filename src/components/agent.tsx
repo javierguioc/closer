@@ -36,22 +36,6 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
   const [seen, setSeen] = useState(() => (typeof localStorage === 'undefined' ? true : localStorage.getItem(SEEN_KEY) === derived?.today))
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  // The button steps aside while you scroll down through a list (it would cover the amounts) and
-  // comes back as soon as you scroll up or reach the end of the page.
-  const [tucked, setTucked] = useState(false)
-  useEffect(() => {
-    let last = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 24
-      if (atEnd || y < 120 || y < last - 4) setTucked(false)
-      else if (y > last + 4) setTucked(true)
-      last = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [open])
@@ -209,7 +193,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
   return (
     <>
       <AnimatePresence>
-        {!open && !tucked && (
+        {!open && (
           <motion.button
             key="fab"
             initial={{ opacity: 0, scale: 0.8 }}
@@ -218,7 +202,8 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
             onClick={toggle}
             aria-label={t.agentOpen}
             title={t.agentOpen}
-            className={`btn-glow fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-14 w-14 place-items-center rounded-full text-white shadow-2xl sm:right-[max(1rem,calc(50vw-16rem-4.5rem))] ${focusRing}`}
+            // Docked at the end of the tab bar (which leaves it room), so it never covers content.
+            className={`btn-glow fixed bottom-[calc(max(1rem,env(safe-area-inset-bottom))+0.375rem)] right-[max(1rem,calc(50vw-15rem))] z-40 grid h-14 w-14 place-items-center rounded-full text-white shadow-2xl ${focusRing}`}
           >
             <Sparkles size={22} aria-hidden />
             {!seen && <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-bg bg-gold" aria-hidden />}
@@ -232,11 +217,11 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
             key="panel"
             role="dialog"
             aria-label={t.agentName}
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            transition={{ duration: 0.22 }}
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] max-w-lg flex-col rounded-t-3xl border border-fill/12 bg-panel/95 shadow-2xl shadow-black/60 backdrop-blur-xl sm:bottom-4 sm:rounded-3xl"
+            initial={{ y: '110%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '110%' }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] max-w-lg flex-col rounded-t-3xl border border-fill/12 bg-panel shadow-2xl shadow-black/60 sm:bottom-4 sm:rounded-3xl"
           >
             <header className="flex items-center justify-between gap-2 border-b border-fill/8 px-5 py-3">
               <h2 className="flex items-center gap-2 font-semibold">
