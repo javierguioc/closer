@@ -283,7 +283,8 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
                 <>
                   <p className="text-sm text-muted">{t.agentIntro}</p>
                   <div className="flex flex-wrap gap-2">
-                    {t.agentChips.map((c) => (
+                    {/* A startup asks a CFO's questions, not a household's. */}
+                    {(derived.mode === 'startup' ? t.agentChipsStartup : t.agentChips).map((c) => (
                       <button key={c} onClick={() => void ask(c)} className={`rounded-full border border-fill/12 bg-fill/5 px-3 py-1.5 text-left text-sm hover:bg-fill/10 ${focusRing}`}>
                         {c}
                       </button>

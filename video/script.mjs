@@ -31,14 +31,14 @@ export const SCENES = [
     lines: [
       'This is Alex, saving for a down payment.',
       'Almost a third of the way, more than a hundred dollars closer today, and a daily streak to protect.',
-      'Plus a forecast of the arrival date, with a ninety percent range.',
+      'Plus a forecast arrival date, with a ninety percent range.',
     ],
   },
   {
     id: '04-log',
     kind: 'app',
     lines: [
-      'Logging is just talking.',
+      'Log it like you’d say it.',
       'In Spanish, two expenses in one line: Nova Lite on Bedrock splits them and picks the categories.',
     ],
   },
@@ -65,8 +65,13 @@ export const SCENES = [
     ],
   },
   {
+    id: '09-wealth',
+    kind: 'app',
+    lines: ['Every account adds up to one net worth, and Insights shows where the money goes.'],
+  },
+  {
     id: '08-family',
-    chapter: 'Families, startups, net worth',
+    chapter: 'Families and startups',
     kind: 'app',
     lines: ['It isn’t only personal: Ana and Leo share one goal and see who spends what.'],
   },
@@ -78,11 +83,6 @@ export const SCENES = [
       'Net burn, MRR, LTV to CAC, and an AI that answers like a CFO: ask for your runway, and it tells you what to cut.',
       'Ten percent off payroll: eighteen months.',
     ],
-  },
-  {
-    id: '09-wealth',
-    kind: 'app',
-    lines: ['Every account adds up to one net worth, and Insights shows where the money goes.'],
   },
   {
     id: '10-architecture',

@@ -67,7 +67,7 @@ const APP = {
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await glide(page, page.getByRole('button', { name: 'Log a receipt photo' }), { hold: 1.2 })
-    await at(0.6)
+    await at(0.15)
     await away(page)
     await page.locator('input[type=file]').first().setInputFiles(RECEIPT)
     await page.getByText(/17[.,]50/).first().waitFor({ timeout: 25000 })
@@ -115,10 +115,10 @@ const APP = {
     }
     await at(line(1) + 5.6)
     if (cb) shot(960, cb.y, 1.08, 1.2) // the camera is on Confirm when it is tapped
-    await confirm.click()
+    await confirm.click({ position: { x: (cb?.width ?? 20) - 6, y: (cb?.height ?? 20) - 4 } })
     await away(page)
-    await at(line(2) + 1.0)
-    await input.pressSequentially('Where could I invest?', { delay: 55 })
+    await at(line(2) + 0.2)
+    await input.pressSequentially('Where could I invest?', { delay: 35 })
     await input.press('Enter')
   },
   '08-family': async ({ page, at, line, begin }) => {
@@ -155,6 +155,7 @@ const APP = {
     const ask = page.getByRole('button', { name: 'Ask Closer AI' })
     await glide(page, ask, { steps: 12, zoom: 1.15, hold: 1.0 })
     await ask.click()
+    await away(page)
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
     await input.pressSequentially('How long is our runway and what should we cut?', { delay: 12 })
     await input.press('Enter')

@@ -160,7 +160,9 @@ for (const scene of SCENES) {
   // Scene changes move instead of dipping to black: each scene ends pushing in, blurred, and the
   // next one starts the same way and settles, with only a 2-frame fade at the join.
   const punch = `zoompan=z='1+0.14*pow(clip(1-it/0.32,0,1),2)+0.14*pow(clip((it-${(d - 0.32).toFixed(3)})/0.32,0,1),2)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=30,gblur=sigma=12:enable='lt(t,0.12)+gt(t,${(d - 0.12).toFixed(3)})'`
-  const finish = `${punch},fade=t=in:st=0:d=0.07,fade=t=out:st=${(d - 0.07).toFixed(3)}:d=0.07,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
+  const last = scene === SCENES[SCENES.length - 1]
+  const out0 = last ? 0.6 : 0.07 // the film itself ends on a slow fade
+  const finish = `${punch},fade=t=in:st=0:d=0.07,fade=t=out:st=${(d - out0).toFixed(3)}:d=${out0},subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
   // Side layout: the app column (with its camera) on the backdrop, the captions beside it, and an
   // optional photo (the receipt) above them.
   // Full-width app scenes (a desktop page) sit in a frame, scaled to 1600×900, so the captions
