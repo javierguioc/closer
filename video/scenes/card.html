@@ -219,7 +219,8 @@ function countUp(el) {
   requestAnimationFrame(tick)
 }
 function typeTerm(el, span) {
-  const per = Math.max(0.5, (span - 1) / TERM.length)
+  // The whole log, its total included, is typed by two thirds of the line, before «under a minute».
+  const per = Math.max(0.28, (span * 0.62) / TERM.length)
   TERM.forEach(([cls, text], i) => setTimeout(() => {
     el.querySelectorAll('.caret').forEach((c) => c.classList.remove('caret'))
     const p = document.createElement('p'); p.className = `${cls} caret`; el.append(p)
