@@ -139,7 +139,10 @@ const list = []
 const marks = { cuts: [], clicks: [], impacts: [], energy: [] }
 for (const scene of SCENES) {
   const t = timing[scene.id]
-  const { offset, camera: shots = [], clicks = [] } = JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
+  const { offset, camera: recorded = [], clicks = [] } = JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
+  // In the app column the camera only moves up and down and zooms at most 1.18×: the app spans the
+  // column, so any sideways pan or a deeper zoom crops its text at the edges.
+  const shots = scene.kind === 'app' && scene.layout !== 'full' ? recorded.map((c) => ({ ...c, x: 960, zoom: Math.min(c.zoom, 1.18) })) : recorded
   if (clock > 0) marks.cuts.push(clock)
   marks.clicks.push(...clicks.map((c) => c + clock))
   marks.energy.push({ at: clock, value: ENERGY[scene.id] ?? 0.6 })
@@ -154,7 +157,10 @@ for (const scene of SCENES) {
   all.push(...cues.map((c) => ({ ...c, start: c.start + clock, end: c.end + clock })))
   const d = t.duration
   const base = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS`
-  const finish = `fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
+  // Scene changes move instead of dipping to black: each scene ends pushing in, blurred, and the
+  // next one starts the same way and settles, with only a 2-frame fade at the join.
+  const punch = `zoompan=z='1+0.14*pow(clip(1-it/0.32,0,1),2)+0.14*pow(clip((it-${(d - 0.32).toFixed(3)})/0.32,0,1),2)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=30,gblur=sigma=12:enable='lt(t,0.12)+gt(t,${(d - 0.12).toFixed(3)})'`
+  const finish = `${punch},fade=t=in:st=0:d=0.07,fade=t=out:st=${(d - 0.07).toFixed(3)}:d=0.07,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
   // Side layout: the app column (with its camera) on the backdrop, the captions beside it, and an
   // optional photo (the receipt) above them.
   // Full-width app scenes (a desktop page) sit in a frame, scaled to 1600×900, so the captions

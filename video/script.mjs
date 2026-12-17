@@ -30,7 +30,7 @@ export const SCENES = [
     kind: 'app',
     lines: [
       'This is Alex, saving for a down payment.',
-      'Almost a third of the way there, more than a hundred dollars closer today, and a daily streak to protect.',
+      'Almost a third of the way, more than a hundred dollars closer today, and a daily streak to protect.',
       'Plus a forecast of the arrival date, with a ninety percent range.',
     ],
   },
@@ -61,20 +61,20 @@ export const SCENES = [
       'Closer AI is a money agent that answers from your own numbers.',
       'Ask it to move two hundred dollars to savings: it proposes, you confirm. Nothing moves until you tap.',
       'They call compound interest the eighth wonder of the world.',
-      'So ask where to invest: it starts from Alex’s numbers, explains compounding, and ends by saying it isn’t financial advice.',
+      'Ask where to invest: it starts from Alex’s numbers, explains compounding, and ends by saying it isn’t financial advice.',
     ],
   },
   {
     id: '08-family',
     chapter: 'Families, startups, net worth',
     kind: 'app',
-    lines: ['It isn’t only personal: a family shares one goal and sees who spends what.'],
+    lines: ['It isn’t only personal: Ana and Leo share one goal and see who spends what.'],
   },
   {
     id: '08-startup',
     kind: 'app',
     lines: [
-      'For a startup, the goal is runway.',
+      'For Nova Labs, a startup, the goal is runway.',
       'Net burn, MRR, LTV to CAC, and an AI that answers like a CFO: ask for your runway, and it tells you what to cut.',
       'Ten percent off payroll: eighteen months.',
     ],
@@ -92,7 +92,7 @@ export const SCENES = [
     lines: [
       'Under the hood, Closer is one serverless app.',
       'AWS Amplify Gen 3 gives it hosting, Postgres, sign-in, and row-level security for every user.',
-      'Amazon Bedrock runs Nova Lite for the agent and the receipts, and Titan Text Embeddings for the categories: pay per call, no GPUs to run.',
+      'Amazon Bedrock runs Nova Lite for the agent, receipts and categories, and Titan Text Embeddings to learn your corrections: pay per call, no GPUs to run.',
       'The AI sits behind one port, so the model is configuration, not code.',
     ],
   },

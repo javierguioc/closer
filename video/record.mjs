@@ -66,8 +66,9 @@ const APP = {
     await box.evaluate((el) => el.scrollIntoView({ block: 'start' }))
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
-    await glide(page, page.getByRole('button', { name: 'Log a receipt photo' }))
+    await glide(page, page.getByRole('button', { name: 'Log a receipt photo' }), { hold: 1.2 })
     await at(0.6)
+    await away(page)
     await page.locator('input[type=file]').first().setInputFiles(RECEIPT)
     await page.getByText(/17[.,]50/).first().waitFor({ timeout: 25000 })
   },
@@ -75,9 +76,9 @@ const APP = {
     await page.goto(`${BASE}/?demo`)
     const slider = page.getByRole('slider')
     await slider.waitFor()
+    await slider.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
-    await slider.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     await at(0.8)
     const b = await slider.boundingBox()
     if (b) {
@@ -94,12 +95,13 @@ const APP = {
     await open.waitFor()
     await glide(page, open)
     await open.click()
+    await away(page)
     const input = page.getByRole('textbox', { name: /Tell me what you spent/ })
     await input.waitFor()
     await page.waitForTimeout(2400) // the rings count up on load: start once they settle
     begin()
     await at(line(1) - 1.4)
-    await glide(page, input, { zoom: 1.3, hold: 4 })
+    await look(page, input, { zoom: 1.15, hold: 4 })
     await input.pressSequentially('Move 200 from checking to savings', { delay: 35 })
     await input.press('Enter')
     await away(page)
@@ -129,6 +131,7 @@ const APP = {
     const nav = page.getByRole('navigation', { name: 'Sections' })
     await glide(page, nav.getByRole('button', { name: 'Insights' }), { steps: 14, zoom: 1.05, hold: 0.4 })
     await nav.getByRole('button', { name: 'Insights' }).click()
+    await away(page)
     const who = page.getByText('Who spends what').first()
     await who.waitFor()
     const card = await who.evaluate((el) => { const r = el.closest('section,article,div[aria-label]')?.getBoundingClientRect() ?? el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
@@ -173,17 +176,14 @@ const APP = {
       const b = await page.getByText('Net worth').first().boundingBox()
       if (b) shot(b.x + 250, b.y + 60, 1.3, 2.2)
     }
-    await at(scene.duration * 0.5)
-    await glide(page, tabs.getByRole('button', { name: 'Insights' }), { zoom: 1.15, hold: 0.6 })
+    await at(scene.duration * 0.3)
+    await glide(page, tabs.getByRole('button', { name: 'Insights' }), { steps: 16, zoom: 1.15, hold: 0.6 })
     await tabs.getByRole('button', { name: 'Insights' }).click()
-    await at(scene.duration * 0.5 + 1.2)
+    await away(page)
+    await at(scene.duration * 0.3 + 0.9)
     await smoothScroll(page, 420)
   },
   '10-architecture': async ({ page, at, line, begin }) => {
-    const look = async (locator, zoom, hold) => {
-      const b = await locator.boundingBox()
-      if (b) shot(b.x + b.width / 2, b.y + b.height / 2, zoom, hold)
-    }
     // The middle of several elements, so a pair (two services, two layers) shares one shot.
     const lookAll = async (locators, zoom, hold) => {
       const boxes = (await Promise.all(locators.map((l) => l.boundingBox()))).filter(Boolean)
@@ -203,12 +203,11 @@ const APP = {
     await at(line(1) - 0.3)
     await scrollTo(page.locator('figure'), 'center')
     const node = (name) => page.locator('figure svg text', { hasText: name }).first()
+    // Hosting, sign-in and Postgres share one shot, so each is in frame as it is named.
     await at(line(1) + 0.4)
-    await look(node('Amplify Hosting'), 1.7, 3.2)
-    await at(line(1) + 4.2)
-    await look(node('Amplify Data'), 1.7, 2.6)
+    await lookAll([node('Amplify Hosting'), node('Amplify Auth'), node('Amplify Data')], 1.25, 6.6)
     await at(line(2) + 0.2)
-    await look(node('Amazon Bedrock'), 1.8, 2.2)
+    await lookAll([node('Nova Lite'), node('Titan v2')], 1.7, 2.2)
     // Then the why of each Bedrock model, in words, held long enough to read.
     await at(line(2) + 3.0)
     await scrollTo(page.locator('#services-title'), 'start')
