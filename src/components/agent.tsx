@@ -21,7 +21,7 @@ export type AgentTab = Extract<AgentAction, { type: 'open' }>['tab']
 
 type Msg =
   | { role: 'user'; text: string }
-  | { role: 'agent'; text: string; actions: { action: AgentAction; state: 'open' | 'done' | 'skipped' | 'failed' }[] }
+  | { role: 'agent'; text: string; by?: 'bedrock' | 'local'; actions: { action: AgentAction; state: 'open' | 'done' | 'skipped' | 'failed' }[] }
   | { role: 'error'; text: string; retry: string }
 
 const SEEN_KEY = 'closer.agent.seen'
@@ -135,12 +135,12 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
     setText('')
     setBusy(true)
     try {
-      const res = await callAi<AgentReply>('/api/ai/agent', mode, {
+      const res = await callAi<AgentReply & { provider?: string }>('/api/ai/agent', mode, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: q, snapshot, history }),
       })
-      setMsgs((all) => [...all, { role: 'agent', text: res.answer, actions: res.actions.map((action) => ({ action, state: 'open' as const })) }])
+      setMsgs((all) => [...all, { role: 'agent', text: res.answer, by: res.provider === 'bedrock' ? 'bedrock' : res.provider === 'local' ? 'local' : undefined, actions: res.actions.map((action) => ({ action, state: 'open' as const })) }])
     } catch (e) {
       setMsgs((all) => [...all, { role: 'error', text: errorMessage(t, e instanceof Error ? e.message : '', 'agent'), retry: q }])
     } finally {
@@ -304,6 +304,12 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
                       </button>
                     )}
                   </div>
+                  {/* Who wrote the answer: the model on Bedrock, or the local rules when it failed. */}
+                  {msg.role === 'agent' && msg.by && (
+                    <p className="mt-1 flex items-center gap-1 px-1 text-[11px] text-muted">
+                      <Sparkles size={11} aria-hidden /> {msg.by === 'bedrock' ? t.agentByBedrock : t.agentByLocal}
+                    </p>
+                  )}
                   {msg.role === 'agent' &&
                     msg.actions.map(({ action, state }, ai) => {
                       const d = describe(action)

@@ -45,10 +45,10 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     description:
       'How Closer is built on AWS: Amplify Gen 3 (hosting, Postgres, sign-in, row-level security) and Amazon Bedrock (Nova Lite, Titan Embeddings), behind a clean, ports-and-adapters design.',
     kicker: 'For builders, judges and the curious',
-    headline: 'One serverless app. Two AWS services. Zero servers to babysit.',
+    headline: 'One serverless app. Amplify and Bedrock do the work. Zero servers to babysit.',
     lead: 'Closer is a Next.js app deployed with AWS Amplify Gen 3. The money math is plain, unit-tested TypeScript; the AI sits behind one port, so the model is configuration, not code; and Postgres row-level security guarantees that every row belongs to exactly one person.',
     stats: [
-      { value: '2', label: 'AWS services in the request path' },
+      { value: '2', label: 'AWS services that run it: Amplify and Bedrock' },
       { value: '4', label: 'tables, every one owner-only (RLS)' },
       { value: '195', label: 'automated tests in CI' },
       { value: '36/36', label: 'use cases checked live' },
@@ -184,10 +184,10 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     description:
       'Cómo está hecho Closer en AWS: Amplify Gen 3 (hosting, Postgres, inicio de sesión, seguridad por filas) y Amazon Bedrock (Nova Lite, Titan Embeddings), con un diseño limpio de puertos y adaptadores.',
     kicker: 'Para builders, jurados y curiosos',
-    headline: 'Una app sin servidores. Dos servicios de AWS. Cero servidores que cuidar.',
+    headline: 'Una app sin servidores. Amplify y Bedrock hacen el trabajo. Cero servidores que cuidar.',
     lead: 'Closer es una app Next.js desplegada con AWS Amplify Gen 3. La matemática del dinero es TypeScript puro con pruebas; la IA vive detrás de un solo puerto, así que el modelo es configuración y no código; y la seguridad por filas de Postgres garantiza que cada fila es de una sola persona.',
     stats: [
-      { value: '2', label: 'servicios de AWS en cada petición' },
+      { value: '2', label: 'servicios de AWS que la hacen funcionar: Amplify y Bedrock' },
       { value: '4', label: 'tablas, todas sólo del dueño (RLS)' },
       { value: '195', label: 'pruebas automáticas en CI' },
       { value: '36/36', label: 'casos de uso probados en vivo' },

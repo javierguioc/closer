@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- Motion-graphics cards for the demo video, recorded by record.mjs at 1920×1080.
      ?s=<scene id>&t=<start of each narration line>&e=<end of each line>, in seconds.
-     Each beat enters when its line starts. Inside a beat, `.kt` text reveals word by word across
-     the line, `[data-count]` numbers count up, and the previous beat zooms through and out. -->
+     Each beat enters when its line starts. Inside a beat, `.kt` text reveals word by word within
+     about a second, `[data-count]` numbers count up, and the previous beat zooms through and out. -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -56,7 +56,7 @@
   .row { display: flex; gap: 70px; align-items: center; justify-content: center; }
   .strike { position: relative; color: var(--muted); }
   .strike::after { content: ""; position: absolute; left: -2%; top: 54%; height: 10px; width: 0; background: var(--bad); border-radius: 6px;
-    transition: width .6s cubic-bezier(.6,0,.2,1) 1.1s; }
+    transition: width .5s cubic-bezier(.6,0,.2,1) .85s; }
   .on .strike::after { width: 104%; }
 
   /* Pop-in for badges, stats, rows. */
@@ -148,14 +148,14 @@ const CARDS = {
     `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt">A bug taught it to <span class="grad">think like you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="redact">???????</span></p></div>`,
   ],
   '11-speed': [
-    `<div class="term" id="term"></div>`,
+    `<div class="col"><div class="kicker">Real log of the production deploy · replayed fast</div><div class="term" id="term"></div></div>`,
     `<div class="col"><div class="kicker">Checked, not claimed</div><div class="stats"><div class="stat pop"><b data-count="195">0</b><span>automated tests</span></div><div class="stat pop"><b><span data-count="12">0</span>/12</b><span>live AI checks on Bedrock</span></div><div class="stat pop"><b><span data-count="36">0</span>/36</b><span>use cases checked live</span></div></div></div>`,
   ],
   '12-aha': [
     `<div class="col"><div class="kicker">The aha moment</div><h1 class="kt">Remember that <span class="grad">bug?</span></h1></div>`,
-    `<div class="col"><h2 class="pop">Receipt total <span class="bad">$1,750</span> → <span class="grad">$17.50</span></h2><h2 class="pop" style="margin-top:56px">«doña Rosa» → <span class="muted">??? not food, not fun</span></h2></div>`,
+    `<div class="col"><h2 class="pop">Receipt total <span class="bad">$1,750</span> → <span class="grad">$17.50</span></h2><p class="small muted pop">the prompt asked for “whole units”, so the cents became dollars</p><h2 class="pop" style="margin-top:56px">«doña Rosa», a lunch place → <span class="muted">category: no idea</span></h2></div>`,
     `<div class="col"><h2>«doña Rosa», measured with Titan Embeddings</h2><div class="bars"><div class="bar-row"><span>your own history</span><i class="h"></i><b>0.55</b></div><div class="bar-row"><span>“food”</span><i class="f"></i><b class="muted">0.15</b></div></div></div>`,
-    `<div class="col"><h1 class="kt grad" style="text-wrap:balance">Learns from your corrections first.</h1><h2 class="pop" style="margin-top:44px;font-size:52px">next «doña Rosa» → <span class="grad">the category you gave it</span></h2><p class="small muted">one fix · one test · redeployed in a minute · 12/12 live</p></div>`,
+    `<div class="col"><h1 class="kt grad" style="text-wrap:balance;font-size:92px">Keeps the cents. Learns from your corrections first.</h1><h2 class="pop" style="margin-top:40px;font-size:50px">receipt “17.50” → <span class="grad">$17.50</span></h2><h2 class="pop" style="margin-top:18px;font-size:50px">next «doña Rosa» → <span class="grad">the category you gave it</span></h2><p class="small muted pop">two fixes · each with a test · redeployed in a minute · 12/12 live</p></div>`,
   ],
   '13-close': [
     `<div class="vs"><div class="old pop">Expense apps:<br/>where your money went.</div><div class="new pop">Closer:<br/>how close you are.</div></div>`,
@@ -167,6 +167,11 @@ const CARDS = {
 // where compose.mjs places the app column (x 130, 848 wide).
 CARDS.appbg = [
   `<div style="position:absolute;left:118px;top:-30px;width:872px;height:1140px;border-radius:44px;border:2px solid rgba(52,211,153,.35);box-shadow:0 0 120px rgba(16,185,129,.28),inset 0 0 60px rgba(16,185,129,.08);background:#070b0a"></div>`,
+]
+// The backdrop for full-width app scenes (the /architecture page): a lit frame at x 160, y 16,
+// 1600×900, where compose.mjs places the page, and a band below it for the captions.
+CARDS.fullbg = [
+  `<div style="position:absolute;left:148px;top:4px;width:1624px;height:924px;border-radius:30px;border:2px solid rgba(52,211,153,.35);box-shadow:0 0 120px rgba(16,185,129,.28);background:#070b0a"></div>`,
 ]
 // The YouTube thumbnail (record.mjs screenshots it): one big number, one promise, the AWS badges.
 CARDS.thumb = [
@@ -225,7 +230,9 @@ window.__start = () => {
       els.forEach((x, j) => { if (j < i) { x.classList.remove('on'); x.classList.add('off') } })
       el.classList.add('on')
       const words = el.querySelectorAll('.kt .w')
-      words.forEach((w, k) => setTimeout(() => w.classList.add('in'), 120 + (k * span * 0.75 * 1000) / Math.max(1, words.length)))
+      // Words land within about a second, ahead of the voice, so a headline reads whole early.
+      const reveal = Math.min(span * 0.75, 0.9)
+      words.forEach((w, k) => setTimeout(() => w.classList.add('in'), 80 + (k * reveal * 1000) / Math.max(1, words.length)))
       el.querySelectorAll('[data-count]').forEach((c) => setTimeout(() => countUp(c), 80))
       const term = el.querySelector('#term')
       // The next beat may enter early (counters lead their line): finish typing before it does.

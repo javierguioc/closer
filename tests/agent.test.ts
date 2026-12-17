@@ -235,8 +235,8 @@ describe('investing education never addresses the user with a suggestion', () =>
 describe('a startup runway question starts from the app\'s own figures', () => {
   const s = { mode: 'startup', lang: 'en', currency: 'USD', startup: { cash: 338900, netBurn: 22889, runwayMonths: 14.806, runwayGoalMonths: 18, topBurn: [{ category: 'payroll', amount: 41000, cut10: 4100, cut20: 8200 }, { category: 'marketing', amount: 10252, cut10: 1025, cut20: 2050 }, { category: 'software', amount: 3000, cut10: 300, cut20: 600 }] } } as unknown as Parameters<typeof runwayFacts>[1]
   it('states cash, net burn, runway and the two biggest costs with their 10 % cut', () => {
-    expect(runwayFacts('How long is our runway and what should we cut?', s)).toBe('Your numbers: cash $338,900, net burn $22,889 a month: 14.8 months of runway. Biggest costs a month: Payroll $41,000 (−10 % = $4,100 → 18 months), Marketing $10,252 (−10 % = $1,025 → 15.5 months). To reach the 18-month goal: cut Payroll by 10 %.')
-    expect(runwayFacts('¿Qué recortamos?', { ...s, lang: 'es' })).toContain('14,8 meses de runway')
+    expect(runwayFacts('How long is our runway and what should we cut?', s)).toBe('Runway math: cash $338,900 ÷ net burn $22,889 a month = 14.8 months. Biggest costs a month: Payroll $41,000 (−10 % = $4,100 → 18 months), Marketing $10,252 (−10 % = $1,025 → 15.5 months). To reach the 18-month goal: cut Payroll by 10 %.')
+    expect(runwayFacts('¿Qué recortamos?', { ...s, lang: 'es' })).toContain('al mes = 14,8 meses')
   })
   it('stays out of other questions and other modes', () => {
     expect(runwayFacts('What is our MRR?', s)).toBeNull()

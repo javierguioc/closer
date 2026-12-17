@@ -155,7 +155,10 @@ export function runwayFacts(message: string, s: Snapshot): string | null {
   const m = (n: number) => formatMoney(Math.round(n), s.currency, s.lang)
   const es = s.lang === 'es'
   const months = st.runwayMonths === null ? null : String(Math.round(st.runwayMonths * 10) / 10).replace('.', es ? ',' : '.') // the app's own figure
-  const runway = months === null ? (es ? 'rentable, sin fecha de caja cero' : 'profitable, no zero-cash date') : es ? `${months} meses de runway` : `${months} months of runway`
+  // The runway as the division it is, so the answer shows its own arithmetic.
+  const runway = months === null
+    ? es ? `caja ${m(st.cash)}, burn neto ${m(st.netBurn)} al mes: rentable, sin fecha de caja cero` : `cash ${m(st.cash)}, net burn ${m(st.netBurn)} a month: profitable, no zero-cash date`
+    : es ? `caja ${m(st.cash)} ÷ burn neto ${m(st.netBurn)} al mes = ${months} meses` : `cash ${m(st.cash)} ÷ net burn ${m(st.netBurn)} a month = ${months} months`
   const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', es ? ',' : '.')
   const name = (c: { category: keyof typeof CATEGORY_META }) => CATEGORY_META[c.category][es ? 'es' : 'en']
   // Runway if a cut were made: the same cash over the smaller net burn.
@@ -172,9 +175,7 @@ export function runwayFacts(message: string, s: Snapshot): string | null {
     : hit ? (es ? ` Para llegar a la meta de ${goal} meses: recortar ${name(hit.c)} un 10 %.` : ` To reach the ${goal}-month goal: cut ${name(hit.c)} by 10 %.`)
     : (es ? ` Ningún recorte del 10 % llega a la meta de ${goal} meses; ${name(cuts[0].c)} es el que más la acerca.` : ` No single 10 % cut reaches the ${goal}-month goal; ${name(cuts[0].c)} moves it most.`)
   const costs = top.length ? (es ? ` Mayores costos al mes: ${top.join(', ')}.` : ` Biggest costs a month: ${top.join(', ')}.`) : ''
-  return es
-    ? `Tus números: caja ${m(st.cash)}, burn neto ${m(st.netBurn)} al mes: ${runway}.${costs}${advice}`
-    : `Your numbers: cash ${m(st.cash)}, net burn ${m(st.netBurn)} a month: ${runway}.${costs}${advice}`
+  return es ? `Cálculo de runway: ${runway}.${costs}${advice}` : `Runway math: ${runway}.${costs}${advice}`
 }
 
 // A sentence ends at . ! or ? followed by a space or the end, so 14.8 or $4,100.50 stay whole.

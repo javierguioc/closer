@@ -46,6 +46,8 @@ const assTime = (s) => {
 
 /** Where an app column sits: cropped from the recording, placed on the backdrop (see card.html). */
 const COLUMN = { from: 536, width: 848, at: 130 }
+/** Where a full-width app scene sits (see fullbg in card.html): the rest is the caption band. */
+const FRAME = { x: 160, y: 16, width: 1600, height: 900 }
 /** The text area beside the column. */
 const SIDE_X = 1060
 
@@ -57,7 +59,7 @@ const SIDE_X = 1060
  * `side`: bigger chunks (≤ 9 words) beside the app column, with a «live» label above; `low` moves
  * them down when a photo sits beside the app.
  */
-function karaoke(lines, { mode = 'bottom', low = false, duration = 0 } = {}) {
+function karaoke(lines, { mode = 'bottom', low = false, band = false, duration = 0 } = {}) {
   const side = mode === 'side'
   const maxWords = side ? 9 : 5
   const maxChars = side ? 46 : 30
@@ -87,9 +89,10 @@ function karaoke(lines, { mode = 'bottom', low = false, duration = 0 } = {}) {
   }
   // Hold each chunk until the next one starts (no flicker in short pauses).
   events.forEach((e, i) => { if (events[i + 1] && events[i + 1].start - e.end < 0.6) e.end = events[i + 1].start })
-  const style = side ? (low ? 'SideLow' : 'Side') : 'Word'
+  const style = side ? (low ? 'SideLow' : 'Side') : band ? 'Band' : 'Word'
   const head = `[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Word,Segoe UI Black,62,&H0099D334,&H00FFFFFF,&H260A0B07,&H00000000,0,0,0,0,100,100,0,0,3,16,0,2,120,120,58,1
+Style: Band,Segoe UI Black,58,&H0099D334,&H00FFFFFF,&H260A0B07,&H00000000,0,0,0,0,100,100,0,0,3,14,0,2,120,120,34,1
 Style: Side,Segoe UI Black,74,&H0099D334,&H00FFFFFF,&H00100B07,&H99000000,0,0,0,0,100,100,0,0,1,0,3,4,${SIDE_X},90,0,1
 Style: SideLow,Segoe UI Black,64,&H0099D334,&H00FFFFFF,&H00100B07,&H99000000,0,0,0,0,100,100,0,0,1,0,3,1,${SIDE_X},90,120,1
 Style: Label,Segoe UI Semibold,30,&H0051C4F5,&H0051C4F5,&H00100B07,&H00000000,0,0,0,0,100,100,3,0,1,0,0,7,${SIDE_X},90,90,1
@@ -146,18 +149,23 @@ for (const scene of SCENES) {
   if (scene.id === '13-close') marks.impacts.push(clock + t.lines[t.lines.length - 1].start)
   const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text)) }))
   const side = scene.kind === 'app' && scene.layout !== 'full'
-  writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines, { mode: side ? 'side' : 'bottom', low: Boolean(scene.photo), duration: t.duration }))
+  const framed = scene.kind === 'app' && scene.layout === 'full'
+  writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines, { mode: side ? 'side' : 'bottom', low: Boolean(scene.photo), band: framed, duration: t.duration }))
   all.push(...cues.map((c) => ({ ...c, start: c.start + clock, end: c.end + clock })))
   const d = t.duration
   const base = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS`
   const finish = `fade=t=in:st=0:d=0.25,fade=t=out:st=${(d - 0.25).toFixed(3)}:d=0.25,subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
   // Side layout: the app column (with its camera) on the backdrop, the captions beside it, and an
   // optional photo (the receipt) above them.
-  const video = !side
+  // Full-width app scenes (a desktop page) sit in a frame, scaled to 1600×900, so the captions
+  // get a band of their own below the page and never cover its text.
+  const video = framed
+    ? `${base}${camera(shots, 1920, 1080, 0, d)},scale=${FRAME.width}:${FRAME.height}:flags=lanczos[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${FRAME.x}:${FRAME.y},${finish}`
+    : !side
     ? `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
     : `${base},crop=${COLUMN.width}:1080:${COLUMN.from}:0${camera(shots, COLUMN.width, 1080, COLUMN.from, d)}[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
-      (scene.photo ? `[3:v]scale=-1:560,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[ph];[m0][ph]overlay=${SIDE_X}:110[m1];[m1]` : '[m0]') + finish
-  const extra = side ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'appbg.png'), ...(scene.photo ? ['-loop', '1', '-framerate', '30', '-i', join(DIR, '..', scene.photo)] : [])] : []
+      (scene.photo ? `[3:v]crop=520:540:0:0,scale=-1:620,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[ph];[m0][ph]overlay=${SIDE_X}:70[m1];[m1]` : '[m0]') + finish
+  const extra = framed ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'fullbg.png')] : side ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'appbg.png'), ...(scene.photo ? ['-loop', '1', '-framerate', '30', '-i', join(DIR, '..', scene.photo)] : [])] : []
   const out = `${scene.id}.ts`
   if (!ONLY || ONLY.includes(scene.id)) execFileSync(
     ffmpeg,

@@ -36,7 +36,7 @@ const APP = {
     await at(line(2) - 0.3)
     await page.getByText('At your pace you arrive').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   },
-  '04-log': async ({ page, at, line, begin }) => {
+  '04-log': async ({ page, at, begin }) => {
     await page.goto(`${BASE}/?demo`)
     const box = page.getByRole('textbox', { name: 'What did you spend or earn?' })
     await box.waitFor()
@@ -46,14 +46,18 @@ const APP = {
     await at(0.2)
     await glide(page, box, { steps: 20 })
     await box.click()
+    // The pointer steps off the text, so it never sits on what is typed.
+    const b = await box.boundingBox()
+    if (b) await page.mouse.move(b.x + b.width - 24, b.y + b.height + 70, { steps: 8 })
     await box.pressSequentially('almuerzo 14 y uber 9.50 con la tarjeta', { delay: 30 })
     await box.press('Enter')
     const addAll = page.getByRole('button', { name: /Add all/ })
     await addAll.waitFor({ timeout: 25000 })
-    // Let the categorized lines sit on screen, readable, before adding them.
-    await page.waitForTimeout(2600)
-    await glide(page, addAll, { steps: 20, hold: 1.2 })
-    await addAll.click()
+    await page.waitForTimeout(300)
+    // The two categorized lines stay in frame to the end of the line. They are not added: the
+    // later scenes start from the same balances, and nothing is saved until you add it.
+    const rows = await addAll.locator('xpath=..').boundingBox()
+    if (rows) shot(960, rows.y + rows.height / 2, 1.15, 8)
   },
   '05-receipt': async ({ page, at, begin }) => {
     await page.goto(`${BASE}/?demo`)
@@ -172,23 +176,40 @@ const APP = {
       const b = await locator.boundingBox()
       if (b) shot(b.x + b.width / 2, b.y + b.height / 2, zoom, hold)
     }
+    // The middle of several elements, so a pair (two services, two layers) shares one shot.
+    const lookAll = async (locators, zoom, hold) => {
+      const boxes = (await Promise.all(locators.map((l) => l.boundingBox()))).filter(Boolean)
+      if (!boxes.length) return
+      const x0 = Math.min(...boxes.map((b) => b.x)), x1 = Math.max(...boxes.map((b) => b.x + b.width))
+      const y0 = Math.min(...boxes.map((b) => b.y)), y1 = Math.max(...boxes.map((b) => b.y + b.height))
+      shot((x0 + x1) / 2, (y0 + y1) / 2, zoom, hold)
+    }
+    const scrollTo = async (locator, block) => {
+      await locator.evaluate((el, block) => el.scrollIntoView({ block, behavior: 'smooth' }), block)
+      await settle(page)
+    }
     await page.goto(`${BASE}/architecture`)
     await page.locator('figure').waitFor()
-    await page.waitForTimeout(2400) // the rings count up on load: start once they settle
+    await page.waitForTimeout(2400) // the stats count up on load: start once they settle
     begin()
     await at(line(1) - 0.3)
-    await page.locator('figure').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    await scrollTo(page.locator('figure'), 'center')
     const node = (name) => page.locator('figure svg text', { hasText: name }).first()
-    await at(line(1) + 0.6)
+    await at(line(1) + 0.4)
     await look(node('Amplify Hosting'), 1.7, 3.2)
     await at(line(1) + 4.2)
     await look(node('Amplify Data'), 1.7, 2.6)
     await at(line(2) + 0.2)
-    await look(node('Amazon Bedrock'), 1.8, 4.4)
-    await at(line(3) + 0.1)
-    await look(node('AIPort'), 1.7, 1.6)
-    await at(line(3) + 1.7)
-    await page.locator('#layers-title').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    await look(node('Amazon Bedrock'), 1.8, 2.2)
+    // Then the why of each Bedrock model, in words, held long enough to read.
+    await at(line(2) + 3.0)
+    await scrollTo(page.locator('#services-title'), 'start')
+    const service = (name) => page.locator('#services-title ~ ul li', { hasText: name }).first()
+    await lookAll([service('Nova Lite'), service('Titan Text Embeddings')], 1.15, 5.6)
+    await at(line(3) - 0.1)
+    await scrollTo(page.locator('#layers-title'), 'start')
+    const layer = (name) => page.locator('#layers-title ~ ol li', { has: page.locator('h3', { hasText: name }) }).first()
+    await lookAll([layer('Ports'), layer('Adapters')], 1.15, 5)
   },
 }
 
@@ -237,6 +258,17 @@ function cursorScript() {
       setTimeout(() => r.remove(), 700)
     }, true)
   })
+}
+
+/** Wait until a smooth scroll has stopped, so what is measured next is where it will stay. */
+async function settle(page) {
+  let last = -1
+  for (let i = 0; i < 40; i++) {
+    const y = await page.evaluate(() => window.scrollY)
+    if (y === last) return
+    last = y
+    await page.waitForTimeout(60)
+  }
 }
 
 async function smoothScroll(page, top) {
@@ -322,6 +354,18 @@ if (!ONLY || ONLY.includes('appbg')) {
   await page.screenshot({ path: join(BUILD, 'appbg.png') })
   await context.close()
   console.log('appbg             video/.build/appbg.png')
+}
+
+// The backdrop for full-width app scenes: the page sits in a lit frame above a caption band.
+if (!ONLY || ONLY.includes('fullbg')) {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  const page = await context.newPage()
+  await page.goto(`${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=fullbg&t=0&e=1`)
+  await page.evaluate(() => window.__start())
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: join(BUILD, 'fullbg.png') })
+  await context.close()
+  console.log('fullbg            video/.build/fullbg.png')
 }
 
 // The thumbnail: the thumb card once its animations settle, scaled to YouTube's 1280×720.

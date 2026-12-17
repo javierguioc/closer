@@ -39,7 +39,7 @@ export const SCENES = [
     kind: 'app',
     lines: [
       'Logging is just talking.',
-      'In Spanish, two expenses in one line: Amazon Nova Lite on Bedrock splits them and picks the categories.',
+      'In Spanish, two expenses in one line: Nova Lite on Bedrock splits them and picks the categories.',
     ],
   },
   {
@@ -113,7 +113,7 @@ export const SCENES = [
       'Remember that bug?',
       'The first live run read a seventeen-fifty receipt as one thousand seven hundred fifty, and had no idea that doña Rosa is a lunch place.',
       'Measured: point five five similar to the user’s own history, point one five to food.',
-      'So Closer now learns from your corrections first. One fix, one test, redeployed in a minute.',
+      'So now it keeps the cents, and learns from your corrections first. Two fixes, each tested, redeployed in a minute.',
     ],
   },
   {
