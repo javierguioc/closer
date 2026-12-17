@@ -100,7 +100,7 @@
   .badge.g { border-color: rgba(52,211,153,.5); }
   .term { width: 1420px; border-radius: 28px; background: #0b1210; border: 1px solid rgba(255,255,255,.1); padding: 46px 54px;
     font-family: "Cascadia Code", Consolas, monospace; font-size: 36px; line-height: 1.7; box-shadow: 0 40px 120px rgba(0,0,0,.55); }
-  .term p { white-space: nowrap; min-height: 1.7em; }
+  .term p { white-space: pre; min-height: 1.7em; }
   .ok { color: var(--brand2); } .cmd { color: var(--gold); }
   .caret::after { content: "▍"; color: var(--brand2); animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0 } }
@@ -180,16 +180,18 @@ CARDS.thumb = [
     <div class="col" style="align-items:flex-start;max-width:900px"><h1 style="text-align:left;font-size:120px">Don’t just track.<br/><span class="grad">Get closer.</span></h1>
     <div class="badges" style="justify-content:flex-start"><div class="badge pop">AWS Amplify</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">AI agent</div></div></div></div>`,
 ]
-// The real output of the production deploy of 2026-12-17 (video/deploy.log), typed out faster.
-const TERM = window.__TERM ?? [
+// The real output of the production deploy of 2026-12-17, timed with `time` (video/deploy.log),
+// typed out faster; the one «#» line is a note, not output.
+const TERM = [
   ['cmd', '$ time aws amplifygen3 deploy -e production'],
-  ['', '-> Uploading files'],
-  ['ok', '   OK Migrations applied in 7.9s (0 applied, 5 skipped)'],
-  ['ok', '   OK Built in 16s'],
-  ['ok', '   OK Deployed in 8.0s'],
-  ['ok', 'OK Deployment succeeded! (34s, the three steps above included)'],
-  ['ok', 'OK https://closer.amplify.app answers 200 after 2s'],
-  ['cmd', 'real 0m41s   terminal → live global URL'],
+  ['', 'OK Files uploaded in 1.2s'],
+  ['ok', '  OK Migrations applied in 8.1s (0 applied, 5 skipped)'],
+  ['ok', '  OK Built in 19s'],
+  ['ok', '  OK Deployed in 7.7s'],
+  ['ok', '  OK Deployment succeeded! (37s)'],
+  ['', '# the three steps run inside those 37 s'],
+  ['ok', 'OK https://closer.amplify.app answers 200 after 5s'],
+  ['cmd', 'real    0m51.857s'],
 ]
 
 const beats = CARDS[q.get('s')] || []

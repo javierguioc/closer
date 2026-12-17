@@ -1,17 +1,20 @@
 Deploying to App "closer"
 -> Uploading files
-OK Files uploaded in 1.9s
+OK Files uploaded in 1.2s
 
-DeploymentID 5u3glv4qsl created in Environment production!
+DeploymentID cy9465d47j created in Environment production!
   Visit:    https://closer.amplify.app
-  Monitor:  https://us-east-2.console.aws.amazon.com/amplifygen3/apps/closer/deployments/production/5u3glv4qsl
+  Monitor:  https://us-east-2.console.aws.amazon.com/amplifygen3/apps/closer/deployments/production/cy9465d47j
   -> Queued...
   -> In progress...
-  OK Migrations applied in 7.9s (0 applied, 5 skipped)
-  OK Built in 18s
-  OK Deployed in 7.1s
-  OK Deployment succeeded! (35s)
-OK Backend READY on branch production: no new migrations, 5 already applied; /health answers 200 after 1s
-OK https://closer.amplify.app answers 200 after 2s
+  OK Migrations applied in 8.1s (0 applied, 5 skipped)
+  OK Built in 19s
+  OK Deployed in 7.7s
+  OK Deployment succeeded! (37s)
+OK Backend READY on branch production: no new migrations, 5 already applied; /health answers 200 after 4s
+OK https://closer.amplify.app answers 200 after 5s
 The change reaches all visitors in about 5 to 10 seconds.
 
+real	0m51.857s
+user	0m0.015s
+sys	0m0.000s
