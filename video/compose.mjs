@@ -1,5 +1,5 @@
 // Assembles the final cut: each scene's recording, trimmed to its narration, with a camera that
-// zooms to what is being clicked, word-by-word captions and a short fade; then the scenes in order,
+// zooms to what is being clicked, word-by-word captions and a push-in-and-blur at each join; then the scenes in order,
 // with synthesized music ducked under the voice and sound effects on cuts and clicks. Also writes
 // the captions as one .srt for YouTube.
 // Usage: node video/compose.mjs [--only=07-agent]   →   video/out/closer-demo.mp4 and .srt
@@ -155,14 +155,15 @@ for (const scene of SCENES) {
   const framed = scene.kind === 'app' && scene.layout === 'full'
   writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines, { mode: side ? 'side' : 'bottom', low: Boolean(scene.photo), band: framed, duration: t.duration }))
   all.push(...cues.map((c) => ({ ...c, start: c.start + clock, end: c.end + clock })))
-  const d = t.duration
+  // Whole frames, so the joins between scenes keep a steady 1/30 s cadence.
+  const d = Math.round(t.duration * 30) / 30
   const base = `[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=#070b0a,tpad=stop_mode=clone:stop_duration=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS`
   // Scene changes move instead of dipping to black: each scene ends pushing in, blurred, and the
-  // next one starts the same way and settles, with only a 2-frame fade at the join.
+  // next one starts the same way and settles. No fade at the joins (it showed as a black frame).
   const punch = `zoompan=z='1+0.14*pow(clip(1-it/0.32,0,1),2)+0.14*pow(clip((it-${(d - 0.32).toFixed(3)})/0.32,0,1),2)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=30,gblur=sigma=12:enable='lt(t,0.12)+gt(t,${(d - 0.12).toFixed(3)})'`
   const last = scene === SCENES[SCENES.length - 1]
-  const out0 = last ? 0.6 : 0.07 // the film itself ends on a slow fade
-  const finish = `${punch},fade=t=in:st=0:d=0.07,fade=t=out:st=${(d - out0).toFixed(3)}:d=${out0},subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
+  const out0 = 0.6 // only the film itself fades, at its end: the joins are the push-in and blur
+  const finish = `${punch}${last ? `,fade=t=out:st=${(d - out0).toFixed(3)}:d=${out0}` : ''},subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
   // Side layout: the app column (with its camera) on the backdrop, the captions beside it, and an
   // optional photo (the receipt) above them.
   // Full-width app scenes (a desktop page) sit in a frame, scaled to 1600×900, so the captions

@@ -102,6 +102,8 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
       <div className="flex items-end gap-1.5 sm:gap-2">
         <textarea
           value={text}
+          // Money talk mixes languages and shorthand («25 mil», «uber 12k»): no spell-check squiggles.
+          spellCheck={false}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {

@@ -203,8 +203,23 @@ const APP = {
       const y0 = Math.min(...boxes.map((b) => b.y)), y1 = Math.max(...boxes.map((b) => b.y + b.height))
       shot((x0 + x1) / 2, (y0 + y1) / 2, zoom, hold)
     }
+    // A slow, eased scroll (about a second): the browser's smooth scroll whips past the text.
     const scrollTo = async (locator, block) => {
-      await locator.evaluate((el, block) => el.scrollIntoView({ block, behavior: 'smooth' }), block)
+      await locator.evaluate(async (el, block) => {
+        const r = el.getBoundingClientRect()
+        const from = window.scrollY
+        const to = Math.max(0, from + r.top - (block === 'center' ? (window.innerHeight - r.height) / 2 : 0))
+        const t0 = performance.now()
+        await new Promise((done) => {
+          const step = (now) => {
+            const k = Math.min(1, (now - t0) / 1000)
+            window.scrollTo(0, from + (to - from) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2))
+            if (k < 1) requestAnimationFrame(step)
+            else done()
+          }
+          requestAnimationFrame(step)
+        })
+      }, block)
       await settle(page)
     }
     await page.goto(`${BASE}/architecture`)
