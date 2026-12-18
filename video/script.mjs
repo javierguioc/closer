@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+
 // The video, as data: one entry per scene, in order. `lines` is the narration, one caption per
 // line (each line is synthesized on its own, so captions are timed exactly). `kind` says where the
 // picture comes from: `card` is a motion-graphics card from scenes/card.html, `app` is the live app
@@ -127,6 +129,26 @@ export const SCENES = [
     ],
   },
 ]
+
+/**
+ * Lines Javier says on camera, recorded by him (see PRESENTER.md). When video/presenter/<clip>.mp4
+ * (or .mov) exists, that line is his: his voice replaces Polly's, his words are the caption, and his
+ * face sits in a round frame on the card while he speaks. While the clip is missing, the scene keeps
+ * its own line, voiced by Polly, so the video always builds.
+ */
+export const PRESENTER = [
+  { scene: '02-problem', line: 0, clip: 'intro', say: 'Hi, I’m Javier, and I built Closer. Don’t just track expenses. Get closer.' },
+  { scene: '13-close', line: 2, clip: 'close', say: 'Every day, closer. Thanks for watching. Hashtag AWS Amplify Competition.' },
+]
+
+/** The recorded clip for a scene's line, if Javier has recorded it: { file, say }, else null. */
+export function presenterClip(sceneId, line) {
+  const p = PRESENTER.find((x) => x.scene === sceneId && x.line === line)
+  if (!p) return null
+  const dir = new URL('./presenter/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+  const file = ['mp4', 'mov', 'MP4', 'MOV'].map((ext) => `${dir}${p.clip}.${ext}`).find((f) => existsSync(f))
+  return file ? { file, say: p.say } : null
+}
 
 /** Captions show what was meant, not how the voice had to say it. */
 export const CAPTION_FIXES = [

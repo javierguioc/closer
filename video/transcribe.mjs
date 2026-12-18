@@ -9,6 +9,8 @@ import ffmpeg from 'ffmpeg-static'
 
 import { SCENES } from './script.mjs'
 
+const timing = JSON.parse(readFileSync(join(new URL('./.build/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'timing.json'), 'utf8'))
+
 const DIR = new URL('./', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const BUILD = join(DIR, '.build')
 const REGION = 'us-east-2'
@@ -51,7 +53,7 @@ const words = (s, digitsOut) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9$.%\s-]/g, ' ').replace(/-/g, ' ')
     .split(/\s+/).map((w) => w.replace(/^\.+|\.+$/g, '')).filter(Boolean)
     .filter((w) => (digitsOut ? !/\d/.test(w) && !NUMBER.test(w) : true))
-const ref = words(SCENES.flatMap((s) => s.lines).join(' '), true)
+const ref = words(SCENES.flatMap((s) => timing[s.id].lines.map((l) => l.text)).join(' '), true)
 const hyp = words(heard, true)
 // Word-level edit distance.
 let prev = Array.from({ length: hyp.length + 1 }, (_, j) => j)

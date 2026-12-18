@@ -213,10 +213,31 @@ for (const scene of SCENES) {
   const photoIn = scene.photo && clicks.length ? Math.min(d - 1, clicks[0] + 0.3) : 0
   const inputs = 3 + (scene.photo ? 1 : 0)
   const magnifier = side && !scene.photo ? callouts(recorded, d, inputs, inputs + 1) : { chain: '[src]nullsink;[m0]copy[mc];', n: 0 }
+  // Javier on camera (PRESENTER in script.mjs): his clip, from where his speech starts, in a round
+  // frame at the bottom left of the card, fading in and out with his line.
+  const faces = !side && !framed ? t.lines.filter((l) => l.clip) : []
+  const faceInputs = faces.flatMap((l) => ['-ss', l.from.toFixed(3), '-i', l.clip])
+  const faceChain = faces
+    .map((l, k) => {
+      const len = l.end - l.start
+      const R = 170
+      return `[${2 + k}:v]fps=30,trim=duration=${(len + 0.3).toFixed(3)},setpts=PTS-STARTPTS+${l.start.toFixed(3)}/TB,crop='min(iw,ih)':'min(iw,ih)',scale=${2 * R}:${2 * R},format=rgba,geq=r='if(gt(hypot(X-${R},Y-${R}),${R - 9}),52,r(X,Y))':g='if(gt(hypot(X-${R},Y-${R}),${R - 9}),211,g(X,Y))':b='if(gt(hypot(X-${R},Y-${R}),${R - 9}),153,b(X,Y))':a='if(lt(hypot(X-${R},Y-${R}),${R - 2}),255,0)',fade=t=in:st=${l.start.toFixed(3)}:d=0.25:alpha=1,fade=t=out:st=${(l.end).toFixed(3)}:d=0.25:alpha=1[face${k}]`
+    })
+    .join(';')
+  const withFaces = (chain) => {
+    if (!faces.length) return chain
+    let s = `${chain.replace(/,$/, '')}[c0];${faceChain};`
+    faces.forEach((l, k) => {
+      s += `[c${k}][face${k}]overlay=90:${1080 - 90 - 340}:eof_action=pass[c${k + 1}];`
+    })
+    return `${s}[c${faces.length}]`
+  }
   const video = framed
     ? `${base}${camera(shots, 1920, 1080, 0, d)},scale=${FRAME.width}:${FRAME.height}:flags=lanczos[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${FRAME.x}:${FRAME.y},${finish}`
     : !side
-    ? `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
+    ? faces.length
+      ? `${withFaces(`${base}${camera(shots, 1920, 1080, 0, d)}`)}${finish}`
+      : `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
     : `${base},split=2[col][src];[col]crop=${COLUMN.width}:1080:${COLUMN.from}:0,scale=${COLUMN.width * 2}:2160:flags=lanczos,zoompan=z='1+${(0.035 / d).toFixed(5)}*it':x='iw/2-iw/zoom/2':y=0:d=1:s=${COLUMN.width}x1080:fps=30[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
       (scene.photo
         ? `[src]nullsink;[3:v]crop=520:540:0:0,scale=-1:600,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,fade=t=in:st=${photoIn.toFixed(2)}:d=0.45:alpha=1,fade=t=out:st=${(d - 0.45).toFixed(3)}:d=0.45:alpha=1[ph];[m0][ph]overlay=${SIDE_X}:160[m1];[m1]`
@@ -226,7 +247,7 @@ for (const scene of SCENES) {
     ? loop(join(BUILD, 'fullbg.png'))
     : side
     ? [...loop(join(BUILD, 'appbg.png')), ...(scene.photo ? loop(join(DIR, '..', scene.photo)) : []), ...(magnifier.n ? [...loop(join(BUILD, 'callout-mask.png')), ...loop(join(BUILD, 'callout-frame.png'))] : [])]
-    : []
+    : faceInputs
   const out = `${scene.id}.ts`
   if (!ONLY || ONLY.includes(scene.id)) execFileSync(
     ffmpeg,
