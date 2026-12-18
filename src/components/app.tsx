@@ -158,6 +158,8 @@ function Main() {
 
       <Agent onOpenTab={go} />
 
+      {/* Content scrolling under the tab bar fades out instead of peeking beside the docked AI button. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-28 bg-gradient-to-t from-bg via-bg/90 to-transparent" />
       <nav aria-label={t.tabsLabel} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {/* Room at the end for the Closer AI button, docked here rather than floating over content;
             the bar's empty edges let taps through to it. */}

@@ -21,7 +21,7 @@ type Note = { text: string; tone: 'info' | 'error' }
 const LAST_ACCOUNT = 'closer.lastAccount'
 
 export function LogBox({ compact = false, initialText = '', onAdded }: { compact?: boolean; initialText?: string; onAdded?: () => void }) {
-  const { t, lang, goal, mode, examples, accounts, addEntries } = useCloser()
+  const { t, lang, goal, mode, examples, accounts, addEntries, derived } = useCloser()
   const [text, setText] = useState(initialText)
   // The account used last time, else the one people pay with most often.
   const [accountId, setAccountId] = useState(() => {
@@ -34,6 +34,8 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
   const [note, setNote] = useState<Note | null>(null)
   // The photo being read, shown small beside the status, so you see which receipt it is.
   const [shot, setShot] = useState<string | null>(null)
+  // What the last «Add» did to today's progress, shown where you logged: the ring is out of sight.
+  const [moved, setMoved] = useState<number | null>(null)
   useEffect(() => () => void (shot && URL.revokeObjectURL(shot)), [shot])
   const fileRef = useRef<HTMLInputElement>(null)
   const hintId = useId()
@@ -44,6 +46,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     if (!text.trim() || busy) return
     setBusy('text')
     setNote(null)
+    setMoved(null)
     try {
       const { text: words, tags } = splitTags(text)
       const res = await callAi<{ entries: ParsedEntry[]; fallback?: boolean }>('/api/ai/parse', mode, {
@@ -65,6 +68,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     setShot(URL.createObjectURL(file))
     setBusy('photo')
     setNote(null)
+    setMoved(null)
     try {
       const form = new FormData()
       form.set('image', await shrink(file))
@@ -83,6 +87,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
   const confirm = async () => {
     const today = isoToday()
     setBusy('save')
+    const before = derived?.mode === 'startup' ? null : derived?.progress.today ?? null
     try {
       const account = accounts.some((a) => a.id === accountId) ? accountId : undefined
       await addEntries(
@@ -93,6 +98,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
       setShot(null)
       setText('')
       setNote(null)
+      setMoved(before)
       onAdded?.()
     } catch {
       setNote({ text: t.errorGeneric, tone: 'error' })
@@ -192,6 +198,28 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
           </label>
         )}
       </div>
+
+      <AnimatePresence>
+        {moved !== null && derived && pending.length === 0 && (
+          <motion.p
+            key="moved"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            role="status"
+            className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-brand/30 bg-brand/10 px-3 py-2 text-sm"
+          >
+            <Check size={16} className="text-brand" aria-hidden />
+            <span>{t.addedNow}</span>
+            <b className={derived.progress.today >= 0 ? 'text-brand' : 'text-rose-300'}>
+              {m(Math.abs(derived.progress.today))} {derived.progress.today >= 0 ? t.closerToday : t.furtherToday}
+            </b>
+            <span className="text-muted">
+              ({t.wasBefore} {m(Math.abs(moved))} {moved >= 0 ? t.closerToday : t.furtherToday})
+            </span>
+          </motion.p>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {pending.length > 0 && (
