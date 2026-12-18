@@ -124,7 +124,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
             }
           }}
           rows={compact ? 1 : 3}
-          placeholder={t.logPlaceholder}
+          placeholder={goal?.currency === 'COP' ? t.logPlaceholderK : t.logPlaceholder}
           aria-label={t.logLabel}
           aria-describedby={hintId}
           autoFocus={Boolean(initialText)}
