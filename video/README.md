@@ -46,7 +46,9 @@ interfaces moving with the words), rebuilt here with our own code:
 - **An open loop:** "stay to the end: a bug taught it to think like you" (curiosity gap), paid off in
   the aha scene ("Remember that bug? Here it is.").
 - **A camera:** `record.mjs` logs every place the cursor goes; `compose.mjs` turns it into zooms
-  and pans with ffmpeg's `zoompan` (eased in and out, on a 2× upscale so it doesn't jitter).
+  and pans with ffmpeg's `zoompan` (eased in and out, on a 2× upscale so it doesn't jitter) on
+  full-frame scenes, and into a magnifier beside the app column, which itself is never zoomed (the
+  app spans it, so a zoom would crop it). What the voice names also lights up on the page.
 - **Kinetic type:** card text rises word by word with the voice, numbers count up, beats zoom and
   blur through each other over a drifting background with grain.
 - **Sound design, all synthesized** in `audio.mjs` (no samples, no licences): an original 96 BPM
@@ -54,7 +56,7 @@ interfaces moving with the words), rebuilt here with our own code:
   ducked under the voice by side-chain compression; whooshes on cuts, pops on clicks, low impacts
   on the big reveals.
 **Scored:** `video/RUBRIC.md` lists what a winning 3-minute video does and scores ours on 100 points
-(`npm run video:transcribe` then `npm run video:check`); v18 scores 100, with the reviewed items judged by an eighteenth independent review.
+(`npm run video:transcribe` then `npm run video:check`); v21 scores 100, with the reviewed items judged by a twenty-first independent review.
 
 Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`). No
 vertical cut: the entry needs only the 16:9 video.

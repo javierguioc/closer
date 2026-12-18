@@ -95,7 +95,7 @@ const apps = SCENES.filter((s) => s.kind === 'app').map((s) => ({ id: s.id, ...J
 const noCamera = apps.filter((a) => !a.camera?.length).map((a) => a.id)
 const clicks = apps.reduce((n, a) => n + (a.clicks?.length ?? 0), 0)
 const unframed = apps.flatMap((a) => (a.clicks ?? []).filter((c) => !(a.camera ?? []).some((s) => s.t <= c && c - s.t <= 1.5 + s.hold)).map((c) => `${a.id}@${c}`))
-add('C6', 4, noCamera.length === 0 && clicks >= 6 && unframed.length === 0, `${apps.length - noCamera.length}/${apps.length} app scenes with camera moves${noCamera.length ? ` (none in ${noCamera.join(', ')})` : ''}; ${clicks} clicks, ${clicks - unframed.length} framed by a zoom${unframed.length ? ` (not: ${unframed.join(', ')})` : ''}`)
+add('C6', 4, noCamera.length === 0 && clicks >= 6 && unframed.length === 0, `${apps.length - noCamera.length}/${apps.length} app scenes with camera moves${noCamera.length ? ` (none in ${noCamera.join(', ')})` : ''}; ${clicks} clicks, ${clicks - unframed.length} framed by a zoom or the magnifier${unframed.length ? ` (not: ${unframed.join(', ')})` : ''}`)
 add('C7', 3, review.C7?.pass, review.C7?.evidence)
 const marks = existsSync(join(BUILD, 'marks.json')) ? JSON.parse(readFileSync(join(BUILD, 'marks.json'), 'utf8')) : null
 const pcm = (f) => {

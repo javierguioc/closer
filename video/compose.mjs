@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import ffmpeg from 'ffmpeg-static'
 
-import { CAPTION_FIXES, SCENES } from './script.mjs'
+import { CALLOUT, CAPTION_FIXES, SCENES } from './script.mjs'
 import { writeMusic, writeSfx } from './audio.mjs'
 
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',')
@@ -48,8 +48,49 @@ const assTime = (s) => {
 const COLUMN = { from: 536, width: 848, at: 130 }
 /** Where a full-width app scene sits (see fullbg in card.html): the rest is the caption band. */
 const FRAME = { x: 160, y: 16, width: 1600, height: 900 }
+/** The app's own edges in the recording (512 CSS px wide at zoom 1.6, centred), a little outside. */
+const APP_EDGE = { left: 960 - 410 - 6, right: 960 + 410 + 6 }
 /** The text area beside the column. */
 const SIDE_X = 1060
+
+/**
+ * The magnifier: beside the app column (which is never zoomed, so nothing in it is cropped), an
+ * enlarged live view of what the camera looks at, in a lit rounded frame above the captions. Each
+ * camera shot shows for its hold (at least 1.5 s, never past the next shot), crossfading; a shot of
+ * the whole column (zoom ≤ 1.05) shows none. Returns the extra filter chain, from [m0] to [mc].
+ */
+function callouts(shots, d, maskIn, frameIn) {
+  const { x: X, y: Y, width: W, height: H, pad, mag: most } = CALLOUT
+  const shown = []
+  shots.forEach((c, i) => {
+    if (c.zoom <= 1.05) return
+    // A shot that knows its box is framed whole, enlarged as far as it fits (never past `most`);
+    // one too wide to be enlarged shows no magnifier rather than a cropped one.
+    const mag = c.w ? Math.min(most, W / (c.w + 48), H / (c.h + 48)) : most
+    if (mag < 1.12) return
+    const cw = Math.round(W / mag), ch = Math.round(H / mag)
+    const next = shots.slice(i + 1).find((n) => n.t > c.t + 0.3)
+    const a = Math.max(0, c.t)
+    // Held for the shot (plus a beat), never past the next one: a region left up goes stale.
+    const b = Math.min(d, Math.max(a + 1.5, Math.min(next ? next.t : d, a + c.hold + 0.8)))
+    if (b - a < 0.6) return
+    // Aligned to the app's left edge (where its text starts), or its right edge for what sits on
+    // the right: centring on a wide row cut its first words off.
+    const cx = Math.round(c.w ? Math.min(Math.max(c.x - cw / 2, APP_EDGE.left), APP_EDGE.right - cw) : c.x <= 1000 ? APP_EDGE.left : APP_EDGE.right - cw)
+    const cy = Math.round(Math.min(Math.max(c.y - ch / 2, 0), 1080 - ch))
+    shown.push({ a, b, cx, cy, cw, ch })
+  })
+  if (!shown.length) return { chain: '[src]nullsink;[m0]copy[mc];', n: 0 }
+  const n = shown.length
+  let chain = `[src]split=${n}${shown.map((_, i) => `[s${i}]`).join('')};[${maskIn}:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,alphaextract,split=${n}${shown.map((_, i) => `[k${i}]`).join('')};[${frameIn}:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,split=${n}${shown.map((_, i) => `[f${i}]`).join('')};`
+  let prev = 'm0'
+  shown.forEach(({ a, b, cx, cy, cw, ch }, i) => {
+    const out = Math.max(a + 0.25, b - 0.25)
+    chain += `[s${i}]crop=${cw}:${ch}:${cx}:${cy},scale=${W}:${H}:flags=lanczos,format=rgba[c${i}];[c${i}][k${i}]alphamerge[r${i}];[f${i}][r${i}]overlay=${pad}:${pad},fade=t=in:st=${a.toFixed(2)}:d=0.25:alpha=1,fade=t=out:st=${out.toFixed(2)}:d=0.25:alpha=1[o${i}];[${prev}][o${i}]overlay=${X - pad}:${Y - pad}[q${i}];`
+    prev = `q${i}`
+  })
+  return { chain: `${chain}[${prev}]copy[mc];`, n }
+}
 
 /**
  * Word-by-word captions: each narration line is cut into chunks and each word lights up in the
@@ -136,13 +177,14 @@ mkdirSync(SEG, { recursive: true })
 const all = []
 let clock = 0
 const list = []
+const voices = []
 const marks = { cuts: [], clicks: [], impacts: [], energy: [] }
 for (const scene of SCENES) {
   const t = timing[scene.id]
   const { offset, camera: recorded = [], clicks = [] } = JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
-  // In the app column the camera only moves up and down and zooms at most 1.18×: the app spans the
-  // column, so any sideways pan or a deeper zoom crops its text at the edges.
-  const shots = scene.kind === 'app' && scene.layout !== 'full' ? recorded.map((c) => ({ ...c, x: 960, zoom: Math.min(c.zoom, 1.18) })) : recorded
+  // The app column is never zoomed (the app spans it, so any zoom crops its edges): its camera
+  // shots drive the magnifier beside it instead. Full-frame scenes zoom.
+  const shots = recorded
   if (clock > 0) marks.cuts.push(clock)
   marks.clicks.push(...clicks.map((c) => c + clock))
   marks.energy.push({ at: clock, value: ENERGY[scene.id] ?? 0.6 })
@@ -153,7 +195,7 @@ for (const scene of SCENES) {
   const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text)) }))
   const side = scene.kind === 'app' && scene.layout !== 'full'
   const framed = scene.kind === 'app' && scene.layout === 'full'
-  writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines, { mode: side ? 'side' : 'bottom', low: Boolean(scene.photo), band: framed, duration: t.duration }))
+  writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines, { mode: side ? 'side' : 'bottom', low: side, band: framed, duration: t.duration }))
   all.push(...cues.map((c) => ({ ...c, start: c.start + clock, end: c.end + clock })))
   // Whole frames, so the joins between scenes keep a steady 1/30 s cadence.
   const d = Math.round(t.duration * 30) / 30
@@ -162,35 +204,51 @@ for (const scene of SCENES) {
   // next one starts the same way and settles. No fade at the joins (it showed as a black frame).
   const punch = `zoompan=z='1+0.14*pow(clip(1-it/0.32,0,1),2)+0.14*pow(clip((it-${(d - 0.32).toFixed(3)})/0.32,0,1),2)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=30,gblur=sigma=12:enable='lt(t,0.12)+gt(t,${(d - 0.12).toFixed(3)})'`
   const last = scene === SCENES[SCENES.length - 1]
-  const out0 = 0.6 // only the film itself fades, at its end: the joins are the push-in and blur
+  const out0 = 0.35 // only the film itself fades, at its end: the joins are the push-in and blur
   const finish = `${punch}${last ? `,fade=t=out:st=${(d - out0).toFixed(3)}:d=${out0}` : ''},subtitles=${scene.id}.ass:fontsdir='C\\:/Windows/Fonts'[v]`
   // Side layout: the app column (with its camera) on the backdrop, the captions beside it, and an
   // optional photo (the receipt) above them.
   // Full-width app scenes (a desktop page) sit in a frame, scaled to 1600×900, so the captions
   // get a band of their own below the page and never cover its text.
+  const photoIn = scene.photo && clicks.length ? Math.min(d - 1, clicks[0] + 0.3) : 0
+  const inputs = 3 + (scene.photo ? 1 : 0)
+  const magnifier = side && !scene.photo ? callouts(recorded, d, inputs, inputs + 1) : { chain: '[src]nullsink;[m0]copy[mc];', n: 0 }
   const video = framed
     ? `${base}${camera(shots, 1920, 1080, 0, d)},scale=${FRAME.width}:${FRAME.height}:flags=lanczos[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${FRAME.x}:${FRAME.y},${finish}`
     : !side
     ? `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
-    : `${base},crop=${COLUMN.width}:1080:${COLUMN.from}:0${camera(shots, COLUMN.width, 1080, COLUMN.from, d)}[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
-      (scene.photo ? `[3:v]crop=520:540:0:0,scale=-1:600,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,fade=t=in:st=0:d=0.45:alpha=1,fade=t=out:st=${(d - 0.45).toFixed(3)}:d=0.45:alpha=1[ph];[m0][ph]overlay=${SIDE_X}:160[m1];[m1]` : '[m0]') + finish
-  const extra = framed ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'fullbg.png')] : side ? ['-loop', '1', '-framerate', '30', '-i', join(BUILD, 'appbg.png'), ...(scene.photo ? ['-loop', '1', '-framerate', '30', '-i', join(DIR, '..', scene.photo)] : [])] : []
+    : `${base},split=2[col][src];[col]crop=${COLUMN.width}:1080:${COLUMN.from}:0,scale=${COLUMN.width * 2}:2160:flags=lanczos,zoompan=z='1+${(0.035 / d).toFixed(5)}*it':x='iw/2-iw/zoom/2':y=0:d=1:s=${COLUMN.width}x1080:fps=30[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
+      (scene.photo
+        ? `[src]nullsink;[3:v]crop=520:540:0:0,scale=-1:600,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,fade=t=in:st=${photoIn.toFixed(2)}:d=0.45:alpha=1,fade=t=out:st=${(d - 0.45).toFixed(3)}:d=0.45:alpha=1[ph];[m0][ph]overlay=${SIDE_X}:160[m1];[m1]`
+        : `${magnifier.chain}[mc]`) + finish
+  const loop = (f) => ['-loop', '1', '-framerate', '30', '-i', f]
+  const extra = framed
+    ? loop(join(BUILD, 'fullbg.png'))
+    : side
+    ? [...loop(join(BUILD, 'appbg.png')), ...(scene.photo ? loop(join(DIR, '..', scene.photo)) : []), ...(magnifier.n ? [...loop(join(BUILD, 'callout-mask.png')), ...loop(join(BUILD, 'callout-frame.png'))] : [])]
+    : []
   const out = `${scene.id}.ts`
   if (!ONLY || ONLY.includes(scene.id)) execFileSync(
     ffmpeg,
     ['-y', '-hide_banner', '-loglevel', 'error', '-ss', offset.toFixed(3), '-i', join(BUILD, 'video', `${scene.id}.webm`), '-i', join(BUILD, 'audio', scene.id, 'scene.wav'), ...extra,
-      '-filter_complex', video, '-map', '[v]', '-map', '1:a', '-t', d.toFixed(3),
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-threads', '4', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', out],
+      '-filter_complex', video, '-map', '[v]', '-an', '-t', d.toFixed(3),
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-threads', '4', '-pix_fmt', 'yuv420p', '-r', '30', out],
     { cwd: SEG, stdio: ['ignore', 'inherit', 'inherit'] },
   )
   list.push(`file '${out}'`)
+  voices.push({ file: join(BUILD, 'audio', scene.id, 'scene.wav'), d })
   clock += d
   console.log(`${scene.id.padEnd(18)} ${d.toFixed(1)} s`)
 }
 // Segments are MPEG-TS, which repeats the stream headers in-band, so they join by stream copy:
 // no second encode and one file open at a time (decoding all 13 at once ran the PC out of memory).
 writeFileSync(join(SEG, 'list.txt'), list.join('\n'))
-execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', '-bsf:a', 'aac_adtstoasc', 'joined.mp4'], { cwd: SEG, stdio: 'inherit' })
+execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', 'joined.mp4'], { cwd: SEG, stdio: 'inherit' })
+// The voice joins apart, as PCM, each scene cut or padded to its picture's exact length: AAC in
+// each segment ran a few ms long, and those gaps added up to 29.95 fps over the film.
+execFileSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', ...voices.flatMap((v) => ['-i', v.file]),
+  '-filter_complex', `${voices.map((v, i) => `[${i}:a]aresample=48000,apad,atrim=0:${v.d.toFixed(4)},asetpts=PTS-STARTPTS[a${i}]`).join(';')};${voices.map((_, i) => `[a${i}]`).join('')}concat=n=${voices.length}:v=0:a=1[a]`,
+  '-map', '[a]', '-ac', '2', 'voice.wav'], { cwd: SEG, stdio: 'inherit' })
 
 // Sound: the music follows the scenes' energy (eased over a second), ducks under the voice, and
 // the effects sit on top. Only the audio is re-encoded; the picture is copied.
@@ -203,7 +261,7 @@ writeMusic(join(SEG, 'music.wav'), clock, energy)
 writeSfx(join(SEG, 'sfx.wav'), clock, marks)
 // 1) The mix, plus the voice and the ducked music as stems (check.mjs measures how far apart they are).
 const run = (args) => execFileSync(ffmpeg, ['-y', '-hide_banner', ...args], { cwd: SEG, stdio: ['ignore', 'pipe', 'pipe'] })
-run(['-loglevel', 'error', '-i', 'joined.mp4', '-i', 'music.wav', '-i', 'sfx.wav',
+run(['-loglevel', 'error', '-i', 'voice.wav', '-i', 'music.wav', '-i', 'sfx.wav',
   '-filter_complex', '[0:a]asplit=3[v][key][vs];[1:a]volume=0.19[m];[m][key]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=450[d0];[d0]asplit[duck][ds];[2:a]volume=0.4[fx];[v][duck][fx]amix=inputs=3:normalize=0[a]',
   '-map', '[a]', 'mix.wav', '-map', '[vs]', 'stem-voice.wav', '-map', '[ds]', 'stem-music.wav'])
 // 2) Loudness for YouTube, in two passes: measure, then normalize linearly to -14 LUFS, peak -2 dBTP.

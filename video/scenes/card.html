@@ -32,6 +32,7 @@
   /* A slow push-in on the live beat, so a held card still moves. */
   .beat.on > * { animation: push 7s linear forwards; }
   @keyframes push { from { transform: scale(1); } to { transform: scale(1.08); } }
+  .beat.now, .beat.now .w, .beat.now .pop, .beat.now .receipt p { transition: none !important; }
   .beat.off { opacity: 0; transform: scale(1.18); filter: blur(18px); transition-duration: .45s; }
 
   /* Kinetic type: each word rises out of a blur, with a little overshoot. */
@@ -106,6 +107,10 @@
   @keyframes blink { 50% { opacity: 0 } }
   .stats { display: flex; gap: 44px; margin-top: 50px; }
   .stat { width: 430px; padding: 40px; border-radius: 34px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); text-align: center; }
+  .runs { margin-top: 46px; width: 1420px; border-radius: 24px; background: #0b1210; border: 1px solid rgba(255,255,255,.1); padding: 28px 44px;
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 32px; line-height: 1.8; color: #cfe0d8; }
+  .runs p { white-space: pre; }
+  .on .runs.pop { transition-delay: .5s; }
   .stat b { display: block; font-size: 110px; font-weight: 900; letter-spacing: -3px; } .stat > span { font-size: 30px; color: var(--muted); }
   .bars { width: 1300px; margin-top: 50px; }
   .bar-row { display: grid; grid-template-columns: 360px 1fr 150px; gap: 30px; align-items: center; font-size: 40px; margin: 30px 0; }
@@ -134,7 +139,7 @@ const ends = (q.get('e') || '').split(',').map(Number)
 const CARDS = {
   '01-hook': [
     `<div class="row"><div class="receipt"><p>Groceries <b>−$84.20</b></p><p>Rent <b>−$1,450</b></p><p>Coffee <b>−$4.50</b></p><p>Streaming <b>−$15.99</b></p></div>
-      <h2 class="kt" style="text-align:left;max-width:760px">Every money app shows you what you <span class="strike">already spent.</span></h2></div>`,
+      <h2 class="kt" style="text-align:left;max-width:760px">Most money apps show you what you <span class="strike">already spent.</span></h2></div>`,
     `<div class="col"><div class="kicker">Psychology</div><h1 class="kt grad">The goal-gradient effect</h1>
       <div class="track"><div class="fill"></div><div class="dot"></div><div class="flag">🏁</div></div>
       <p class="small muted">The closer the goal, the harder we push · Hull, 1932 · Kivetz, Urminsky &amp; Zheng, 2006</p></div>`,
@@ -145,11 +150,11 @@ const CARDS = {
   '02-problem': [
     `<div class="col"><h1 class="kt"><span class="muted">Don’t just track expenses.</span></h1><h1 class="kt grad" style="margin-top:20px">Get closer.</h1></div>`,
     `<div class="col"><div class="logo"><b>C</b>Closer</div><div class="badges"><div class="badge pop">AWS Amplify Gen 3</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">Nova Lite</div><div class="badge g pop">Titan Embeddings</div><div class="badge g pop">Amplify Your Ideas</div></div></div>`,
-    `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt">A bug taught it to <span class="grad">think like you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="grad">which category?</span></p></div>`,
+    `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt">A bug taught it to <span class="grad">learn from you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="grad">which category?</span></p></div>`,
   ],
   '11-speed': [
     `<div class="col"><div class="kicker">Real log · production deploy, Dec 17 · replayed fast</div><div class="term" id="term"></div></div>`,
-    `<div class="col"><div class="kicker">Checked, not claimed</div><div class="stats"><div class="stat pop"><b>200</b><span>automated tests</span></div><div class="stat pop"><b>12/12</b><span>live AI checks on Bedrock</span></div><div class="stat pop"><b>36/36</b><span>use cases checked live</span></div></div></div>`,
+    `<div class="col"><div class="kicker">Checked, not claimed</div><div class="stats"><div class="stat pop"><b>200</b><span>automated tests</span></div><div class="stat pop"><b>12/12</b><span>live AI checks on Bedrock</span></div></div><div class="runs pop"><p><span class="cmd">$ npm test</span>            Tests  <span class="ok">200 passed</span> | 1 skipped (201)</p><p><span class="cmd">$ npm run smoke:ai</span>     <span class="ok">ALL OK</span> — every AI path answered live</p><p><span class="cmd">docs/USE-CASES.md</span>     <span class="ok">36/36</span> use cases tried by hand on the live app</p></div></div>`,
   ],
   '12-aha': [
     `<div class="col"><div class="kicker">The aha moment</div><h1 class="kt">Remember that <span class="grad">bug?</span></h1></div>`,
@@ -234,19 +239,24 @@ window.__start = () => {
     // starts; counters lead by more, so they land as they are said.
     const t = Math.max(0, (starts[i] ?? i * 3) - (el.querySelector('[data-count]') ? 1.4 : i ? 0.2 : 0))
     const span = Math.max(1.2, (ends[i] || t + 3) - t)
+    // The first beat is whole from the first frame (the scene join is the motion), the rest enter.
+    const first = i === 0
     setTimeout(() => {
       els.forEach((x, j) => { if (j < i) { x.classList.remove('on'); x.classList.add('off') } })
+      if (first) el.classList.add('now')
       el.classList.add('on')
+      if (first) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('now')))
       const words = el.querySelectorAll('.kt .w')
       // Words land within about a second, ahead of the voice, so a headline reads whole early.
       const reveal = Math.min(span * 0.75, 0.9)
-      words.forEach((w, k) => setTimeout(() => w.classList.add('in'), 80 + (k * reveal * 1000) / Math.max(1, words.length)))
+      if (first) words.forEach((w) => w.classList.add('in'))
+      else words.forEach((w, k) => setTimeout(() => w.classList.add('in'), 80 + (k * reveal * 1000) / Math.max(1, words.length)))
       el.querySelectorAll('[data-count]').forEach((c) => setTimeout(() => countUp(c), 80))
       const term = el.querySelector('#term')
       // The next beat may enter early (counters lead their line): finish typing before it does.
       const nx = els[i + 1], next = nx ? (starts[i + 1] ?? t + span) - (nx.querySelector('[data-count]') ? 1.4 : 0.2) : t + span
       if (term) typeTerm(term, Math.max(1.2, Math.min(span, next - t - 0.6)))
-    }, t * 1000)
+    }, first ? 0 : t * 1000)
   })
 }
 </script>

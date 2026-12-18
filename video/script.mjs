@@ -9,7 +9,7 @@ export const SCENES = [
     chapter: 'Why progress beats tracking',
     kind: 'card',
     lines: [
-      'Every money app shows you what you already spent.',
+      'Most money apps show you what you already spent.',
       'But your brain works harder the closer you get to a goal. Psychologists call it the goal-gradient effect.',
       'So Closer shows you how close you are. Every single day.',
     ],
@@ -21,7 +21,7 @@ export const SCENES = [
     lines: [
       'Don’t just track expenses. Get closer.',
       'Built on AWS Amplify and Amazon Bedrock.',
-      'And stay to the end: a bug taught it to think like you.',
+      'And stay to the end: a bug taught it to learn from you.',
     ],
   },
   {
@@ -40,6 +40,7 @@ export const SCENES = [
     lines: [
       'Log it like you’d say it.',
       'In Spanish, two expenses in one line: Nova Lite on Bedrock splits them and picks the categories.',
+      'Add them, and it shows what they did to today’s progress.',
     ],
   },
   {
@@ -61,7 +62,7 @@ export const SCENES = [
       'Closer AI is a money agent that answers from your own numbers.',
       'Ask it to move two hundred dollars to savings: it proposes, you confirm. Nothing moves until you tap.',
       'They call compound interest the eighth wonder of the world.',
-      'Ask where to invest: it starts from Alex’s numbers, explains compounding, and ends by saying it isn’t financial advice.',
+      'Ask where to invest: it starts from Alex’s numbers, explains compounding, and says it isn’t financial advice.',
     ],
   },
   {
@@ -80,7 +81,7 @@ export const SCENES = [
     kind: 'app',
     lines: [
       'For Nova Labs, a startup, the goal is runway.',
-      'Net burn, MRR, LTV to CAC, and an AI that answers like a CFO: ask for your runway, and it tells you what to cut.',
+      'Net burn, MRR, LTV to CAC, and an AI that answers like a CFO: it tells you what to cut.',
       'Ten percent off payroll: eighteen months.',
     ],
   },
@@ -142,6 +143,9 @@ export const CAPTION_FIXES = [
 
 // rate: 95 % keeps the narration under 175 words a minute (D2 in RUBRIC.md) without sounding slow.
 export const VOICE = { engine: 'generative', voiceId: 'Matthew', region: 'us-east-1', rate: '95%' }
+/** The magnifier beside the app column (compose.mjs): where it sits, its size, the frame's glow
+ *  margin, and how much it enlarges what the camera looks at. */
+export const CALLOUT = { x: 1075, y: 150, width: 760, height: 500, pad: 40, mag: 1.45 }
 /** Seconds of silence after each line, and after the last line of a scene. */
 export const GAP = 0.2
 export const TAIL = 0.3
