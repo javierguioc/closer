@@ -56,7 +56,25 @@ the playground, so the account has access before the app calls them.
 **Spend guard.** The AI routes cap calls per user and per demo visitor each day (`AI_USER_DAILY`,
 `AI_DEMO_DAILY`, `AI_DEMO_GLOBAL_DAILY`). The per-visitor demo cap keys on the first
 `x-forwarded-for` address, which a client can forge, so it is best effort; the global demo cap
-and the per-user cap are the real ceilings. Also create an AWS Budgets alarm:
+and the per-user cap are the real ceilings.
+
+**The owner's key.** Live checks, evaluations and the video's recording should not spend the
+visitors' allowance. A request with the header `x-closer-owner` equal to the secret
+`CLOSER_OWNER_KEY` (32 characters or more, compared in constant time) skips the visitors' caps and
+gets its own, `AI_OWNER_DAILY` (default 1,000), so a leaked key still can't run up a bill. Without
+the secret there is no owner. Create one and keep it only in the git-ignored `.env.owner.local`:
+
+```bash
+node -e "require('fs').writeFileSync('.env.owner.local', 'CLOSER_OWNER_KEY=' + require('crypto').randomBytes(32).toString('base64url') + '\n')"
+node -e "process.stdout.write(require('fs').readFileSync('.env.owner.local','utf8').trim().split('=')[1])" \
+  | aws amplifygen3 var set CLOSER_OWNER_KEY --secret --env production
+npm run deploy:production
+```
+
+`npm run smoke:ai`, `scripts/eval-parse.mjs` and `video/record.mjs` read it (`scripts/owner-key.mjs`)
+and send it only to Closer's own URLs.
+
+Also create an AWS Budgets alarm:
 
 ```bash
 aws budgets create-budget --account-id <id> --budget '{"BudgetName":"closer","BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \

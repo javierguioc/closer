@@ -192,6 +192,37 @@ describe('the guard', () => {
     expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(429)
   })
 
+  it('the owner key skips the visitors’ caps but has its own', async () => {
+    const key = 'k'.repeat(40)
+    vi.stubEnv('CLOSER_OWNER_KEY', key)
+    vi.stubEnv('AI_DEMO_DAILY', '1')
+    vi.stubEnv('AI_DEMO_GLOBAL_DAILY', '1')
+    vi.stubEnv('AI_OWNER_DAILY', '3')
+    state.headers = new Headers({ 'x-forwarded-for': '203.0.113.5' })
+    const { parse } = await routes()
+    const owner = () => json({ text: 'uber 12k' }, { 'x-closer-demo': '1', 'x-closer-owner': key })
+    for (let i = 0; i < 3; i++) expect((await parse(owner())).status).toBe(200)
+    expect((await parse(owner())).status).toBe(429)
+    // The owner's calls did not use the demo's allowance, from the same address.
+    expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(429)
+  })
+
+  it('a wrong, short or unconfigured owner key is just a visitor', async () => {
+    vi.stubEnv('AI_DEMO_DAILY', '1')
+    state.headers = new Headers({ 'x-forwarded-for': '203.0.113.6' })
+    vi.stubEnv('CLOSER_OWNER_KEY', 'k'.repeat(40))
+    let { parse } = await routes()
+    const tryKey = (k: string) => parse(json({ text: 'uber 12k' }, { 'x-closer-demo': '1', 'x-closer-owner': k }))
+    expect((await tryKey('x'.repeat(40))).status).toBe(200)
+    expect((await tryKey('x'.repeat(40))).status).toBe(429)
+    vi.resetModules()
+    vi.stubEnv('CLOSER_OWNER_KEY', 'short')
+    ;({ parse } = await routes())
+    expect((await tryKey('short')).status).toBe(200)
+    expect((await tryKey('short')).status).toBe(429)
+  })
+
   it('a fresh module starts with fresh counters', async () => {
     vi.stubEnv('AI_DEMO_DAILY', '1')
     state.headers = new Headers({ 'x-real-ip': '203.0.113.9' })

@@ -3,8 +3,10 @@
 // is sent to a running Closer the way the demo sends it, and every entry it returns is compared
 // with the label: amount (to the cent), kind (expense or income) and category.
 //   node scripts/eval-parse.mjs [base-url] [--out docs/proof/eval-parse.md]
-// It uses the demo's daily allowance (25 calls of its 30), so run it at most once a day per address.
+// With the owner's key (scripts/owner-key.mjs) it does not use the visitors' daily allowance.
 import { writeFileSync } from 'node:fs'
+
+import { ownerHeaders } from './owner-key.mjs'
 
 const args = process.argv.slice(2)
 const base = (args.find((a) => /^https?:/.test(a)) ?? 'http://localhost:3000').replace(/\/$/, '')
@@ -62,7 +64,7 @@ const HELDOUT = [
 const heldout = args.includes('--heldout')
 const RUN = heldout ? HELDOUT : SET
 
-const headers = { 'content-type': 'application/json', 'x-closer-demo': '1' }
+const headers = { 'content-type': 'application/json', 'x-closer-demo': '1', ...ownerHeaders(base) }
 const health = await (await fetch(`${base}/api/health`)).json().catch(() => ({}))
 const rows = []
 let items = 0

@@ -5,8 +5,11 @@
 // if any fails. Uses tests/fixtures/receipt.jpg: an invented café receipt whose total is 17.50.
 import { readFileSync } from 'node:fs'
 
+import { ownerHeaders } from './owner-key.mjs'
+
 const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '')
-const headers = { 'content-type': 'application/json', 'x-closer-demo': '1' }
+const owner = ownerHeaders(base)
+const headers = { 'content-type': 'application/json', 'x-closer-demo': '1', ...owner }
 let failed = 0
 
 function check(name, ok, detail) {
@@ -37,7 +40,7 @@ check('parse: income stays income', pay?.kind === 'income' && pay?.amount === 1_
 const form = new FormData()
 form.set('image', new Blob([readFileSync(new URL('../tests/fixtures/receipt.jpg', import.meta.url))], { type: 'image/jpeg' }), 'receipt.jpg')
 form.set('lang', 'en')
-const receiptRes = await fetch(`${base}/api/ai/receipt`, { method: 'POST', headers: { 'x-closer-demo': '1' }, body: form })
+const receiptRes = await fetch(`${base}/api/ai/receipt`, { method: 'POST', headers: { 'x-closer-demo': '1', ...owner }, body: form })
 const receipt = await receiptRes.json().catch(() => ({}))
 check('receipt: reads the total 17.50', receiptRes.status === 200 && Math.abs((receipt.entry?.amount ?? 0) - 17.5) < 0.01, JSON.stringify(receipt.entry ?? receipt))
 check('receipt: a café is food', receipt.entry?.category === 'food', receipt.entry?.category)

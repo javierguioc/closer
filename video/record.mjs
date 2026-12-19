@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 
 import { CALLOUT, SCENES } from './script.mjs'
+import { ownerHeaders } from '../scripts/owner-key.mjs'
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
 const BASE = arg('base') ?? 'https://closer.amplify.app'
@@ -557,6 +558,9 @@ for (const scene of SCENES) {
   CLICKS = []
   SPOTS = []
   context.setDefaultTimeout(30000)
+  // The owner's key on the app's own AI calls only, so recording never spends the visitors' caps.
+  const owner = ownerHeaders(BASE)
+  if (owner['x-closer-owner']) await context.route(`${BASE}/api/ai/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...owner } }))
   const page = await context.newPage()
   let start = 0
   const at = async (s) => {
