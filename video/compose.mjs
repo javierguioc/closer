@@ -71,8 +71,9 @@ function callouts(shots, d, maskIn, frameIn) {
     const cw = Math.round(W / mag), ch = Math.round(H / mag)
     const next = shots.slice(i + 1).find((n) => n.t > c.t + 0.3)
     const a = Math.max(0, c.t)
-    // Held for the shot (plus a beat), never past the next one: a region left up goes stale.
-    const b = Math.min(d, Math.max(a + 1.5, Math.min(next ? next.t : d, a + c.hold + 0.8)))
+    // Held for the shot (plus a beat, at least 1.5 s), never past the next one: a region left up
+    // goes stale, and two left up at once showed as a double image.
+    const b = Math.min(d, next ? next.t : d, Math.max(a + 1.5, a + c.hold + 0.8))
     if (b - a < 0.6) return
     // Aligned to the app's left edge (where its text starts), or its right edge for what sits on
     // the right: centring on a wide row cut its first words off.
@@ -85,8 +86,12 @@ function callouts(shots, d, maskIn, frameIn) {
   let chain = `[src]split=${n}${shown.map((_, i) => `[s${i}]`).join('')};[${maskIn}:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,alphaextract,split=${n}${shown.map((_, i) => `[k${i}]`).join('')};[${frameIn}:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,split=${n}${shown.map((_, i) => `[f${i}]`).join('')};`
   let prev = 'm0'
   shown.forEach(({ a, b, cx, cy, cw, ch }, i) => {
-    const out = Math.max(a + 0.25, b - 0.25)
-    chain += `[s${i}]crop=${cw}:${ch}:${cx}:${cy},scale=${W}:${H}:flags=lanczos,format=rgba[c${i}];[c${i}][k${i}]alphamerge[r${i}];[f${i}][r${i}]overlay=${pad}:${pad},fade=t=in:st=${a.toFixed(2)}:d=0.25:alpha=1,fade=t=out:st=${out.toFixed(2)}:d=0.25:alpha=1[o${i}];[${prev}][o${i}]overlay=${X - pad}:${Y - pad}[q${i}];`
+    // Back to back with the next one: the next fades in on top in 0.15 s and this one leaves
+    // underneath it, so the panel never empties and two crops never mix for long.
+    const joined = i + 1 < n && shown[i + 1].a <= b + 0.05
+    const into = i > 0 && a <= shown[i - 1].b + 0.05 ? 0.15 : 0.25
+    const fadeOut = joined ? `fade=t=out:st=${(b + 0.15).toFixed(2)}:d=0.05:alpha=1` : `fade=t=out:st=${Math.max(a + 0.25, b - 0.25).toFixed(2)}:d=0.25:alpha=1`
+    chain += `[s${i}]crop=${cw}:${ch}:${cx}:${cy},scale=${W}:${H}:flags=lanczos,format=rgba[c${i}];[c${i}][k${i}]alphamerge[r${i}];[f${i}][r${i}]overlay=${pad}:${pad},fade=t=in:st=${a.toFixed(2)}:d=${into}:alpha=1,${fadeOut}[o${i}];[${prev}][o${i}]overlay=${X - pad}:${Y - pad}[q${i}];`
     prev = `q${i}`
   })
   return { chain: `${chain}[${prev}]copy[mc];`, n }

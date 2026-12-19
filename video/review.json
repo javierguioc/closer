@@ -1,65 +1,67 @@
 {
-  "_source": "Verdicts of an independent reviewer (a separate agent that never saw these files), on the cut of 2026-12-18 (v21, review 21), copied as returned. They are replaced by the next independent review, never edited by the author.",
-  "A1": {
-    "pass": true,
-    "evidence": "Narration starts at 0:00.000 with 'Most money apps show you what you already spent.' (SRT cue 1, 0:00.00–0:02.60). The frame at 1.5 s shows the same claim as large type ('Most money apps show you what you already spent', with 'already spent' greyed) beside a list of past expenses (Groceries −$84.20, Rent −$1,450, Coffee −$4.50, Streaming −$15.99). Only the first ~0.1 s is a blur-in; there is no logo intro."
-  },
-  "A2": {
-    "pass": true,
-    "evidence": "Every part of the arc has its own scene. Problem: 0:00–0:15 (expense list, goal-gradient card citing Hull 1932 and Kivetz et al. 2006, 'Don't just track expenses. Get closer.'). Product: 0:23–1:46 (Alex, family, startup in the live app). Build: 1:46–2:16 (/architecture page, diagram, 'Clean architecture', deploy log). Proof: 2:16–2:21 ('CHECKED, NOT CLAIMED' 200 / 12/12 / 36/36). Aha: 2:21–2:44 (receipt bug, Titan similarity). CTA: 2:48–2:59 (closer.amplify.app, then #AWSAmplifyCompetition)."
-  },
-  "A4": {
-    "pass": true,
-    "evidence": "2:22–2:31: the card 'Receipt total $1,750 → $17.50' (the old value struck through in red) appears while the narration says 'read a $17.50 receipt as $1,750', with commit d999e66 quoted under it. 2:31–2:36: the bars 'your own history 0.55' and '\"food\" 0.15' are on screen while 'Measured: 0.55 … 0.15 to food' is said. 2:37–2:44: the after state ('receipt \"17.50\" → $17.50', 'next «doña Rosa» → the category you gave it'). The aha exists only on motion-graphic cards; it is never reproduced in the app."
-  },
-  "B1": {
-    "pass": true,
-    "evidence": "The app scenes look like genuine recordings of the live site. They show the site's own demo banner ('Demo — Alex is invented. Nothing you do here is saved to a server.', later also for Ana and Leo and for Nova Labs), real waits ('Thinking…' 0:37–0:40, 0:65, 0:78, 1:41; 'Reading…' 0:48), the attribution line 'Amazon Nova Lite on Bedrock · the figures are computed by Closer', and figures that update consistently after the expenses are added: $85.57 → $62.07 left to spend, $125.57 → $102.07 closer today, card balance $570 → $593, arrival June → July 2028. The live closer.amplify.app/?demo serves the same 31.0% and $125.57, and /architecture serves the same 200 / 36/36 / Titan v2 content. Caveats: there is no browser address bar (the 'LIVE · closer.amplify.app' tag is a composited overlay); the receipt picture in the magnifier is an inserted image; the deploy terminal at 2:12–2:16 is an animation labelled 'REAL LOG … REPLAYED FAST', not a recording."
-  },
-  "B2": {
-    "pass": true,
-    "evidence": "Narration names AWS Amplify and Amazon Bedrock (0:15), Nova Lite (0:37, 1:57), AWS Amplify Gen 3 and Titan Text Embeddings (1:49–2:07). It gives a reason for each. Amplify Gen 3 gives 'hosting, Postgres, sign-in, and row-level security for every user'. Bedrock runs Nova Lite 'for the agent, receipts and categories' and Titan 'to learn your corrections: pay per call, no GPUs to run'. Also: 'one serverless app', 'the AI sits behind one port, so the model is configuration, not code', and 'from a terminal to a global URL in under a minute'. Each named node is highlighted in the diagram as it is said (Amplify Data at 1:52, Auth at 1:53, Nova Lite at 1:57, Titan v2 at 2:00). The reason for Amplify is stated as features and speed, not as a choice over alternatives."
-  },
-  "B4": {
-    "pass": true,
-    "evidence": "Alex, 'saving for a down payment' (0:23–1:26): Day 74, 31.0% of the way, an 18-day streak, a $60k goal. Ana and Leo, a family with one goal, 'Our first home', 75.7% (1:26–1:31), with the 'Who spends what' split (Leo $517.08 / Ana $511.06). Nova Labs, a startup with a runway goal (1:31–1:46). The family persona gets only about 5 s."
-  },
-  "B5": {
-    "pass": true,
-    "evidence": "The confirming agent is both said and shown. 1:04–1:11: 'Ask it to move $200 to savings: it proposes, you confirm. Nothing moves until you tap.' On screen the agent proposes a Move card (Everyday checking → House fund savings · $200) with Confirm/Skip, and it changes to '✓ Done' only after the click at about 1:10. The learning embeddings are stated: Titan Text Embeddings 'to learn your corrections' (2:00–2:07), then the 0.55 vs 0.15 measurement and 'learns from your corrections first' (2:31–2:44). Learning from corrections is only stated on cards, never demonstrated in the app."
-  },
-  "B6": {
-    "pass": true,
-    "evidence": "2:16–2:21, card 'CHECKED, NOT CLAIMED': '200 automated tests', '12/12 live AI checks on Bedrock', '$ npm test  Tests 200 passed | 1 skipped (201)', '$ npm run smoke:ai  ALL OK — every AI path answered live', 'docs/USE-CASES.md 36/36 use cases tried by hand on the live app'. The /architecture page at 1:46–1:49 also shows '200 automated tests in CI' and '36/36 use cases checked live'. The deploy log at 2:12–2:16 shows 'real 0m51.857s'."
-  },
-  "C7": {
-    "pass": true,
-    "evidence": "The cards are animated and share one brand: dark green background with a warm corner glow, the same bold sans, mint-green accents, small spaced-caps kickers ('PSYCHOLOGY', 'STAY TO THE END', 'THE AHA MOMENT', 'CHECKED, NOT CLAIMED', 'TRY THE DEMO · NO SIGN-UP'). Motion includes the goal-gradient progress dot sliding to the flag (0:04–0:07), the ring animating 21% → 31% (0:07–0:12), the headline revealed word by word with blur (0:19), the typed terminal (2:12–2:16), the growing similarity bars (2:31), and the logo lock-up (0:15, 2:53). The cards are mostly static text once they land."
-  },
-  "C9": {
-    "pass": true,
-    "evidence": "Scene-change detection flagged 0:23.2, 1:46.3, 1:49.9, 2:21.8 and 2:44.3. Frame strips at 30 fps show each of these, plus 0:02.7, 0:12.2, 0:19.2, 0:47.2, 1:00.7, 1:21.5, 1:26.4 and 1:31.5, is a blur or zoom-blur crossfade, not a hard cut. blackdetect finds no black frames. The video ends on a fade (2:58.9–2:59.2). The whooshes were not verified by ear. There is an in-scene scroll stutter at 1:49.6–1:50.0, covered under weaknesses."
-  },
-  "D3": {
-    "pass": true,
-    "evidence": "Every spoken figure matches what is on screen as it is said: 'almost a third of the way' with 31.0% (0:26); 'more than a hundred dollars closer today' with $125.57 closer today (0:28); 'a 90% range' with '90% range: Mar 2028 – Dec 2028' (0:33); 'move $200' with 'Move 200 from checking to savings' and the $200 card (1:05); 'Ten percent off payroll: eighteen months' with 'Payroll $41,000 (−10 % = $4,100 → 18 months)' (1:43–1:46; 338,900 / 18,789 = 18.04); 'under a minute' with 'real 0m51.857s' (2:15–2:16); '200 automated tests, and 12 live AI checks' with 200 and 12/12 (2:16–2:21); '$17.50 … $1,750' with 'Receipt total $1,750 → $17.50' (2:23–2:26); '0.55 … 0.15' with the same values on the bars (2:32–2:36). Minor timing slips: 'Measured:' (2:31.5) is said while that card is still blurring in, and 'goal-gradient effect' is still being said at about 0:07–0:08.4 after its title card has started blurring into the 21%→31% ring."
-  },
-  "weaknesses": [
-    "1:49.6–1:50.0: the /architecture page scroll stutters during the zoom: frames jump backwards and then forwards (for example 1:49.65 is scrolled further than 1:49.68–1:49.72). It reads as a glitch.",
-    "1:50–2:04: the camera crops the title 'Closer on AWS: request flow' at the top edge (cut off at about 1:52, 1:54 and 1:58), and 'The same diagram, in words' half-shows at the bottom (2:01–2:02).",
-    "The magnifier crops content at its right edge: '$8…' of the $85.57 card (0:31); '$62…' (0:44–0:45); '#name' and the Leo/Ana bars (1:29–1:31); 'MRR $26,4…' and 'Cash runs out Mar 1…' (1:35); the left of the ARPU/LTV cards (1:36–1:37).",
-    "The right half of the frame is empty, apart from the caption, for long stretches. That includes the whole Closer AI agent and investing sequence (1:00–1:26), the moment the Spanish line splits into two categories (0:40–0:43), 0:35–0:36, 0:46–0:47, 0:52–1:00, 1:26–1:28 and 1:40–1:46. The key AI results appear only in the narrow app column.",
-    "The aha moment (2:21–2:44) is told entirely on cards. The wrong $1,750 reading, the 'doña Rosa' case and learning from a correction are never reproduced in the live app, so 'it learns from you', the payoff of the open loop, is asserted rather than shown.",
-    "The startup persona is called 'Nova Labs' (1:31) right after the narration has used 'Nova' for Amazon Nova Lite (0:37, 0:47, 1:57). A viewer can confuse the customer with the model.",
-    "The family persona (Ana and Leo) gets about 5 s (1:26–1:31) and the Wealth/Insights screens about 3 s each (1:21–1:26). The Insights 'Spending by month' chart is partly hidden under the bottom nav bar (1:23).",
-    "2:12–2:16: the 'REAL LOG · PRODUCTION DEPLOY, DEC 17 · REPLAYED FAST' terminal includes an authored comment line ('# the three steps run inside those 37 s') and is typed out as an animation. A skeptic may question calling it a 'real log'. The 'redeployed in a minute' claim for the bug fix (2:42) relies on this Dec 17 log.",
-    "0:07–0:08.4: the goal-gradient title card blurs into the ring card while 'goal-gradient effect' is still being spoken. The ring briefly shows 21% before 31%, a number that is never explained.",
-    "0:47–0:55: the receipt is read (Cafe La Brujula, −$17.50, Food) but never added, so the scene ends without a payoff. The receipt photo in the magnifier is a composited image, not the app UI.",
-    "The cursor sits over content at times: over the '$62.07 left to spend' card (0:42), over the slider help text 'Move the slider…' (0:54–0:55), and over the bottom nav or input (1:10, 1:27).",
-    "Caption placement changes between scene types: large two-line captions mid-right in app scenes versus a bottom-centre pill in card and architecture scenes. Two-line app captions sit at varying heights.",
-    "Ending: the visual fade starts at about 2:58.9 while '#AWSAmplifyCompetition' is still being spoken (the narration ends at 2:59.03, the file at 2:59.2). There is almost no tail, so the finish feels abrupt.",
-    "'Every account adds up to one net worth' (1:21): $23,228 is the same before and after the $200 transfer, which is correct, but the video never shows whether the goal ring moved after the confirmed transfer to House fund savings. The 'Nothing moves until you tap' moment has no visible effect on Alex's goal.",
-    "'They call compound interest the eighth wonder of the world' (1:11) is an apocryphal quote that does not appear on screen.",
-    "The app column is only about 880 px wide, and its smaller text (tips, 'Recent' rows, chat chips around 18–20 px tall) will be hard to read on a laptop or phone when it isn't magnified."
-  ]
+ "_source": "Independent review 23 of video v23 (2026-12-19): a separate agent that never saw the score files, the history or this file; verdicts copied as returned.",
+ "A1": {
+  "pass": true,
+  "evidence": "SRT cue 1 starts at 0.000 s with 'Most money apps show you what you already spent.' The full-resolution frame at 1.5 s shows the same claim as a large headline next to an expense list (Groceries -$84.20, Rent -$1,450, Coffee -$4.50, Streaming -$15.99), with the caption 'what you already spent.' There is no logo intro."
+ },
+ "A2": {
+  "pass": true,
+  "evidence": "Each part has its own scene. Problem and premise, 0-12 s: the expense list card and the goal-gradient card with the Hull 1932 / Kivetz 2006 citation. Product, 23-106 s: live app footage of Alex, logging in Spanish, receipt, simulator, agent, Wealth/Insights, the family and the startup. Build, 106-136 s: the /architecture page, the request-flow diagram, AWS services, clean architecture and the deploy log. Proof, 136-142 s: '209 automated tests' and '12/12 live AI checks on Bedrock' with npm output. Aha, 142-164 s: the bug cards. CTA, 169-179 s: closer.amplify.app and #AWSAmplifyCompetition. The open loop is set at 19-23 s ('stay to the end: a bug taught it to learn from you') and paid off at 142 s ('Remember that bug?')."
+ },
+ "A4": {
+  "pass": true,
+  "evidence": "From 143.2 s to 151.6 s the card reads 'Receipt total $1,750 -> $17.50' (the $1,750 in red and struck through) with 'commit d999e66 · the entry rules said whole units, so Nova Lite read 17.50 as 1750'. It is spoken as 'read a $17.50 receipt as $1,750'. From 151.7 s to 157 s a Titan Embeddings bar chart shows 'your own history 0.55' against 'food 0.15', spoken as '0.55 ... 0.15 to food'. A concrete before/after number is on screen while it is said."
+ },
+ "B1": {
+  "pass": true,
+  "evidence": "All app scenes (23-106 s) carry a 'LIVE · closer.amplify.app' tag. You see real typing, 'Thinking...' and 'Reading...' spinners, results attributed 'Amazon Nova Lite on Bedrock · the figures are computed by Closer', and a cursor driving the slider and the Confirm button. The figures match the live site I fetched: ?demo shows 31.0%, +$125.57 closer today and an 18-day streak; /architecture shows the same headline 'One serverless app. Amplify and Bedrock do the work. Zero servers to babysit.' and the tiles 2 / 4 / 209 / 36/37. It passes with caveats: there is no browser address bar, the receipt is a clean synthetic image ('Calle Inventada 12 - Demo') shown as an overlay, and the demo banner 'Nothing you do here is saved to a server' is visible the whole time."
+ },
+ "B2": {
+  "pass": true,
+  "evidence": "The narration names Amplify Gen 3, Bedrock, Nova Lite and Titan Text Embeddings, and gives the why. 'Under the hood, Closer is one serverless app' (146 s). Amplify Gen 3 'gives it hosting, Postgres, sign-in, and row-level security for every user' (149-157 s). Bedrock runs 'Nova Lite for the agent, receipts and categories, and Titan Text Embeddings to learn your corrections: pay per call, no GPUs to run' (157-167 s). 'The AI sits behind one port, so the model is configuration, not code' (167-172 s). 'from a terminal to a global URL in under a minute' (172-176 s). Each service box lights up in the diagram as it is named. The why for Amplify is mostly a list of features."
+ },
+ "B4": {
+  "pass": true,
+  "evidence": "'This is Alex, saving for a down payment' (23.2 s), with the goal 'Down payment for my first home' and 'Day 74 of your journey' on screen. 'Ana and Leo share one goal and see who spends what' (86.5 s), with the banner 'Ana and Leo, a family saving for a home' and 'Who spends what' showing Leo $517.08 and Ana $511.06. 'For Nova Labs, a startup, the goal is runway' (91.6 s), with 14.8 months of runway against a goal of 18. The daily-life problem is framed at 0-12 s: apps show what you already spent, not how close you are."
+ },
+ "B5": {
+  "pass": true,
+  "evidence": "It is stated plainly. 'Closer AI is a money agent that answers from your own numbers ... it proposes, you confirm. Nothing moves until you tap' (60.7-71 s), shown as the 'Would you like to confirm this transfer?' card with Confirm/Skip, then 'Done'. 'Titan Text Embeddings to learn your corrections' (157-167 s), with the payoff 'learns from your corrections first' and 'next «doña Rosa» -> the category you gave it' (157-164 s). Also 'The AI sits behind one port, so the model is configuration, not code' over the Ports/Adapters layers."
+ },
+ "B6": {
+  "pass": true,
+  "evidence": "The 'CHECKED, NOT CLAIMED' card (136.7-141.8 s) shows tiles for 209 automated tests and 12/12 live AI checks on Bedrock, plus the lines '$ npm test  Tests 209 passed | 1 skipped (210)', '$ npm run smoke:ai  ALL OK - every AI path answered live' and 'docs/USE-CASES.md 36/37 use cases tried by hand on the live app'. The /architecture tiles (106-112 s) show 2 services, 4 RLS tables, 209 tests in CI and 36/37 use cases checked live. The deploy log (132-137 s) shows timings and 'real 0m51.857s'."
+ },
+ "C7": {
+  "pass": true,
+  "evidence": "The motion graphics are in one brand: dark background with green and amber glows, the same heavy sans font, and the green accent throughout. Headlines reveal word by word with a blur-in ('Most money apps show you what you already spent', 'A bug taught it to learn from you', 'Keeps the cents. Learns from your corrections first.'). There is an animated goal-gradient progress line with a flag (2.6-8.5 s), a progress ring counting 24% -> 31% (8.5-12 s), a logo lockup with service chips (15-19 s), a typed terminal (132-137 s), animated similarity bars (151-157 s) and a two-card comparison at the close. In the app scenes, highlight boxes pulse on the figures being discussed."
+ },
+ "C9": {
+  "pass": true,
+  "evidence": "No hard cuts and no black frames. blackdetect (d=0.03 s, pix_th 0.10) found nothing, and the highest ffmpeg scene-change score in the whole video is 0.19, at the 109.9 s scroll; a hard cut usually scores above 0.3. In the 10 fps strips around every scene change (12.15, 23.15, 35.3, 47.1, 54.15, 60.65, 81.45, 86.4, 99.5, 106.3, 132.1, 141.95 s and others), each change is a blur or zoom-blur dissolve or a smooth scroll on the architecture page. The cards fade in with blur. I did not check the audio for whooshes. Minor point: many blur transitions last only about 0.1-0.2 s, which feels close to a cut."
+ },
+ "D3": {
+  "pass": true,
+  "evidence": "Every spoken figure was on screen when it was said. 'Almost a third of the way, more than a hundred dollars closer today, and a daily streak' (25.8-31.7 s) over 31.0%, '$125.57 closer today' and '18 day streak'. 'with a 90% range' (about 34.4 s) over '90% range: Mar 2028 - Dec 2028', which is legible in the app column at full resolution; the magnifier had already faded at about 34.1 s. '$200' (64.5-71 s) over 'Everyday checking -> House fund savings · $200'. 'Ten percent off payroll: eighteen months' (103.5-106.2 s) over 'Payroll $41,000 (-10% = $4,100 -> 18 months)', which I checked: 338,900 / 18,789 = 18.0. '209 automated tests, and 12 live AI checks' over 209 and 12/12. 'under a minute' over 'real 0m51.857s'. '$17.50 receipt as $1,750' over the $1,750 -> $17.50 card. '0.55 ... 0.15' over the bars. Net burn $22,889, MRR $26,400 and LTV:CAC 6.0x are each highlighted as they are named (95-99 s)."
+ },
+ "weaknesses": [
+  "The right half of the frame is empty (only the 'LIVE · closer.amplify.app' tag and the caption) for long stretches whenever the magnifier is off: about 61-81 s (the whole agent and invest chat), 99-106 s (the CFO chat), 23-25 s, 58-60 s and 86-88 s. That is roughly 30 s of half-empty frame.",
+  "The magnifier fades out at about 34.1 s, just before '90%' is spoken (about 34.4 s). The figure stays legible in the app column, but the zoomed evidence leaves first.",
+  "The magnifier crops the content it zooms. At 25-31 s, '$85.57 left to spend' is cut to '$8...'. At 44-47 s, '$62.07' is cut to '$6...'. At 87-91 s, 'Who spends what' loses Leo's and Ana's amounts and the end of the line '#name'.",
+  "The /architecture tile and the proof card show '36/37 use cases': one failing use case that is never explained invites the question 'which one failed?'. 'Tests 209 passed | 1 skipped (210)' raises a similar question.",
+  "The aha (the bug and the doña Rosa fix) appears only on static text cards (142-164 s). Learning from corrections with Titan is never shown in the live app: no correction is made and no later entry is auto-categorised.",
+  "The receipt scene (47-54 s) correctly reads $17.50 but is never tied back to the bug payoff. The flow also ends without tapping Add, and the Recent list afterwards shows only Uber ride and Lunch.",
+  "The narration says 'snap a receipt', but the receipt is a clean, obviously synthetic image ('CAFE LA BRUJULA, Calle Inventada 12 - Demo') uploaded as a file and shown as a flat overlay in the magnifier.",
+  "The demo banner 'Demo - Alex is invented. Nothing you do here is saved to a server.' is on screen during all the app footage. That undercuts the Postgres, row-level security and sign-in claims: sign-in and persisted data are never shown.",
+  "There is no browser address bar in the app scenes. 'Live' rests on an overlay tag, so the footage could be read as composited.",
+  "The deploy log is labelled 'REAL LOG · PRODUCTION DEPLOY, DEC 17 · REPLAYED FAST': it is honest, but a replay rather than live footage. The comment '# the three steps run inside those 37 s' sits under four OK lines.",
+  "'Impact meter: $360 promised to School meals for kids in my neighborhood' appears at about 55-60 s and is never explained.",
+  "The Wealth and Insights tabs get only about 5 s each (81-86 s), with Insights reached via a blurred scroll; 'Insights shows where the money goes' is barely demonstrated.",
+  "The invest answer (77-81 s) is a dense paragraph that a viewer cannot read in the time on screen, and it is not magnified.",
+  "The why for Amplify is mostly a feature list (hosting, Postgres, sign-in, RLS). There is no comparison with alternatives and no reason it beat them.",
+  "The sub-labels in the architecture diagram (for example 'admit · cap · validate', 'one door to the AI', 'Postgres · RLS owner-only') are very small even at 1080p.",
+  "The karaoke highlight sweeps through the middle of words (for example 'what y|ou' at 1.5 s) and runs slightly behind the voice. The card headlines also duplicate the burned-in captions, so the same text appears twice.",
+  "Many transitions are blur dissolves of only about 0.1-0.2 s, which reads almost like a cut. The motion style repeats without variation across the video.",
+  "The video has no human presence (no face or real user), and the voice is synthetic."
+ ]
 }
