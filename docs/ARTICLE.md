@@ -180,7 +180,7 @@ mine, so its other charges are left out.
   - there are no bank connections or statement import;
   - family mode shares one goal inside one account, not across several sign-ins.
 - **Proof:**
-  - 207 automated tests on every push;
+  - 209 automated tests on every push;
   - 12/12 live AI checks (`npm run smoke:ai`);
   - the labelled evaluation (`docs/proof/`);
   - 36 of 37 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.
