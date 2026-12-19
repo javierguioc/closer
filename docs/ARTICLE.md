@@ -1,103 +1,183 @@
-# Closer: I turned my expense tracker into a money agent that tells me how close I am
+# Closer: don't just track expenses, get closer
 
-*Draft for the AWS Builder Center article — «Amplify Your Ideas» competition,
-category #daily-life-enhancement. Fill the bracketed parts after the first deploy.*
+*AWS Builder Center article for the «Amplify Your Ideas» competition. Category:
+**#daily-life-enhancement**. Live app, code and video are linked at the end.*
 
-## The problem: expense trackers look backwards
+## Overview: what I built, why it matters, and the problem it solves
 
-Every budgeting app I tried asked me the same thing: *what did you spend?* I answered for two
-weeks, saw a pie chart of my past, and stopped. Knowing that I spent $412 on food last month
-didn't change how I felt this morning. What I wanted to know was simpler and more human: **how
-far am I from the thing I'm saving for, and did today get me closer?**
+Every budgeting app I tried asked me the same question: *what did you spend?* I answered it for two
+weeks, looked at a pie chart of my past, and stopped. Knowing that I spent $412 on food last month
+didn't change how I felt that morning. The question I actually cared about was simpler: **how far am
+I from the thing I'm saving for, and did today get me closer?**
 
-That question is the whole product, and it isn't only personal. A family saving for its first home
-asks it. So does a founder watching the bank balance: *how many months do we have left?* **Closer**
-asks you for one goal — your first million, a home, getting out of debt, or 18 months of runway —
-and every day shows how far you are, how much closer today got you, tips from your own numbers, and
-the day you'll arrive.
+That gap has a name. Psychologists call it the **goal-gradient effect**: we push harder the closer
+we see ourselves to a goal (Hull, 1932; Kivetz, Urminsky and Zheng, 2006, with coffee-shop loyalty
+cards). Expense trackers hide the goal behind the past. **Closer** puts it first.
 
-## What it does
+You pick one goal: a home, your first million, getting out of debt, or 18 months of runway for a
+startup. Then you tell **Closer AI** what you spend, move and own, the way you'd tell a friend:
+*"lunch 14 and uber 9.50 on my card"*, *"move 200 to savings"*, *"almuerzo 25 mil y uber 12k"*, or a
+photo of the receipt. Every day it shows:
 
-- **Closer AI, a money agent.** You talk to it like a friend: *"lunch 14 and uber 9 on my
-  card"*, *"move 200 from checking to savings"*, *"my bitcoin is worth 2,400 now"*, *"what's my
-  net worth?"*. It answers from your own numbers and proposes **actions** — log these expenses,
-  make this transfer, create this account, update that value — that you confirm with one tap. It
-  speaks English and Spanish, including Latin American money words like *"25 mil"* or
-  *"3 lucas"*.
-- **Every account, one net worth.** Bank, savings, cash, investments, crypto, credit cards and
-  loans, with transfers between them. A transfer never changes your net worth or your goal; it
-  only changes where the money sits. A market move is a *value update*, not spending.
-- **Charts and a forecast.** Spending by month and by category, the last 30 days against your
-  daily allowance, income against spending, net worth over time, and a projection to your goal
-  with a confidence band.
-- **Three modes, one engine.** *For me*, *for my family* (shared goals, spending by person with
-  `#name` labels) and *for my startup*: runway, burn, MRR, CAC, LTV, payback and the cap table with a
-  dilution simulator, and Closer AI answering like a CFO — *"you have 14.8 months of runway; cut
-  $4,061 a month of burn to reach 18"*. Startups get funded to build, not to run out of cash.
-- **Today's tips.** Two or three recommendations from your own numbers every day: a category that
-  grew, a card to pay off, an emergency fund that's too thin, a payback period that's too long.
-- **Hooks that make you come back.** A daily streak, milestones every 10 % with confetti, a
-  "spend $15 less a day → arrive 36 days earlier" slider, and a **give-back pledge**: at every
-  milestone, a share goes to a cause you chose. Getting richer should make your neighbourhood a
-  little richer too.
-- **A demo anyone can open.** "Try it as Alex" loads an invented person, 74 days into saving for
-  a down payment, with seven accounts. No sign-up, nothing saved to a server. A link opens it
-  directly: `/?demo`, `/?demo&tab=wealth`, `/?demo&agent`.
+- **How far you are and how much closer today got you.** A ring with your percentage, and a
+  sentence like *"$125.57 closer today"*. After you log, it says what the entry did: *"Added. Now
+  $102.07 closer today (before $125.57)"*.
+- **The day you arrive**, with a 90 % range, and a shortcut slider: *spend $15 less a day and arrive
+  36 days earlier*.
+- **Every account in one net worth**: bank, savings, cash, investments, crypto, cards and loans.
+  A transfer moves money between accounts without changing your progress.
+- **Today's tips from your own numbers**, a streak that rent and bills never break, and a give-back
+  pledge at every 10 % milestone.
+- **Three modes on one engine.** *Me*; *my family*, with one shared goal and spending by person
+  through `#name` labels; and *my startup*, with runway, burn, MRR, CAC, LTV:CAC, payback and the cap
+  table, where Closer AI answers like a CFO: *"ten percent off payroll gets you to 18 months"*.
+
+It speaks English and Spanish, including Latin American money words (*25 mil*, *3 lucas*, *1,5
+millones*), because that's how people in Colombia and Mexico actually talk about money.
+Anyone can try it in one click as **Alex**, an invented person 74 days into saving for a down
+payment. There's no sign-up, and nothing is saved to a server.
 
 ## How it's built on AWS
 
-**AWS Amplify Gen 3 is the core.** One `amplify.jsonc` gives the app hosting with server
-rendering, a managed Postgres database with a Data API, email and password sign-in, and
-**row-level security**: every table (goals, entries, accounts, quiet days) has owner-only
-policies, and a trigger refuses an entry that points at someone else's account. I developed
-against the local Amplify stack in Docker, and `npm run check:rls` creates two throwaway users
-and proves each one only sees its own rows.
+**AWS Amplify Gen 3 is the whole backend.** One `amplify.jsonc` gives the app:
+- hosting with server rendering for the Next.js 16 app;
+- a managed **Postgres** database behind a Data API;
+- email and password **sign-in**;
+- **row-level security**.
 
-**Amazon Bedrock is the brain.**
+Every table has owner-only policies: goals, entries, accounts and quiet days. A trigger refuses an
+entry that points at someone else's account. I developed against the local Amplify stack in
+Docker. `npm run check:rls` signs up two throwaway users and proves that each one sees only its own
+rows.
 
-- *Amazon Nova Lite* reads plain words and receipt photos, and powers the agent.
-- *Titan Text Embeddings v2* is the categorizer. It compares each new expense first with your
-  own past entries — so it learns from every correction — and then with category prototypes.
+**Amazon Bedrock does the AI, through one port.**
+- **Amazon Nova Lite** turns plain words and receipt photos into entries, and powers the agent.
+- **Amazon Titan Text Embeddings v2** remembers your corrections. A new expense is compared first
+  with your own past entries, so the category you chose last time wins next time.
+- The AI sits behind an interface with two adapters: Bedrock, and an offline rules engine. The rules
+  engine runs the tests and local development, and it takes over if Bedrock fails, so the app
+  degrades instead of breaking. Changing the model is configuration, not code.
 
-**The agent never touches your data.** The model returns a short answer plus a JSON list of
-proposed actions. The server checks every action before you see it: only your own account ids,
-amounts that make sense, categories and account kinds from a fixed list, at most six. Only your
-tap runs an action.
+**The agent proposes; you confirm.** The model returns a short answer plus a JSON list of proposed
+actions: log these, transfer that, create an account, update a value. The server keeps only valid
+actions (your own account ids, sane amounts, known kinds, at most six), and nothing runs until you
+tap Confirm. The figures it quotes are computed by Closer, not by the model.
 
-**The forecast is a small model in plain TypeScript.** It is an exponentially weighted estimate
-of your daily net savings with a 14-day half-life, plus its spread and a 90 % band. It is honest
-about early estimates and covered by unit tests.
+**The forecast is a small model in plain TypeScript.** It is an exponentially weighted estimate of
+your daily net saving, with a 14-day half-life, its spread and a 90 % band. It calls itself an early
+estimate under 7 days of history.
 
-**No lock-in to one model.** The AI sits behind a port with two adapters: Bedrock, and an
-offline rules engine. The rules engine runs the tests, local development, and the fallback when
-Bedrock fails, so the app degrades instead of breaking.
+The **/architecture** page of the live app has the diagram, the clean-architecture layers and the
+trade-offs behind each decision.
 
-I built it with the **Agent Toolkit for AWS** and its `aws-amplify` skill, which drove the
-backend setup, the migrations, the local stack and the deploy.
+## The aha moment
 
-## What it costs
+The first live run against Bedrock read a **$17.50 receipt as $1,750**. The prompt said amounts were
+"whole units", so Nova Lite dropped the decimal point. The same run filed *"corrientazo donde doña
+Rosa"*, a set lunch at a neighbourhood place, under the wrong category, even though I had corrected
+that exact place before.
 
-| Part | Cost |
-|---|---|
-| Amplify Gen 3, Basic plan (hosting, Postgres, sign-in, Data API) | $0 |
-| Bedrock, Nova Lite (≈30 agent messages per active user per month) | ≈ $0.01 per user per month |
-| Bedrock, Titan Text Embeddings v2 | ≈ $0.0001 per user per month |
-| **Total for the competition period** | **[fill in from the Billing console]** |
+I measured instead of guessing. Titan scored the new note **0.55** against my own past entry and only
+**0.15** against the category "food". My rule only trusted my history above 0.82, so the correction
+was thrown away. Two fixes, each with a test:
+- receipts keep their cents;
+- your own history wins when it is clearly closer than any category.
 
-Spend is capped per user and per demo visitor each day, so a viral demo can't run up a bill.
+A deploy later, both were live. **The aha: the user's past corrections are a better signal than any
+general category.** "Learns from you" became a measured rule instead of a slogan.
 
-## What I learned
+This week I went further. I wrote `scripts/eval-parse.mjs`: 25 labelled sentences with 42 expenses
+and incomes, in English and Spanish, sent to the live app.
+- **The first run scored:** 95 % of amounts, 93 % of expense-or-income, 83 % of categories.
+- **The misses:**
+  - "donated 25" came back as income;
+  - "tacos 85 pesos" came back as 8,500;
+  - "droguería" (pharmacy) and "mercado" (groceries) came back as shopping.
+- **The cause:** the general category vectors were overruling a model that was right. Now they only
+  decide when the model is unsure, and income needs a word that says money came in.
+- **The second run scored:** {{AFTER}}.
 
-- **A forward-looking number beats a backward-looking chart.** "+$117 closer today" is the
-  sentence people repeat.
-- **Agents should propose, not act.** Confirm cards cost one tap and remove a whole class of
-  "the AI did something weird" failures.
-- **Owner-only security is a schema decision, not a UI decision.** Writing the policies first
-  made every later feature — accounts, transfers — safe by default.
+## A tip for the builder community
+
+**Make your AI propose, and let your code decide.**
+- Ask the model for JSON actions and validate every field on the server.
+- Have the app compute the numbers, and let the model add only the words.
+- Show a Confirm card.
+
+It costs the user one tap, and it removes a whole class of "the AI did something weird" bugs. It
+also makes the AI testable, because you can unit-test the validator with mock models and no network.
+`tests/bedrock.test.ts` does that with a tiny hand-made vector space, so the categorizer's rules are
+checked in milliseconds.
+
+**The resource that helped most** was the **Amplify skill of the Agent Toolkit for AWS**. It drove
+the backend setup, the migrations, the local Docker stack and every deploy. A production deploy
+takes under a minute; the last one measured `real 0m44.6s`.
+
+## What I learned, and what I would do differently
+
+- **A forward-looking number beats a backward-looking chart.** "$125.57 closer today" is the line
+  that sticks.
+- **Owner-only security is a schema decision, not a UI decision.** I wrote the row-level policies
+  first, so every later feature (accounts, transfers, family members) was private by default.
+- **Measure the AI the way you test code.** The labelled evaluation found four real bugs in an hour
+  that 200 unit tests had not.
+
+What I'd do differently:
+- I'd write that evaluation on day one, before tuning any prompt.
+- I'd start with one persona and add family and startup modes later. Three modes on one engine
+  worked, but they tripled the demo data to keep consistent.
+- I'd record the demo video from the first deploy, because a scripted recording of the live app
+  catches UI bugs a screenshot never shows.
+
+## What it costs to run
+
+Closer runs on the **AWS Amplify free tier (Basic plan)**. Hosting, Postgres, sign-in and the Data
+API cost **$0**. The only metered part is Bedrock:
+
+| Part | Price | Per active user per month |
+| --- | --- | --- |
+| Nova Lite: about 30 agent messages (≈2,500 tokens in, 200 out each) plus 60 logs | $0.06 / $0.24 per 1M tokens in / out | ≈ $0.007 |
+| Titan Text Embeddings v2: about 60 notes | $0.02 per 1M tokens | < $0.0001 |
+| **Total** | | **≈ $0.01** |
+
+That is about **$1 a month for 100 active users, $10 for 1,000 and $100 for 10,000**, before the
+Amplify plan limits. Spend can't run away, for three reasons:
+- each signed-in user gets 80 AI calls a day;
+- each demo visitor gets 30, and the whole demo 1,500;
+- an AWS Budgets alarm watches the account.
+
+**Billed so far for the whole build and the competition:** {{BILLED}}.
+
+## Security, privacy and honest limits
+
+- **Your data is yours.** Every table is owner-only, and `check:rls` proves it against the real
+  backend.
+- **Closer never moves real money.** It never connects to your bank, and it can't move money: a
+  transfer is a record you confirm.
+- **The AI sees less than you might think.** Closer AI receives only numbers the app computed
+  (totals, categories, balances, dates), never your raw history.
+- **Investing answers are general education, never advice.** The app strips any figure the model
+  invents, removes praise such as "great plan", and ends with "this is not financial advice".
+- **What's not built yet:**
+  - there are no bank connections or statement import;
+  - logging by voice isn't there yet;
+  - family mode shares one goal inside one account, not across several sign-ins.
+- **Proof:**
+  - 204 automated tests on every push;
+  - 12/12 live AI checks (`npm run smoke:ai`);
+  - the labelled evaluation (`docs/proof/`);
+  - 36 use cases tried by hand on the live app (`docs/USE-CASES.md`).
+
+## Category
+
+**#daily-life-enhancement.** Money decisions happen every day, and Closer turns each one into a
+visible step toward something you want.
 
 ## Try it
 
-**Live:** https://closer.amplify.app · **Code (MIT):** https://github.com/javierguioc/closer ·
-**Video:** [link]
+- **Live app:** https://closer.amplify.app. Use **Try it as Alex**, or open `/?demo=family` or
+  `/?demo=startup`.
+- **Code (MIT):** https://github.com/javierguioc/closer
+- **Demo video (under 3 minutes):** {{VIDEO}}
 
 #AWSAmplifyCompetition #daily-life-enhancement

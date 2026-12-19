@@ -117,6 +117,36 @@ describe('BedrockAi.parse', () => {
     expect(e).toMatchObject({ category: 'food', confidence: 0.95 })
   })
 
+  it('a confident LLM category is not replaced by a general category (eval: droguería is health)', async () => {
+    const model = llm('[{"amount": 35000, "note": "droguería", "kind": "expense", "category": "health", "confidence": 0.8}]')
+    const ai = new BedrockAi({ model, embedder: embedder({ droguería: cat('shopping', 0.95) }) })
+    const [e] = await ai.parse('droguería 35 mil', 'es', [])
+    expect(e).toMatchObject({ category: 'health', confidence: 0.8 })
+  })
+
+  it('an unsure LLM category is replaced by a clearer general category', async () => {
+    const model = llm('[{"amount": 35000, "note": "cosa", "kind": "expense", "category": "other", "confidence": 0.4}]')
+    const ai = new BedrockAi({ model, embedder: embedder({ cosa: cat('shopping', 0.95) }) })
+    const [e] = await ai.parse('cosa 35 mil', 'es', [])
+    expect(e.category).toBe('shopping')
+  })
+
+  it('money given away is never income, whatever the model says (eval: «donated 25»)', async () => {
+    const model = llm('[{"amount": 25, "note": "Food bank", "kind": "income", "category": "income", "confidence": 0.7}]')
+    const ai = new BedrockAi({ model, embedder: failingEmbedder() })
+    const [e] = await ai.parse('donated 25 to the food bank', 'en', [])
+    expect(e.kind).toBe('expense')
+    const [pay] = await new BedrockAi({ model: llm('[{"amount": 3200, "note": "Salary", "kind": "income", "category": "income", "confidence": 0.9}]'), embedder: failingEmbedder() }).parse('got paid 3200 salary', 'en', [])
+    expect(pay.kind).toBe('income')
+  })
+
+  it('tells the model that only money words multiply («85 pesos» is 85)', async () => {
+    const model = llm('[]')
+    await new BedrockAi({ model, embedder: embedder() }).parse('tacos 85 pesos', 'es', [])
+    const { system } = sent(model.doGenerateCalls[0])
+    expect(system).toContain('"tacos 85 pesos" is 85')
+  })
+
   it('keeps the LLM’s category when the embeddings throw', async () => {
     const model = llm('[{"amount": 14000, "note": "corrientazo", "kind": "expense", "category": "food", "confidence": 0.4}]')
     const ai = new BedrockAi({ model, embedder: failingEmbedder() })

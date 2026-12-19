@@ -18,10 +18,15 @@ const DEFAULT_EMBED = 'amazon.titan-embed-text-v2:0'
 const MEMORY_SURE = 0.82
 const MEMORY_CLOSE = 0.5
 const MEMORY_MARGIN = 0.25
+/** Below this, the model's own category may be replaced by the general categories. */
+const UNSURE = 0.6
 
 const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (currency units: drop thousands separators but keep cents as decimals — a receipt total "17.50" is 17.5, "$1,234.56" is 1234.56, "45.000" pesos is 45000), "note": string (2-6 words, in the user's language, naming what was bought — "Lunch", "Uber ride" —, never words like cost or payment), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
-Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000.
-Salary, payment received, freelance, bonus → kind "income", category "income". Never invent an amount that is not in the input.`
+Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000. Only those words multiply: a plain number is the amount as said ("tacos 85 pesos" is 85, "metro 5" is 5).
+Salary, payment received, freelance, bonus → kind "income", category "income". Money the user gave, donated, tipped, paid or spent is always an "expense" (a donation or a tip is category "giving"). Never invent an amount that is not in the input.`
+
+/** Words that say money came in. Without one, the model's "income" is a misreading («donated 25»). */
+const INCOME_CUES = /\b(me pagaron|me pag[oó]|pago de|salario|sueldo|n[oó]mina|ingreso|gan[eé]|cobr[eé]|recib[ií]|me consignaron|me transfirieron|vend[ií]|venta|reembolso|devoluci[oó]n|freelance|bonus|prima|paid me|got paid|paycheck|salary|wage|income|earned|received|refund|sold|bonus|dividend|interest)\b/i
 
 /** The agent's rules: what it may say, and the only actions it may propose (as JSON the app checks). */
 function agentRules(lang: 'en' | 'es'): string {
@@ -73,7 +78,9 @@ export class BedrockAi implements AiPort {
       maxOutputTokens: 600,
       temperature: 0,
     })
-    const entries = readEntries(out)
+    const entries = readEntries(out).map((e) =>
+      e.kind === 'income' && !INCOME_CUES.test(text) ? { ...e, kind: 'expense' as const, category: guessCategory(e.note).category } : e,
+    )
     return this.refine(entries, examples)
   }
 
@@ -99,6 +106,11 @@ export class BedrockAi implements AiPort {
   }
 
   async categorize(notes: string[], examples: Example[]) {
+    return (await this.categorizeFrom(notes, examples)).map(({ category, confidence }) => ({ category, confidence }))
+  }
+
+  /** The categorizer, saying where each answer came from: the user's own history, or the general categories. */
+  private async categorizeFrom(notes: string[], examples: Example[]): Promise<{ category: Category; confidence: number; memory: boolean }[]> {
     if (notes.length === 0) return []
     const protoKeys = Object.keys(CATEGORY_PROTOTYPES) as SpendCategory[]
     const memory = examples.slice(0, 60)
@@ -126,12 +138,12 @@ export class BedrockAi implements AiPort {
       // decides, and so does one clearly closer than any category. Titan v2 scores
       // «corrientazo donde doña rosa» 0.55 against «almuerzo donde doña rosa» and 0.15 against food.
       if (best.score >= MEMORY_SURE || (best.score >= MEMORY_CLOSE && best.score - proto.score >= MEMORY_MARGIN)) {
-        return { category: best.category, confidence: Math.min(0.97, Math.max(0.6, best.score)) }
+        return { category: best.category, confidence: Math.min(0.97, Math.max(0.6, best.score)), memory: true }
       }
       // Then the category prototypes, with the keyword guess as a tie-breaker.
       const keyword = guessCategory(notes[i])
-      if (keyword.confidence >= 0.9 && proto.score < 0.45) return keyword
-      return { category: proto.category, confidence: Math.max(0.35, Math.min(0.9, proto.score + 0.3)) }
+      if (keyword.confidence >= 0.9 && proto.score < 0.45) return { ...keyword, memory: false }
+      return { category: proto.category, confidence: Math.max(0.35, Math.min(0.9, proto.score + 0.3)), memory: false }
     })
   }
 
@@ -152,14 +164,19 @@ export class BedrockAi implements AiPort {
     return reply
   }
 
-  /** Model categories, overruled by the embedding categorizer when it is surer. */
+  /**
+   * Model categories, overruled by the user's own history when it is surer (that is how a correction
+   * is learned). The general categories only decide when the model itself is unsure: measured on the
+   * live app, they turned «droguería» and «mercado en el éxito» into shopping and «rent» into bills
+   * (scripts/eval-parse.mjs).
+   */
   private async refine(entries: ParsedEntry[], examples: Example[]): Promise<ParsedEntry[]> {
     const expenses = entries.filter((e) => e.kind === 'expense')
     if (expenses.length === 0) return entries
     try {
-      const cats = await this.categorize(expenses.map((e) => e.note), examples)
+      const cats = await this.categorizeFrom(expenses.map((e) => e.note), examples)
       expenses.forEach((e, i) => {
-        if (cats[i].confidence > e.confidence) {
+        if (cats[i].confidence > e.confidence && (cats[i].memory || e.confidence < UNSURE)) {
           e.category = cats[i].category
           e.confidence = Math.max(e.confidence, Math.min(0.95, cats[i].confidence))
         }

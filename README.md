@@ -7,6 +7,19 @@
 ![AWS Amplify Gen 3](https://img.shields.io/badge/AWS-Amplify%20Gen%203-ff9900)
 ![Amazon Bedrock](https://img.shields.io/badge/AI-Amazon%20Bedrock-047857)
 
+## For judges: 60 seconds
+
+| | |
+|---|---|
+| **Try it, no sign-up** | [closer.amplify.app/?demo](https://closer.amplify.app/?demo) (Alex, personal) · [family](https://closer.amplify.app/?demo=family) · [startup](https://closer.amplify.app/?demo=startup) · [the architecture](https://closer.amplify.app/architecture) |
+| **Video (under 3 min)** | [`video/`](video) builds it from the live app; YouTube link added on submission |
+| **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
+| **Category** | `#daily-life-enhancement` |
+| **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
+| **Evidence** | 204 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · a labelled evaluation of the AI on the live app ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) a fix) · row-level security checked on the real backend (`npm run check:rls`) · [36/36 use cases](docs/USE-CASES.md) tried by hand |
+| **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor |
+| **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
+
 Expense trackers are boring because they look backwards. Closer looks **forward** — **for you,
 your family or your startup**. Pick a goal that matters — **your first million, a home, getting out
 of debt, the kids' education, or 18 months of runway** — tell
@@ -96,16 +109,19 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 161 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 204 unit tests + production build (CI runs the same)
 ```
 
-- **161 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+- **204 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
   the agent (what it understands in English and Spanish, what it refuses), the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.
 - **Row level security checked on the real backend** (`npm run check:rls`): each user sees only
   their goals, accounts, entries and quiet days; another user can't read, edit or delete them, nor
   point an entry at them; anonymous callers see nothing; the schema refuses bad values.
+- **The AI measured on the live app** (`node scripts/eval-parse.mjs https://closer.amplify.app`): 25
+  labelled sentences, English and Spanish, scored on amount, expense or income, and category
+  ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) the fix it led to).
 - Every use case is scored 0–100 on six criteria with evidence: [`docs/USE-CASES.md`](docs/USE-CASES.md).
 
 ## Deploy
