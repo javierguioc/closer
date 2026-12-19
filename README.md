@@ -16,7 +16,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 207 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [36/36 use cases](docs/USE-CASES.md) tried by hand |
+| **Evidence** | 207 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [36 of 37 use cases](docs/USE-CASES.md) tried by hand (voice waits for a real microphone) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 

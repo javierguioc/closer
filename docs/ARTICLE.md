@@ -183,7 +183,7 @@ mine, so its other charges are left out.
   - 207 automated tests on every push;
   - 12/12 live AI checks (`npm run smoke:ai`);
   - the labelled evaluation (`docs/proof/`);
-  - 36 use cases tried by hand on the live app (`docs/USE-CASES.md`).
+  - 36 of 37 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.
 
 ## Category
 
