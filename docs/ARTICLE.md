@@ -16,8 +16,9 @@ cards). Expense trackers hide the goal behind the past. **Closer** puts it first
 
 You pick one goal: a home, your first million, getting out of debt, or 18 months of runway for a
 startup. Then you tell **Closer AI** what you spend, move and own, the way you'd tell a friend:
-*"lunch 14 and uber 9.50 on my card"*, *"move 200 to savings"*, *"almuerzo 25 mil y uber 12k"*, or a
-photo of the receipt. Every day it shows:
+*"lunch 14 and uber 9.50 on my card"*, *"move 200 to savings"*, *"almuerzo 25 mil y uber 12k"*. You can
+type it, say it out loud (the browser's own speech recognition, so no extra service or cost), or snap
+the receipt. Every day it shows:
 
 - **How far you are and how much closer today got you.** A ring with your percentage, and a
   sentence like *"$125.57 closer today"*. After you log, it says what the entry did: *"Added. Now
@@ -160,10 +161,9 @@ Amplify plan limits. Spend can't run away, for three reasons:
   invents, removes praise such as "great plan", and ends with "this is not financial advice".
 - **What's not built yet:**
   - there are no bank connections or statement import;
-  - logging by voice isn't there yet;
   - family mode shares one goal inside one account, not across several sign-ins.
 - **Proof:**
-  - 204 automated tests on every push;
+  - 207 automated tests on every push;
   - 12/12 live AI checks (`npm run smoke:ai`);
   - the labelled evaluation (`docs/proof/`);
   - 36 use cases tried by hand on the live app (`docs/USE-CASES.md`).

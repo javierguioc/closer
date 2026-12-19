@@ -16,7 +16,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 204 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · a labelled evaluation of the AI on the live app ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) a fix) · row-level security checked on the real backend (`npm run check:rls`) · [36/36 use cases](docs/USE-CASES.md) tried by hand |
+| **Evidence** | 207 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · a labelled evaluation of the AI on the live app ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) a fix) · row-level security checked on the real backend (`npm run check:rls`) · [36/36 use cases](docs/USE-CASES.md) tried by hand |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -24,7 +24,7 @@ Expense trackers are boring because they look backwards. Closer looks **forward*
 your family or your startup**. Pick a goal that matters — **your first million, a home, getting out
 of debt, the kids' education, or 18 months of runway** — tell
 **Closer AI** what you spend, move and own the way you'd tell a friend (*"lunch 14 and uber 9 on
-my card"*, *"move 200 to savings"*, *"almuerzo 25 mil y uber 12k"*) or snap the receipt, and
+my card"*, *"move 200 to savings"*, *"almuerzo 25 mil y uber 12k"*), typed or said out loud, or snap the receipt, and
 every day it shows you:
 
 - 🎯 **how far you are** — a ring with your % and how much closer *today* got you
@@ -99,6 +99,7 @@ Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        
 | **AI port** — one interface, two adapters (Bedrock, offline rules that also understand transfers, new accounts and value updates); the model is configuration, never code | [`src/lib/ai/`](src/lib/ai) |
 | **Categorizer** — Titan embeddings; nearest neighbour against the user's own past entries first (it learns from every correction), then category prototypes | [`src/lib/ai/bedrock.ts`](src/lib/ai/bedrock.ts) |
 | Spanish money words («25 mil», «1,5 millones», «3 lucas») | [`src/lib/money.ts`](src/lib/money.ts) |
+| Logging by voice: the browser's own speech recognition writes into the log box (no service, no cost) | [`src/lib/speech.ts`](src/lib/speech.ts), [`src/components/log.tsx`](src/components/log.tsx) |
 | AI routes: sign-in check, per-user and demo daily caps, fallback to rules when Bedrock fails | [`src/app/api/ai/`](src/app/api/ai), [`src/lib/server/guard.ts`](src/lib/server/guard.ts) |
 | Schema: grants, row level security, owner-only policies, value checks; a trigger refuses entries that point at someone else's account | [`migrations/`](migrations) |
 | Data in three places: demo (memory), local (browser), cloud (Amplify Data API) | [`src/lib/store.ts`](src/lib/store.ts) |
@@ -109,10 +110,10 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 204 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 207 unit tests + production build (CI runs the same)
 ```
 
-- **204 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+- **207 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
   the agent (what it understands in English and Spanish, what it refuses), the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.

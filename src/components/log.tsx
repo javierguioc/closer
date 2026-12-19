@@ -1,8 +1,9 @@
 'use client'
 // Logging like you talk: «almuerzo 25 mil y uber 12k #work» → chips to confirm, on the account
-// picked below (remembered for next time), with the #labels read out of the text; or a receipt photo.
+// picked below (remembered for next time), with the #labels read out of the text; or a receipt photo;
+// or said out loud (the browser's speech recognition writes it into the box, src/lib/speech.ts).
 import { AnimatePresence, motion } from 'motion/react'
-import { Camera, Check, Loader2, Send, X } from 'lucide-react'
+import { Camera, Check, Loader2, Mic, Send, Square, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { splitTags } from '@/lib/accounts'
@@ -10,6 +11,7 @@ import { CATEGORY_META } from '@/lib/categories'
 import { isoToday } from '@/lib/demo'
 import { errorMessage } from '@/lib/i18n'
 import { formatMoney } from '@/lib/money'
+import { joinTranscript, speechLang, speechProblem } from '@/lib/speech'
 import { CATEGORIES, type Category, type EntrySource, type ParsedEntry } from '@/lib/types'
 
 import { callAi, useCloser } from './closer-context'
@@ -39,6 +41,17 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
   useEffect(() => () => void (shot && URL.revokeObjectURL(shot)), [shot])
   const fileRef = useRef<HTMLInputElement>(null)
   const hintId = useId()
+  // Voice: only where the browser has speech recognition (checked after hydration).
+  type Recognition = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null }
+  const [canListen, setCanListen] = useState(false)
+  const [listening, setListening] = useState(false)
+  const recognition = useRef<Recognition | null>(null)
+  useEffect(() => {
+    const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a browser capability, known only after hydration
+    setCanListen(Boolean(w.SpeechRecognition ?? w.webkitSpeechRecognition))
+    return () => recognition.current?.stop()
+  }, [])
   if (!goal) return null
   const m = (n: number) => formatMoney(n, goal.currency, lang)
 
@@ -107,7 +120,33 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     }
   }
 
-  const status = busy === 'photo' ? t.reading : busy === 'text' ? t.thinking : note?.text ?? t.logHint
+  function listen() {
+    if (listening) {
+      recognition.current?.stop()
+      return
+    }
+    const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
+    const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition
+    if (!Ctor) return
+    const r = new Ctor()
+    r.lang = speechLang(lang)
+    r.interimResults = true
+    r.continuous = false
+    r.onresult = (e) => setText(joinTranscript(e.results))
+    r.onerror = (e) => {
+      const problem = speechProblem(e.error)
+      if (problem !== 'unheard') setNote({ text: problem === 'blocked' ? t.micBlocked : t.errorGeneric, tone: 'error' })
+    }
+    r.onend = () => setListening(false)
+    recognition.current = r
+    setNote(null)
+    setMoved(null)
+    setListening(true)
+    r.start()
+  }
+  const voice = canListen && !text.trim() && busy === null
+
+  const status = listening ? t.listening : busy === 'photo' ? t.reading : busy === 'text' ? t.thinking : note?.text ?? (canListen ? t.logHintVoice : t.logHint)
 
   return (
     <Card className={compact ? '' : 'min-h-[50vh]'} label={t.logLabel}>
@@ -140,15 +179,28 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
         >
           {busy === 'photo' ? <Loader2 className="animate-spin" size={20} aria-hidden /> : <Camera size={20} aria-hidden />}
         </button>
-        <button
-          onClick={() => void parse()}
-          className={`btn-glow grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white disabled:opacity-50 ${focusRing}`}
-          aria-label={t.add}
-          title={t.add}
-          disabled={busy !== null || !text.trim()}
-        >
-          {busy === 'text' ? <Loader2 className="animate-spin" size={20} aria-hidden /> : <Send size={18} aria-hidden />}
-        </button>
+        {voice || listening ? (
+          // With nothing typed yet, the send button is a microphone (as in a chat app).
+          <button
+            onClick={listen}
+            className={`btn-glow grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white ${listening ? 'animate-pulse' : ''} ${focusRing}`}
+            aria-label={listening ? t.stopListening : t.sayIt}
+            aria-pressed={listening}
+            title={listening ? t.stopListening : t.sayIt}
+          >
+            {listening ? <Square size={16} aria-hidden /> : <Mic size={20} aria-hidden />}
+          </button>
+        ) : (
+          <button
+            onClick={() => void parse()}
+            className={`btn-glow grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white disabled:opacity-50 ${focusRing}`}
+            aria-label={t.add}
+            title={t.add}
+            disabled={busy !== null || !text.trim()}
+          >
+            {busy === 'text' ? <Loader2 className="animate-spin" size={20} aria-hidden /> : <Send size={18} aria-hidden />}
+          </button>
+        )}
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.target.files?.[0] && void photo(e.target.files[0])} />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
