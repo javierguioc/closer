@@ -96,7 +96,14 @@ and incomes, in English and Spanish, sent to the live app.
   - "droguería" (pharmacy) and "mercado" (groceries) came back as shopping.
 - **The cause:** the general category vectors were overruling a model that was right. Now they only
   decide when the model is unsure, and income needs a word that says money came in.
-- **The second run scored:** {{AFTER}}.
+- **The second run scored:** 98 % of amounts and 91 % of categories. One more fix taught the prompt
+  Latin American words ("mercado" means groceries, "droguería" a pharmacy). **The third run:**
+  42 out of 42.
+- **A fair test:** a perfect score on the set I tuned against proves little. So I wrote 15 new
+  sentences after the fixes: tips, "me consignaron el sueldo", "matrícula de la universidad". On
+  that held-out set, 100 % of amounts and of expense-or-income were right, and 95 % of categories.
+  The one miss was "a birthday gift" filed as giving instead of shopping, and either answer is
+  defensible.
 
 ## A tip for the builder community
 
@@ -147,7 +154,17 @@ Amplify plan limits. Spend can't run away, for three reasons:
 - each demo visitor gets 30, and the whole demo 1,500;
 - an AWS Budgets alarm watches the account.
 
-**Billed so far for the whole build and the competition:** {{BILLED}}.
+**Billed so far** (AWS Cost Explorer, December 1–19, with every live check, evaluation and demo
+visit included):
+
+| Part | Billed |
+| --- | --- |
+| Amplify: hosting, Postgres, sign-in, Data API | **$0.00** |
+| Bedrock: Nova Lite and Titan, every AI call | **$0.02** |
+| Making the video: Amazon Polly (narration) and Amazon Transcribe (the caption check) | $0.28 + $0.34 |
+
+The app itself has cost **two cents** so far. The AWS account is shared with another project of
+mine, so its other charges are left out.
 
 ## Security, privacy and honest limits
 

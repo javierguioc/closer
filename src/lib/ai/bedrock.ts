@@ -23,6 +23,7 @@ const UNSURE = 0.6
 
 const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (currency units: drop thousands separators but keep cents as decimals — a receipt total "17.50" is 17.5, "$1,234.56" is 1234.56, "45.000" pesos is 45000), "note": string (2-6 words, in the user's language, naming what was bought — "Lunch", "Uber ride" —, never words like cost or payment), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
 Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000. Only those words multiply: a plain number is the amount as said ("tacos 85 pesos" is 85, "metro 5" is 5).
+Latin American words: "mercado" is groceries (food, even at a store such as Éxito or D1), "droguería" is a pharmacy (health), "tinto" is a coffee and "corrientazo" a set lunch (food), "peaje" is a road toll (transport), "arriendo" is rent (home). A book or a course is education.
 Salary, payment received, freelance, bonus → kind "income", category "income". Money the user gave, donated, tipped, paid or spent is always an "expense" (a donation or a tip is category "giving"). Never invent an amount that is not in the input.`
 
 /** Words that say money came in. Without one, the model's "income" is a misreading («donated 25»). */

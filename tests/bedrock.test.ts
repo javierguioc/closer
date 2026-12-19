@@ -145,6 +145,8 @@ describe('BedrockAi.parse', () => {
     await new BedrockAi({ model, embedder: embedder() }).parse('tacos 85 pesos', 'es', [])
     const { system } = sent(model.doGenerateCalls[0])
     expect(system).toContain('"tacos 85 pesos" is 85')
+    expect(system).toContain('"mercado" is groceries (food')
+    expect(system).toContain('"droguería" is a pharmacy (health)')
   })
 
   it('keeps the LLM’s category when the embeddings throw', async () => {

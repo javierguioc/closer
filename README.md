@@ -16,8 +16,8 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 207 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · a labelled evaluation of the AI on the live app ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) a fix) · row-level security checked on the real backend (`npm run check:rls`) · [36/36 use cases](docs/USE-CASES.md) tried by hand |
-| **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor |
+| **Evidence** | 207 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [36/36 use cases](docs/USE-CASES.md) tried by hand |
+| **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
 Expense trackers are boring because they look backwards. Closer looks **forward** — **for you,
@@ -122,7 +122,8 @@ npm run verify         # lint + types + 207 unit tests + production build (CI ru
   point an entry at them; anonymous callers see nothing; the schema refuses bad values.
 - **The AI measured on the live app** (`node scripts/eval-parse.mjs https://closer.amplify.app`): 25
   labelled sentences, English and Spanish, scored on amount, expense or income, and category
-  ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) the fix it led to).
+  ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) the fixes it led to), and a
+  [held-out set](docs/proof/eval-parse-heldout.md) written after the fixes (`--heldout`).
 - Every use case is scored 0–100 on six criteria with evidence: [`docs/USE-CASES.md`](docs/USE-CASES.md).
 
 ## Deploy

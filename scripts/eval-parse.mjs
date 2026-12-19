@@ -40,6 +40,28 @@ const SET = [
   ['le di 20 mil a la fundación', 'es', [[20000, 'giving']]],
 ]
 
+// A held-out set written after the prompt was tuned on SET, run with --heldout: words the fixes
+// never saw, so its score says how well the fixes generalize.
+const HELDOUT = [
+  ['brunch with friends 32 and a cab home 14', 'en', [[32, 'food'], [14, 'transport']]],
+  ['water bill 41.20', 'en', [[41.2, 'bills']]],
+  ['dentist 90 and vitamins 17.50', 'en', [[90, 'health'], [17.5, 'health']]],
+  ['concert tickets 75', 'en', [[75, 'fun']]],
+  ['a jacket 89.99 and a birthday gift 30', 'en', [[89.99, 'shopping'], [30, 'shopping']]],
+  ['tipped the delivery guy 5', 'en', [[5, 'giving']]],
+  ['freelance invoice paid 850', 'en', [[850, 'income', 'income']]],
+  ['domicilio de rappi 38 mil', 'es', [[38000, 'food']]],
+  ['parqueadero 8 mil y taxi 15 mil', 'es', [[8000, 'transport'], [15000, 'transport']]],
+  ['medicamentos 62 mil', 'es', [[62000, 'health']]],
+  ['factura del celular 55 mil', 'es', [[55000, 'bills']]],
+  ['me consignaron el sueldo 3,8 millones', 'es', [[3800000, 'income', 'income']]],
+  ['matrícula de la universidad 2 millones', 'es', [[2000000, 'education']]],
+  ['un corrientazo 15 mil y una gaseosa 4 mil', 'es', [[15000, 'food'], [4000, 'food']]],
+  ['regalé 50 mil para la colecta', 'es', [[50000, 'giving']]],
+]
+const heldout = args.includes('--heldout')
+const RUN = heldout ? HELDOUT : SET
+
 const headers = { 'content-type': 'application/json', 'x-closer-demo': '1' }
 const health = await (await fetch(`${base}/api/health`)).json().catch(() => ({}))
 const rows = []
@@ -51,7 +73,7 @@ let exactSentences = 0
 let fallbacks = 0
 const started = Date.now()
 
-for (const [text, lang, want] of SET) {
+for (const [text, lang, want] of RUN) {
   const res = await fetch(`${base}/api/ai/parse`, { method: 'POST', headers, body: JSON.stringify({ text, lang, examples: [] }) })
   const body = await res.json().catch(() => ({}))
   if (res.status !== 200) throw new Error(`${res.status} on "${text}": ${JSON.stringify(body)}`)
@@ -80,7 +102,7 @@ for (const [text, lang, want] of SET) {
 
 const pct = (n, d) => `${((100 * n) / d).toFixed(1)} %`
 const summary = [
-  `sentences fully right: ${exactSentences}/${SET.length} (${pct(exactSentences, SET.length)})`,
+  `sentences fully right: ${exactSentences}/${RUN.length} (${pct(exactSentences, RUN.length)})`,
   `amounts right: ${amountOk}/${items} (${pct(amountOk, items)})`,
   `expense or income right: ${kindOk}/${items} (${pct(kindOk, items)})`,
   `category right: ${categoryOk}/${items} (${pct(categoryOk, items)})`,
@@ -90,11 +112,11 @@ console.log(`\n${summary.join('\n')}`)
 
 if (out) {
   const day = new Date().toISOString().slice(0, 10)
-  const md = `# Evaluation: words → entries (${day})
+  const md = `# Evaluation: words → entries${heldout ? ', held-out set' : ''} (${day})
 
-\`node scripts/eval-parse.mjs ${base} --out ${out}\` sent ${SET.length} labelled sentences (${items} expenses
+\`node scripts/eval-parse.mjs ${base}${heldout ? ' --heldout' : ''} --out ${out}\` sent ${RUN.length} labelled sentences (${items} expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
-millones*) to the live app's \`/api/ai/parse\`, the way the demo does, with no past entries to learn
+millones*) to ${/localhost/.test(base) ? 'a local server running the same code with the same Bedrock model (the live app\'s demo allowance for the day was used up), at its' : 'the live app\'s'} \`/api/ai/parse\`, the way the demo does, with no past entries to learn
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 
