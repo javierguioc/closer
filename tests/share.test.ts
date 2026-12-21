@@ -14,7 +14,7 @@ describe('the share card', () => {
 
   it('speaks Spanish with Spanish number formatting', () => {
     const c = shareCopy({ ...facts, streak: 1 }, 'es')
-    expect(c).toMatchObject({ headline: '31,5 %', today: '+0,2 % más cerca hoy', streak: '🔥 1 día de racha' })
+    expect(c).toMatchObject({ headline: '31,5\u00a0%', today: '+0,2\u00a0% más cerca hoy', streak: '🔥 1 día de racha' })
     expect(c.text).toContain('#Closer')
   })
 

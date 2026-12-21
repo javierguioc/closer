@@ -15,6 +15,7 @@
     "check:rls": "node scripts/check-rls.mjs",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build",
     "smoke:ai": "node scripts/smoke-ai.mjs",
+    "e2e:live": "node scripts/e2e-live.mjs",
     "video:voice": "node video/voice.mjs",
     "video:record": "node video/record.mjs",
     "video:compose": "node video/compose.mjs",

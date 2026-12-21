@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 
 import { SETTLED_DAYS, shortcut } from '@/lib/forecast'
 import { formatDay } from '@/lib/i18n'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatPercent } from '@/lib/money'
 import { nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
@@ -38,7 +38,7 @@ export function Today() {
   const recent = [...entries].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8)
   const nextStreak = nextStreakMilestone(s.current)
   const todayLogged = entries.some((e) => e.date === derived.today)
-  const pct = `${(p.ratio * 100).toFixed(1)}%`
+  const pct = formatPercent(p.ratio, lang)
 
   const closeTip = () => {
     setTipOpen(false)
@@ -77,7 +77,7 @@ export function Today() {
           <span className="truncate pl-3 font-semibold text-ink/80">{goal.title}</span>
         </div>
         <Ring ratio={p.ratio} size={268} label={`${pct} ${t.ofTheWay}: ${goal.title}. ${m(Math.abs(p.today))} ${p.today >= 0 ? t.closerToday : t.furtherToday}.`}>
-          <Counter value={p.ratio * 100} format={(n) => `${n.toFixed(1)}%`} className="text-5xl font-black tracking-tight" />
+          <Counter value={p.ratio * 100} format={(n) => formatPercent(n / 100, lang)} className="text-5xl font-black tracking-tight" />
           <div className="text-sm text-muted">{t.ofTheWay}</div>
           <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 }} className="mt-2">
             <Pill tone={p.today >= 0 ? 'good' : 'bad'}>

@@ -6,7 +6,7 @@ import { guessCategory } from '@/lib/categories'
 import { addDays, daysBetween } from '@/lib/dates'
 import { demoData, demoHeadline } from '@/lib/demo'
 import { forecast, shortcut } from '@/lib/forecast'
-import { formatMoney, parseAmounts } from '@/lib/money'
+import { formatMoney, formatPercent, parseAmounts } from '@/lib/money'
 import { dailyAllowance, impact, progress, streak } from '@/lib/progress'
 import type { Entry, Goal } from '@/lib/types'
 
@@ -58,6 +58,10 @@ describe('amounts in words (ported from Jarvis)', () => {
     expect(formatMoney(9.5, 'USD', 'en')).toBe('$9.50')
     expect(formatMoney(1_234.56, 'USD', 'en')).toBe('$1,235')
     expect(formatMoney(9.5, 'COP', 'es')).not.toMatch(/,50/)
+    // Decimals follow the language everywhere, compact amounts and percentages too.
+    expect(formatMoney(8_105_000, 'USD', 'es', true)).toBe('$\u00a08,1M')
+    expect(formatMoney(8_105_000, 'USD', 'en', true)).toBe('$8.1M')
+    expect([formatPercent(0.31, 'en'), formatPercent(0.31, 'es')]).toEqual(['31.0%', '31,0\u00a0%'])
   })
 })
 

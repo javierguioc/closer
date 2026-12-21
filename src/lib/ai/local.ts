@@ -2,7 +2,7 @@
 // AWS account, and is the safety net when Bedrock is down. It never pretends to read a photo.
 import { splitTags } from '../accounts'
 import { CATEGORY_META, guessCategory } from '../categories'
-import { formatMoney, parseAmounts } from '../money'
+import { formatMoney, oneDecimal, parseAmounts } from '../money'
 import { LIABILITY_KINDS, type AccountKind, type ParsedEntry } from '../types'
 import { AiUnavailable, type AgentAction, type AgentReply, type AiPort, type ChatTurn, type Example, type Snapshot } from './port'
 
@@ -157,7 +157,7 @@ export class LocalAi implements AiPort {
     const left = s.allowance - s.spentToday
     if (s.lang === 'es') {
       return [
-        `Vas en el ${(s.ratio * 100).toFixed(1)} % de «${s.goalTitle}»: ${m(s.saved)} de ${m(s.target)}.`,
+        `Vas en el ${oneDecimal(s.ratio * 100, s.lang)} % de «${s.goalTitle}»: ${m(s.saved)} de ${m(s.target)}.`,
         left >= 0 ? `Hoy te quedan ${m(left)} para gastar sin frenar la meta.` : `Hoy vas ${m(-left)} por encima de tu margen diario.`,
         eta ? `A este ritmo llegas el ${eta}.` : 'Todavía no hay fecha: hoy gastas más de lo que entra.',
         top ? `Tu mayor gasto del mes es ${top.category}: ${m(top.amount)}. Bajarlo un 20 % te acerca.` : '',
@@ -165,7 +165,7 @@ export class LocalAi implements AiPort {
       ].filter(Boolean).join(' ')
     }
     return [
-      `You're ${(s.ratio * 100).toFixed(1)}% of the way to “${s.goalTitle}”: ${m(s.saved)} of ${m(s.target)}.`,
+      `You're ${oneDecimal(s.ratio * 100, s.lang)}% of the way to “${s.goalTitle}”: ${m(s.saved)} of ${m(s.target)}.`,
       left >= 0 ? `You have ${m(left)} left to spend today without slowing the goal.` : `Today you're ${m(-left)} over your daily room.`,
       eta ? `At this pace you arrive on ${eta}.` : "No date yet: today you're spending more than comes in.",
       top ? `Your biggest spend this month is ${top.category}: ${m(top.amount)}. Cutting it by 20% gets you there sooner.` : '',
@@ -251,7 +251,7 @@ function worth(s: Snapshot): string {
   const m = (n: number) => formatMoney(n, s.currency, s.lang)
   const w = s.netWorth
   const top = [...s.accounts].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)).slice(0, 3)
-  const pct = (w.cryptoShare * 100).toFixed(1)
+  const pct = oneDecimal((w.cryptoShare * 100), s.lang)
   if (s.lang === 'es') {
     return [
       `Tu patrimonio neto es ${m(w.net)}: ${m(w.assets)} en activos y ${m(w.debts)} en deudas.`,
@@ -276,8 +276,8 @@ function investing(s: Snapshot): string {
   if (cards > 0) lines.push(es ? `1) Primero la tarjeta: debes ${m(cards)}, y su interés casi siempre le gana a cualquier inversión.` : `1) Card first: you owe ${m(cards)}, and card interest usually beats any investment return.`)
   lines.push(
     months < 3
-      ? es ? `${lines.length + 1}) Fondo de emergencia: tienes ${months.toFixed(1)} meses de gastos disponibles; la regla común es 3–6 (unos ${m(s.monthlySpend * 3)}–${m(s.monthlySpend * 6)}).` : `${lines.length + 1}) Emergency fund: you have ${months.toFixed(1)} months of spending in liquid money; the common rule is 3–6 (about ${m(s.monthlySpend * 3)}–${m(s.monthlySpend * 6)}).`
-      : es ? `${lines.length + 1}) Tu fondo de emergencia ya cubre ${months.toFixed(1)} meses de gastos: buena base.` : `${lines.length + 1}) Your emergency fund already covers ${months.toFixed(1)} months of spending: a solid base.`,
+      ? es ? `${lines.length + 1}) Fondo de emergencia: tienes ${oneDecimal(months, s.lang)} meses de gastos disponibles; la regla común es 3–6 (unos ${m(s.monthlySpend * 3)}–${m(s.monthlySpend * 6)}).` : `${lines.length + 1}) Emergency fund: you have ${oneDecimal(months, s.lang)} months of spending in liquid money; the common rule is 3–6 (about ${m(s.monthlySpend * 3)}–${m(s.monthlySpend * 6)}).`
+      : es ? `${lines.length + 1}) Tu fondo de emergencia ya cubre ${oneDecimal(months, s.lang)} meses de gastos: buena base.` : `${lines.length + 1}) Your emergency fund already covers ${oneDecimal(months, s.lang)} months of spending: a solid base.`,
   )
   lines.push(
     es
@@ -290,7 +290,7 @@ function investing(s: Snapshot): string {
       : `${lines.length + 1}) For the long run, the most common choices are low-cost diversified index funds or ETFs, and tax-advantaged retirement accounts.`,
   )
   if (s.netWorth.crypto > 0) {
-    const pct = (s.netWorth.cryptoShare * 100).toFixed(1)
+    const pct = oneDecimal((s.netWorth.cryptoShare * 100), s.lang)
     lines.push(
       s.netWorth.cryptoShare > 0.1
         ? es ? `${lines.length + 1}) Cripto es el ${pct} % de tus activos: es volátil, y mucha gente la limita a un 5–10 %.` : `${lines.length + 1}) Crypto is ${pct}% of your assets: it's volatile, and many people cap it at 5–10%.`
@@ -318,13 +318,13 @@ function cfo(s: Snapshot): string {
   const cut = st.runwayGoalMonths > 0 ? st.netBurn - st.cash / st.runwayGoalMonths : 0
   const lines = es
     ? [
-        `Tienes ${m(st.cash)} en caja y quemas ${m(st.netBurn)} netos al mes: ${st.runwayMonths.toFixed(1)} meses de runway (hasta el ${st.zeroCashDate ? readableDay(st.zeroCashDate, 'es') : '—'}).`,
+        `Tienes ${m(st.cash)} en caja y quemas ${m(st.netBurn)} netos al mes: ${oneDecimal(st.runwayMonths, s.lang)} meses de runway (hasta el ${st.zeroCashDate ? readableDay(st.zeroCashDate, 'es') : '—'}).`,
         topName ? `Lo que más pesa es ${topName}: ${m(top!.amount)} en 30 días.` : '',
         cut > 0 ? `Para llegar a tus ${st.runwayGoalMonths} meses, recorta ${m(cut)} al mes de burn o sube el MRR (${m(st.mrr)} hoy) en esa cifra.` : `Ya superas tu meta de ${st.runwayGoalMonths} meses de runway.`,
         st.runwayMonths < 9 ? 'Con menos de 9 meses, empieza ya la próxima ronda.' : '',
       ]
     : [
-        `You have ${m(st.cash)} in cash and burn ${m(st.netBurn)} net a month: ${st.runwayMonths.toFixed(1)} months of runway (cash runs out ${st.zeroCashDate ? readableDay(st.zeroCashDate, 'en') : '—'}).`,
+        `You have ${m(st.cash)} in cash and burn ${m(st.netBurn)} net a month: ${oneDecimal(st.runwayMonths, s.lang)} months of runway (cash runs out ${st.zeroCashDate ? readableDay(st.zeroCashDate, 'en') : '—'}).`,
         topName ? `Your biggest cost is ${topName}: ${m(top!.amount)} over 30 days.` : '',
         cut > 0 ? `To reach your ${st.runwayGoalMonths} months, cut ${m(cut)} a month of burn, or grow MRR (${m(st.mrr)} today) by that much.` : `You're already past your ${st.runwayGoalMonths}-month runway goal.`,
         st.runwayMonths < 9 ? 'Under 9 months: start your next round now.' : '',
@@ -346,8 +346,8 @@ function unitEconomics(s: Snapshot): string {
     ? ratio >= 3 ? 'sano: cada dólar en adquisición vuelve varias veces.' : 'bajo: adquirir clientes cuesta demasiado para lo que dejan.'
     : ratio >= 3 ? 'healthy: every dollar on acquisition comes back several times.' : 'low: customers cost too much for what they bring.'
   return es
-    ? `CAC ${m(st.cac)}, ARPU ${m(st.arpu ?? 0)} al mes, LTV ${m(st.ltv)}. LTV:CAC de ${ratio.toFixed(1)} es ${verdict} Recuperas el CAC en ${st.paybackMonths?.toFixed(1)} meses (lo sano es menos de 12).`
-    : `CAC ${m(st.cac)}, ARPU ${m(st.arpu ?? 0)} a month, LTV ${m(st.ltv)}. An LTV:CAC of ${ratio.toFixed(1)} is ${verdict} You pay back CAC in ${st.paybackMonths?.toFixed(1)} months (under 12 is healthy).`
+    ? `CAC ${m(st.cac)}, ARPU ${m(st.arpu ?? 0)} al mes, LTV ${m(st.ltv)}. LTV:CAC de ${oneDecimal(ratio, s.lang)} es ${verdict} Recuperas el CAC en ${oneDecimal(st.paybackMonths ?? 0, s.lang)} meses (lo sano es menos de 12).`
+    : `CAC ${m(st.cac)}, ARPU ${m(st.arpu ?? 0)} a month, LTV ${m(st.ltv)}. An LTV:CAC of ${oneDecimal(ratio, s.lang)} is ${verdict} You pay back CAC in ${oneDecimal(st.paybackMonths ?? 0, s.lang)} months (under 12 is healthy).`
 }
 
 function equity(s: Snapshot): string {
@@ -357,8 +357,8 @@ function equity(s: Snapshot): string {
   const sum = (k: string) => st.capTable.filter((r) => r.kind === k).reduce((a, r) => a + r.pct, 0)
   const rows = [...st.capTable].sort((a, b) => b.pct - a.pct).map((r) => `${r.holder} ${r.pct}%`).join(', ')
   return es
-    ? `Cap table: ${rows}. Fundadores ${sum('founder')} %, inversionistas ${sum('investor')} %, pool ${sum('pool')} %. Una ronda que venda el 20 % diluye a todos por igual (×0,8): los fundadores quedarían en ${(sum('founder') * 0.8).toFixed(1)} %. Simúlala en Patrimonio.`
-    : `Cap table: ${rows}. Founders ${sum('founder')}%, investors ${sum('investor')}%, pool ${sum('pool')}%. A round that sells 20% dilutes everyone alike (×0.8): founders would hold ${(sum('founder') * 0.8).toFixed(1)}%. Try it in Wealth.`
+    ? `Cap table: ${rows}. Fundadores ${sum('founder')} %, inversionistas ${sum('investor')} %, pool ${sum('pool')} %. Una ronda que venda el 20 % diluye a todos por igual (×0,8): los fundadores quedarían en ${oneDecimal((sum('founder') * 0.8), s.lang)} %. Simúlala en Patrimonio.`
+    : `Cap table: ${rows}. Founders ${sum('founder')}%, investors ${sum('investor')}%, pool ${sum('pool')}%. A round that sells 20% dilutes everyone alike (×0.8): founders would hold ${oneDecimal((sum('founder') * 0.8), s.lang)}%. Try it in Wealth.`
 }
 
 /** A startup's spare cash protects runway first: general treasury education, never a product. */

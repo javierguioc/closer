@@ -53,8 +53,9 @@ export function formatMoney(
   if (compact) {
     const abs = Math.abs(amount)
     const sign = amount < 0 ? '-' : ''
-    const symbol = currency === 'EUR' ? '€' : '$'
-    if (abs >= 1_000_000) return `${sign}${symbol}${trim(abs / 1_000_000)}M`
+    // Spanish writes «$ 8,1M», like the full amounts beside it.
+    const symbol = (currency === 'EUR' ? '€' : '$') + (lang === 'es' ? '\u00a0' : '')
+    if (abs >= 1_000_000) return `${sign}${symbol}${trim(abs / 1_000_000, lang)}M`
     if (abs >= 10_000) return `${sign}${symbol}${Math.round(abs / 1_000)}k`
   }
   // Pesos are whole; dollars and euros keep their cents on small amounts ($9.50), not on big ones.
@@ -68,6 +69,17 @@ export function formatMoney(
   }).format(amount)
 }
 
-function trim(n: number): string {
-  return n.toFixed(n >= 100 ? 0 : 1).replace(/\.0$/, '')
+function trim(n: number, lang: 'en' | 'es'): string {
+  const text = n.toFixed(n >= 100 ? 0 : 1).replace(/\.0$/, '')
+  return lang === 'es' ? text.replace('.', ',') : text
+}
+
+/** «14.8» in English, «14,8» in Spanish. */
+export function oneDecimal(n: number, lang: 'en' | 'es'): string {
+  return lang === 'es' ? n.toFixed(1).replace('.', ',') : n.toFixed(1)
+}
+
+/** A share of one as «31.0%» in English and «31,0 %» in Spanish. */
+export function formatPercent(ratio: number, lang: 'en' | 'es'): string {
+  return `${oneDecimal(ratio * 100, lang)}${lang === 'es' ? '\u00a0' : ''}%`
 }

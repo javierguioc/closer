@@ -6,11 +6,11 @@ millones*) to the live app's `/api/ai/parse`, the way the demo does, with no pas
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 
-- sentences fully right: 25/25 (100.0 %)
-- amounts right: 42/42 (100.0 %)
-- expense or income right: 42/42 (100.0 %)
-- category right: 42/42 (100.0 %)
-- answered by: bedrock; 20.5 s in all
+- sentences fully right: 23/25 (92.0 %)
+- amounts right: 41/42 (97.6 %)
+- expense or income right: 41/42 (97.6 %)
+- category right: 40/42 (95.2 %)
+- answered by: bedrock; 18.7 s in all
 
 | | Sentence | Result |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ matches, and its category matches the label.
 | ✓ | rent 1450 (en) | 1450 home: ✓ |
 | ✓ | electricity bill 84 and internet 55 (en) | 84 bills: ✓ · 55 bills: ✓ |
 | ✓ | pharmacy 23.40 and a doctor visit 60 (en) | 23.4 health: ✓ · 60 health: ✓ |
-| ✓ | two movie tickets 28 and popcorn 9 (en) | 28 fun: ✓ · 9 food: ✓ |
+| ✗ | two movie tickets 28 and popcorn 9 (en) | 28 fun: ✓ · 9 food: category fun ✗ |
 | ✓ | new sneakers 120 (en) | 120 shopping: ✓ |
 | ✓ | online course 49 and a book 18 (en) | 49 education: ✓ · 18 education: ✓ |
 | ✓ | donated 25 to the food bank (en) | 25 giving: ✓ |
@@ -30,7 +30,7 @@ matches, and its category matches the label.
 | ✓ | mercado en el éxito 180 mil (es) | 180000 food: ✓ |
 | ✓ | arriendo 1,2 millones y administración 250 mil (es) | 1200000 home: ✓ · 250000 home: ✓ |
 | ✓ | tinto 3 mil y empanada 2.500 (es) | 3000 food: ✓ · 2500 food: ✓ |
-| ✓ | gasolina 90 mil y peaje 12 mil (es) | 90000 transport: ✓ · 12000 transport: ✓ |
+| ✗ | gasolina 90 mil y peaje 12 mil (es) | 90000 transport: ✓ · 12000 transport: amount ✗  |
 | ✓ | recibo de la luz 95 mil y el internet 80 mil (es) | 95000 bills: ✓ · 80000 bills: ✓ |
 | ✓ | droguería 35 mil (es) | 35000 health: ✓ |
 | ✓ | cine 40 lucas (es) | 40000 fun: ✓ |

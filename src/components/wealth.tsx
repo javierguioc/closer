@@ -9,7 +9,7 @@ import { useState } from 'react'
 
 import { signedOpening } from '@/lib/accounts'
 import { isoToday } from '@/lib/demo'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatPercent } from '@/lib/money'
 import { ACCOUNT_KINDS, LIABILITY_KINDS, type Account, type AccountKind } from '@/lib/types'
 
 import { useCloser } from './closer-context'
@@ -97,7 +97,7 @@ export function Wealth() {
         {w.crypto > 0 && (
           <div className="mt-3">
             <Pill tone={w.cryptoShare > 0.1 ? 'gold' : 'neutral'}>
-              <Bitcoin size={13} aria-hidden /> {(w.cryptoShare * 100).toFixed(1)}% {t.cryptoShare}
+              <Bitcoin size={13} aria-hidden /> {formatPercent(w.cryptoShare, lang)} {t.cryptoShare}
             </Pill>
           </div>
         )}
@@ -156,7 +156,7 @@ export function Wealth() {
               <div key={g}>
                 <div className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wide text-muted">
                   <h3>{t.accountGroups[g]}</h3>
-                  <span className="tabular-nums">{m(total)}</span>
+                  <span className="tabular-nums">{total < 0 ? `−${m(-total)}` : m(total)}</span>
                 </div>
                 <ul className="mt-1 divide-y divide-fill/5">
                   {rows.map(({ account, balance }) => {

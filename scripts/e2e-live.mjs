@@ -1,0 +1,431 @@
+// End to end, on the live app: a real Chrome walks Closer the way a judge would, on a computer and
+// on a phone, in English and Spanish, and checks the numbers on screen, not only that pages load.
+//   node scripts/e2e-live.mjs [https://closer.amplify.app] [--out docs/proof/e2e-live.md] [--shots dir] [--only=text]
+// It uses the demo (nothing is saved to a server, no account). Its AI calls carry the owner's key
+// when there is one (scripts/owner-key.mjs); without it they are a visitor's, about 12 of the 30 a day.
+// The journeys run at the same time, each in its own browser context. Exit code 1 if a check fails.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright-core'
+
+import { ownerHeaders } from './owner-key.mjs'
+
+const args = process.argv.slice(2)
+const option = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined)
+const base = (args.find((a) => /^https?:/.test(a)) ?? 'https://closer.amplify.app').replace(/\/$/, '')
+const out = option('out')
+const shots = option('shots')
+const only = option('only')
+const AT_ONCE = 4
+const AI_WAIT = 30_000
+const RECEIPT = fileURLToPath(new URL('../tests/fixtures/receipt.jpg', import.meta.url))
+
+const DEVICES = {
+  computer: { viewport: { width: 1280, height: 900 } },
+  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+}
+
+function expect(ok, message) {
+  if (!ok) throw new Error(message)
+}
+
+/** «$1,234.56», «$ 1.234,56» or «−$8,550» → cents, so sums compare exactly. */
+function cents(text, lang = 'en') {
+  const digits = lang === 'es' ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '')
+  const n = Number(digits.replace(/[^\d.]/g, ''))
+  return Math.round(n * 100) * (/[−-]/.test(text) ? -1 : 1)
+}
+
+const tab = (page, name) => page.getByRole('navigation').last().getByRole('button', { name, exact: true }).click()
+const logBox = (page) => page.getByRole('textbox', { name: /What did you spend or earn\?|¿Qué gastaste o recibiste\?/ })
+const ring = async (page) => (await page.getByRole('img', { name: /of the way:|del camino:/ }).first().getAttribute('aria-label')) ?? ''
+
+/** Types a sentence, sends it, and waits for the entries the AI read. Returns [category, note, amount] rows. */
+async function say(page, words) {
+  const rows = page.locator('select[aria-label^="Category:"], select[aria-label^="Categoría:"]')
+  await rows.first().waitFor({ state: 'detached' }) // the ones just added have left the screen
+  await logBox(page).fill(words)
+  await logBox(page).press('Enter')
+  await rows.first().waitFor({ timeout: AI_WAIT })
+  return rows.evaluateAll((all) => all.map((s) => ({ category: s.value, row: s.parentElement.innerText.replace(/\s+/g, ' ') + ' ' + (s.parentElement.querySelector('input')?.value ?? '') })))
+}
+
+async function addAll(page) {
+  // The send button is also named «Add»: the one that saves is the last.
+  await page.getByRole('button', { name: /^(Add|Add all|Agregar|Agregar todo|Agregar todos)$/ }).last().click()
+  await page.getByRole('status').filter({ hasText: /Added\. Now|Agregado\. Ahora/ }).waitFor({ timeout: 10_000 })
+}
+
+/** The balances on Wealth, in cents, by account name. */
+async function balances(page) {
+  await tab(page, 'Wealth')
+  await page.getByText('House fund savings').first().waitFor()
+  const rows = await page.locator('main li button').evaluateAll((all) => all.map((b) => [b.children[1]?.children[0]?.textContent ?? '', b.children[2]?.textContent ?? '']))
+  return Object.fromEntries(rows.map(([name, value]) => [name, cents(value)]))
+}
+
+async function ask(page, words) {
+  const input = page.getByRole('dialog').getByRole('textbox')
+  if (!(await input.isVisible().catch(() => false))) await page.getByRole('button', { name: 'Ask Closer AI' }).click()
+  await input.fill(words)
+  await input.press('Enter')
+}
+
+const settled = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {})
+
+/** What must hold on any screen: nothing wider than the screen, every control named and big enough to tap. */
+async function sound(page, where) {
+  await settled(page)
+  const found = await page.evaluate(() => {
+    const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0
+    const name = (el) => (el.getAttribute('aria-label') || el.textContent || el.title || el.labels?.[0]?.textContent || (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join('') || '').trim()
+    const controls = [...document.querySelectorAll('button, a[href], input:not([type=file]), select, textarea')].filter(seen)
+    return {
+      wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      unnamed: controls.filter((el) => !name(el)).map((el) => el.outerHTML.slice(0, 120)),
+      // WCAG 2.2 AA (2.5.8): 24 by 24 px, for buttons.
+      small: controls.filter((el) => el.tagName === 'BUTTON').map((el) => ({ n: name(el), r: el.getBoundingClientRect() })).filter(({ r }) => r.width < 24 || r.height < 24).map(({ n, r }) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`),
+      controls: controls.length,
+    }
+  })
+  expect(found.wide <= 0, `${where}: ${found.wide} px wider than the screen`)
+  expect(found.unnamed.length === 0, `${where}: controls without a name: ${found.unnamed.join(' | ')}`)
+  expect(found.small.length === 0, `${where}: buttons under 24 px: ${found.small.join(' | ')}`)
+  return found.controls
+}
+
+const open = async (page, query) => {
+  await page.goto(`${base}/${query}`)
+  await page.getByRole('navigation').last().waitFor()
+}
+
+// ---- The journeys ----
+
+const journeys = [
+  {
+    name: 'A first visit',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await step('The page explains itself without JavaScript', async () => {
+        const html = await (await fetch(base)).text()
+        const words = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ')
+        for (const w of ['Closer', 'goal', 'Amazon Bedrock', 'AWS Amplify']) expect(words.includes(w), `«${w}» is not in the HTML`)
+        return 'the pitch and the AWS services are in the HTML'
+      })
+      await step('The landing fits the screen, every control has a name', async () => {
+        await page.goto(base)
+        await page.getByRole('heading', { level: 1 }).waitFor()
+        return `${await sound(page, 'landing')} controls checked`
+      })
+      await step('One tap opens the demo as Alex', async () => {
+        await page.getByRole('button', { name: /as Alex/i }).first().click()
+        await page.getByRole('img', { name: /of the way:/ }).first().waitFor()
+        const label = await ring(page)
+        expect(label.startsWith('31.0% of the way') && label.includes('$125.57 closer today'), label)
+        return label
+      })
+    },
+  },
+  {
+    name: 'Alex logs the day',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      await step('A Spanish sentence becomes two expenses', async () => {
+        const rows = await say(page, 'almuerzo 14 y uber 9.50 con la tarjeta')
+        expect(rows.length === 2, `${rows.length} entries`)
+        expect(rows[0].category === 'food' && rows[0].row.includes('$14'), JSON.stringify(rows[0]))
+        expect(rows[1].category === 'transport' && rows[1].row.includes('$9.50'), JSON.stringify(rows[1]))
+        return '$14 in food, $9.50 in transport'
+      })
+      await step('Adding them moves today by exactly what was spent', async () => {
+        const before = cents((await ring(page)).match(/\$[\d.,]+\d/)[0])
+        await addAll(page)
+        const after = cents((await ring(page)).match(/\$[\d.,]+\d/)[0])
+        expect(before - after === 2350, `${before / 100} → ${after / 100}`)
+        return `$${before / 100} − $23.50 = $${after / 100} closer today`
+      })
+      await step('A corrected category is remembered', async () => {
+        await say(page, 'lunch at Rosa’s diner 14')
+        await page.locator('select[aria-label^="Category:"]').selectOption('fun')
+        await addAll(page)
+        await page.getByText(/next time .* goes to Fun/).waitFor({ timeout: 5000 })
+        const [row] = await say(page, 'dinner at Rosa’s diner 18')
+        expect(row.category === 'fun', `came back as ${row.category}`)
+        expect(/Learned from your/.test(row.row), `no «Learned from»: ${row.row}`)
+        return `lunch moved to Fun; dinner came back as Fun, «${row.row.match(/Learned from your «[^»]*»/)[0]}»`
+      })
+    },
+  },
+  {
+    name: 'A receipt and a shortcut',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      await step('A receipt photo is read to the cent', async () => {
+        await page.locator('input[type=file]').first().setInputFiles(RECEIPT)
+        const row = page.locator('select[aria-label^="Category:"]').first()
+        await row.waitFor({ timeout: AI_WAIT })
+        const text = await row.locator('xpath=..').innerText()
+        expect(text.includes('$17.50'), text)
+        expect((await row.inputValue()) === 'food', await row.inputValue())
+        return 'total $17.50, food'
+      })
+      await step('Spending less brings the arrival date closer', async () => {
+        const slider = page.getByRole('slider')
+        await slider.focus()
+        for (let i = 0; i < 4; i++) await slider.press('ArrowRight')
+        const less = await page.getByText(/days? earlier/).first().innerText()
+        const first = Number(less.match(/([\d,]+) days? earlier/)[1].replace(',', ''))
+        for (let i = 0; i < 4; i++) await slider.press('ArrowRight')
+        await page.waitForTimeout(300)
+        const more = Number((await page.getByText(/days? earlier/).first().innerText()).match(/([\d,]+) days? earlier/)[1].replace(',', ''))
+        expect(first > 0 && more > first, `${first}, then ${more}`)
+        return `with the keyboard: ${first} days earlier, then ${more}`
+      })
+    },
+  },
+  {
+    name: 'Closer AI proposes, Alex confirms',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      let before
+      await step('Nothing moves before the tap', async () => {
+        before = await balances(page)
+        await ask(page, 'Move 200 from checking to savings')
+        await page.getByRole('button', { name: 'Confirm' }).last().waitFor({ timeout: AI_WAIT })
+        await page.getByRole('button', { name: 'Close Closer AI' }).or(page.getByRole('dialog').getByRole('button').first()).first().click()
+        await page.getByRole('dialog').waitFor({ state: 'hidden' })
+        const now = await balances(page)
+        expect(JSON.stringify(now) === JSON.stringify(before), 'a balance changed before Confirm')
+        return 'the proposal is on screen, every balance is the same'
+      })
+      await step('Confirm moves exactly $200, net worth stays', async () => {
+        await page.getByRole('button', { name: 'Ask Closer AI' }).click()
+        await page.getByRole('button', { name: 'Confirm' }).last().click()
+        await page.getByRole('dialog').getByText(/Done/).last().waitFor()
+        await page.getByRole('dialog').getByRole('button').first().click()
+        await page.getByRole('dialog').waitFor({ state: 'hidden' })
+        const after = await balances(page)
+        const moved = Object.keys(before).filter((k) => before[k] !== after[k]).map((k) => `${k} ${after[k] > before[k] ? '+' : '−'}$${Math.abs(after[k] - before[k]) / 100}`)
+        const sum = (b) => Object.values(b).reduce((s, x) => s + x, 0)
+        expect(sum(before) === sum(after), 'net worth changed')
+        expect(moved.length === 2 && moved.every((x) => x.endsWith('$200')), moved.join(', ') || 'nothing moved')
+        return moved.join(', ')
+      })
+      await step('An investing question gets education, not advice', async () => {
+        await ask(page, 'Where could I invest?')
+        const answer = page.getByRole('dialog').getByText(/not (financial|investment) advice/i).last()
+        await answer.waitFor({ timeout: AI_WAIT })
+        return 'the answer ends with the disclaimer'
+      })
+    },
+  },
+  {
+    name: 'Fixing and undoing',
+    devices: ['phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      // Metro is paid with the card, whose balance shows its cents.
+      await step('A deleted entry gives its money back, Undo takes it again', async () => {
+        const before = await balances(page)
+        await tab(page, 'Activity')
+        const entry = page.getByRole('button', { name: /^Edit: Metro/ }).first()
+        const amount = cents((await entry.getAttribute('aria-label')).match(/\$[\d.,]+/)[0])
+        await entry.click()
+        await page.getByRole('button', { name: 'Delete' }).click()
+        await page.getByText('Entry deleted.').waitFor()
+        const undo = page.getByRole('button', { name: 'Undo' })
+        await undo.waitFor()
+        const total = (b) => Object.values(b).reduce((s, x) => s + x, 0)
+        await undo.click()
+        await undo.waitFor({ state: 'hidden' })
+        const again = await balances(page)
+        expect(total(again) === total(before), 'Undo did not restore the balances')
+        await tab(page, 'Activity')
+        await page.getByRole('button', { name: /^Edit: Metro/ }).first().click()
+        await page.getByRole('button', { name: 'Delete' }).click()
+        await page.getByText('Entry deleted.').waitFor()
+        const without = await balances(page)
+        expect(total(without) - total(before) === amount, `${(total(without) - total(before)) / 100} instead of ${amount / 100}`)
+        return `$${amount / 100} back after Delete, and gone again after Undo`
+      })
+    },
+  },
+  {
+    name: 'A family',
+    devices: ['phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo=family&tab=insights')
+      await step('Who spends what adds up to 100 %', async () => {
+        const card = page.locator('section, article, div').filter({ has: page.getByText('Who spends what', { exact: true }) }).last()
+        await card.waitFor()
+        const text = await page.locator('main').innerText()
+        const shares = [...text.matchAll(/(Ana|Leo)\s+(\$[\d.,]+) · (\d+)%/g)]
+        expect(shares.length === 2, text.slice(0, 200))
+        expect(shares.reduce((s, x) => s + Number(x[3]), 0) === 100, shares.map((x) => x[0]).join(', '))
+        return shares.map((x) => `${x[1]} ${x[2]}`).join(', ')
+      })
+    },
+  },
+  {
+    name: 'A startup',
+    devices: ['computer'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo=startup')
+      const figure = async (label) => cents((await page.locator('main').innerText()).match(new RegExp(`${label}\\n([−-]?\\$[\\d.,]+)`))[1])
+      let runway
+      await step('Runway is cash divided by net burn', async () => {
+        await page.waitForFunction(() => /[1-9][\d.]*\nmonths of runway/.test(document.querySelector('main').innerText)) // it counts up from 0
+        await settled(page)
+        const text = await page.locator('main').innerText()
+        runway = Number(text.match(/([\d.]+)\nmonths of runway/)[1])
+        const cash = await figure('Cash')
+        const net = await figure('Net burn')
+        expect(Math.abs(cash / net - runway) < 0.06, `${cash / net} against ${runway}`)
+        expect((await figure('Burn \\(30 days\\)')) - (await figure('Revenue \\(30 days\\)')) === net, 'net burn is not burn less revenue')
+        return `$${cash / 100} ÷ $${net / 100} = ${runway} months`
+      })
+      await step('The AI CFO answers with those same figures', async () => {
+        await ask(page, 'How long is our runway and what should we cut?')
+        const answer = page.getByRole('dialog').getByText(/Runway math/).last()
+        await answer.waitFor({ timeout: AI_WAIT })
+        const text = await answer.innerText()
+        expect(text.includes(`${runway} months`), text)
+        return `«… = ${runway} months», and what each 10 % cut buys`
+      })
+    },
+  },
+  {
+    name: 'In Spanish',
+    devices: ['phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo&lang=es')
+      await step('The app speaks Spanish, numbers included', async () => {
+        await page.getByRole('img', { name: /del camino:/ }).first().waitFor()
+        expect((await page.locator('html').getAttribute('lang')) === 'es', 'html lang')
+        const text = await page.locator('main').innerText()
+        const english = text.match(/\b(closer today|day streak|left to spend|Added|Recent|saved)\b/)
+        expect(!english, `English on screen: ${english?.[0]}`)
+        const points = text.match(/\d+\.\d+\s?%|\$\s?\d+\.\d{1,2}(k|M)?\b(?!\d)/)
+        expect(!points, `a number written the English way: ${points?.[0]}`)
+        return (await ring(page)).slice(0, 90)
+      })
+      await step('«25 mil» is $ 25.000, in the right category', async () => {
+        const [row] = await say(page, 'mercado en el éxito 25 mil')
+        expect(row.category === 'food' && row.row.includes('25.000'), row.row)
+        return row.row.trim()
+      })
+    },
+  },
+  ...['alex', 'family', 'startup'].flatMap((who) => [
+    {
+      name: `Every screen of ${who === 'alex' ? 'Alex' : `the ${who}`}`,
+      devices: ['computer', 'phone'],
+      run: async ({ page, step }) => {
+        await step('All five tabs and the agent fit, with named controls', async () => {
+          await open(page, who === 'alex' ? '?demo' : `?demo=${who}`)
+          const tabs = await page.getByRole('navigation').last().getByRole('button').allInnerTexts()
+          let controls = 0
+          for (const name of tabs) {
+            await tab(page, name.trim())
+            controls += await sound(page, name.trim())
+          }
+          await page.getByRole('button', { name: 'Ask Closer AI' }).click()
+          await page.getByRole('dialog').waitFor()
+          controls += await sound(page, 'Closer AI')
+          return `${tabs.map((x) => x.trim()).join(', ')} and Closer AI: ${controls} controls`
+        })
+      },
+    },
+  ]),
+  {
+    name: 'The architecture page',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await step('It loads and fits, in both languages', async () => {
+        await page.goto(`${base}/architecture`)
+        await page.getByRole('heading', { level: 1 }).waitFor()
+        const controls = await sound(page, 'architecture')
+        await page.getByRole('link', { name: 'Español' }).or(page.getByRole('button', { name: /español/i })).first().click()
+        await page.getByText('pruebas automáticas', { exact: false }).first().waitFor()
+        await sound(page, 'arquitectura')
+        return `${controls} controls checked`
+      })
+    },
+  },
+]
+
+// ---- Running them ----
+
+const owner = ownerHeaders(base)
+const browser = await chromium.launch({ channel: 'chrome' })
+const runs = journeys.flatMap((j) => j.devices.map((device) => ({ ...j, device, steps: [] }))).filter((r) => !only || r.name.includes(only))
+const started = Date.now()
+if (shots) mkdirSync(shots, { recursive: true })
+
+async function walk(r) {
+  const context = await browser.newContext({ ...DEVICES[r.device], locale: 'en-US', colorScheme: 'dark', reducedMotion: 'reduce' })
+  context.setDefaultTimeout(15_000)
+  if (owner['x-closer-owner']) await context.route(`${base}/api/ai/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...owner } }))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('response', (res) => res.url().startsWith(base) && res.status() >= 400 && errors.push(`${res.status()} ${new URL(res.url()).pathname}`))
+  const step = async (title, fn) => {
+    const t = Date.now()
+    try {
+      r.steps.push({ title, ok: true, detail: (await fn()) ?? '', ms: Date.now() - t })
+    } catch (e) {
+      r.steps.push({ title, ok: false, detail: String(e.message ?? e).split('\n').slice(0, 3).join(' ').slice(0, 400), ms: Date.now() - t })
+      if (shots) await page.screenshot({ path: join(shots, `${r.name}-${r.device}-${r.steps.length}.png`.replace(/[^\w.-]+/g, '-')) }).catch(() => {})
+      throw e
+    }
+  }
+  try {
+    await r.run({ page, step })
+  } catch (e) {
+    // A step already said why; anything else failed outside one.
+    if (r.steps.at(-1)?.ok !== false) r.steps.push({ title: 'Getting there', ok: false, detail: String(e.message ?? e).split('\n')[0], ms: 0 })
+  }
+  r.steps.push({ title: 'No errors in the browser', ok: errors.length === 0, detail: [...new Set(errors)].join(' | ').slice(0, 300) || 'console, requests and scripts clean', ms: 0 })
+  await context.close()
+  for (const s of r.steps) console.log(`${s.ok ? 'OK  ' : 'FAIL'} ${r.name} (${r.device}) · ${s.title} — ${s.detail}`)
+}
+
+const queue = [...runs]
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  for (let r = queue.shift(); r; r = queue.shift()) await walk(r)
+}))
+await browser.close()
+
+const steps = runs.flatMap((r) => r.steps)
+const passed = steps.filter((s) => s.ok).length
+const seconds = ((Date.now() - started) / 1000).toFixed(0)
+console.log(`\n${passed}/${steps.length} checks in ${runs.length} journeys, ${seconds} s`)
+
+if (out) {
+  const cell = (s) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ')
+  const day = new Date().toISOString().slice(0, 10)
+  writeFileSync(out, `# End to end on the live app (${day})
+
+\`node scripts/e2e-live.mjs ${base} --out ${out}\` opened Chrome ${browser.version().split('.')[0]} on ${base} and walked
+${runs.length} journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
+expense does to today), not only that a page loads.
+
+**${passed} of ${steps.length} checks passed**, in ${seconds} s.
+
+| Journey | Device | Check | Result | What was seen |
+|---|---|---|---|---|
+${runs.flatMap((r) => r.steps.map((s) => `| ${r.name} | ${r.device} | ${s.title} | ${s.ok ? '✅' : '❌'} | ${cell(s.detail)} |`)).join('\n')}
+
+Not covered: creating an account and signing in (\`npm run check:rls\` checks them and every
+owner-only policy on a test backend), and speaking into a real microphone.
+`)
+  console.log('wrote', out)
+}
+process.exit(passed === steps.length ? 0 : 1)

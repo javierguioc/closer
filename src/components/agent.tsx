@@ -12,7 +12,7 @@ import type { AgentAction, AgentReply, ChatTurn, Snapshot } from '@/lib/ai/port'
 import { CATEGORY_META } from '@/lib/categories'
 import { addDays } from '@/lib/dates'
 import { errorMessage } from '@/lib/i18n'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatPercent, oneDecimal } from '@/lib/money'
 
 import { callAi, useCloser } from './closer-context'
 import { focusRing } from './ui'
@@ -243,8 +243,8 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
                     {derived.startup
                       ? derived.startup.runwayMonths === null
                         ? '∞'
-                        : `${derived.startup.runwayMonths.toFixed(1)}/${goal.target}`
-                      : `${(derived.progress.ratio * 100).toFixed(1)}%`}
+                        : `${oneDecimal(derived.startup.runwayMonths, lang)}/${goal.target}`
+                      : formatPercent(derived.progress.ratio, lang)}
                   </div>
                   <div className="text-muted">{goal.title.length > 18 ? `${goal.title.slice(0, 17)}…` : goal.title}</div>
                 </div>

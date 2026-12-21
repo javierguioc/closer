@@ -146,6 +146,9 @@ describe('checking what a model proposes', () => {
     expect(readAgentReply('{"answer":"Cut {marketing} 10%.","actions":[]} Note: {see below}', base)).toEqual({ answer: 'Cut {marketing} 10%.', actions: [] })
     expect(readAgentReply('{"answer":"Your runway is 14.8 months, \\"tight\\".","actions":[{"type":"add_entries","entries":[{"kind":"exp', base)).toEqual({ answer: 'Your runway is 14.8 months, "tight".', actions: [] })
     expect(readAgentReply('{"actions":[{"type":"open","tab":"wea', base)).toEqual({ answer: '', actions: [] })
+    // Word for word what Nova Lite sent on the live app: the last «}» typed as «]».
+    const live = '{"answer":"Would you like to confirm?","actions":[{"type":"add_entries","entries":[{"kind":"expense","amount":14,"note":"Lunch {today]","category":"food"},{"kind":"expense","amount":9,"note":"Uber \\"X\\"","category":"transport"}]}]]'
+    expect(readAgentReply(live, base).actions).toMatchObject([{ type: 'add_entries', entries: [{ amount: 14, note: 'Lunch {today]', category: 'food' }, { amount: 9, note: 'Uber "X"', category: 'transport' }] }])
   })
 })
 

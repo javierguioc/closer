@@ -1,7 +1,7 @@
 // The Bedrock adapter against mock models (ai/test): no network, no AWS credentials.
 import type { LanguageModelV4CallOptions, LanguageModelV4GenerateResult } from '@ai-sdk/provider'
 import { MockEmbeddingModelV4, MockLanguageModelV4 } from 'ai/test'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { BedrockAi } from '@/lib/ai/bedrock'
 import type { Snapshot } from '@/lib/ai/port'
@@ -164,11 +164,21 @@ describe('BedrockAi.parse', () => {
     expect(system).toContain('"droguería" is a pharmacy (health)')
   })
 
-  it('keeps the LLM’s category when the embeddings throw', async () => {
-    const model = llm('[{"amount": 14000, "note": "corrientazo", "kind": "expense", "category": "food", "confidence": 0.4}]')
+  it('without embeddings, the user’s own words still decide; otherwise the LLM’s category stands', async () => {
+    const model = llm('[{"amount": 14000, "note": "corrientazo donde doña rosa", "kind": "expense", "category": "food", "confidence": 0.95}]')
     const ai = new BedrockAi({ model, embedder: failingEmbedder() })
-    const [e] = await ai.parse('corrientazo 14 mil', 'es', [{ note: 'corrientazo', category: 'fun' }])
-    expect(e).toMatchObject({ amount: 14_000, category: 'food', confidence: 0.4 })
+    const [kept] = await ai.parse('corrientazo donde doña rosa 14 mil', 'es', [{ note: 'cine', category: 'fun' }, { note: 'uber donde ana', category: 'fun' }])
+    expect(kept).toMatchObject({ category: 'food', confidence: 0.95 })
+    expect(kept.learnedFrom).toBeUndefined()
+    const [learned] = await ai.parse('corrientazo donde doña rosa 14 mil', 'es', [{ note: 'almuerzo donde doña rosa', category: 'fun' }])
+    expect(learned).toMatchObject({ category: 'fun', learnedFrom: 'almuerzo donde doña rosa' })
+  })
+
+  it('a sure answer with nothing learned to compare spends no embedding calls', async () => {
+    const emb = embedder()
+    const ai = new BedrockAi({ model: llm('[{"amount": 14, "note": "Lunch", "kind": "expense", "category": "food", "confidence": 0.95}]'), embedder: emb })
+    await ai.parse('lunch 14', 'en', [{ note: 'Taxi home', category: 'transport' }])
+    expect(emb.doEmbedCalls).toHaveLength(0)
   })
 
   it('tells the model about «mil» and «millones» and never sends more than 500 chars of user text', async () => {
@@ -337,6 +347,43 @@ describe('BedrockAi.agent', () => {
     const ai = new BedrockAi({ model, embedder: failingEmbedder() })
     expect(await ai.agent('?', { ...snapshot, lang: 'en' }, [])).toEqual({ answer: 'Keep going.', actions: [] })
     expect(sent(model.doGenerateCalls[0]).system).toContain('in English')
+  })
+
+  it('an answer that asks to confirm always comes with its proposal: the rules’ own when the model’s went missing', async () => {
+    const en = { ...snapshot, lang: 'en' as const }
+    const model = llm('{"answer":"Let\'s do that now. Once confirmed, $200 will be transferred.","actions":[]}')
+    const ai = new BedrockAi({ model, embedder: failingEmbedder() })
+    const move = await ai.agent('Move 200 from checking to savings', en, [])
+    expect(move.actions).toMatchObject([{ type: 'transfer', fromAccountId: 'a1', toAccountId: 'a2', amount: 200 }])
+    expect(move.answer).toContain('Checking')
+    // Nothing the rules can propose either: the request to confirm goes, the rest stays.
+    const vague = new BedrockAi({ model: llm('{"answer":"Your savings are growing. Would you like to confirm?","actions":[]}'), embedder: failingEmbedder() })
+    expect(await vague.agent('hello there', en, [])).toEqual({ answer: 'Your savings are growing.', actions: [] })
+  })
+
+  it('stops waiting for a model that never answers, so the rules can', async () => {
+    const limits: number[] = []
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      limits.push(ms)
+      return AbortSignal.abort(new DOMException('too slow', 'TimeoutError'))
+    })
+    const silent = new MockLanguageModelV4({
+      doGenerate: ({ abortSignal }) => new Promise((_, reject) => (abortSignal?.aborted ? reject(abortSignal.reason) : abortSignal?.addEventListener('abort', () => reject(abortSignal.reason)))),
+    })
+    const ai = new BedrockAi({ model: silent, embedder: failingEmbedder() })
+    await expect(ai.agent('hi', snapshot, [])).rejects.toThrow('too slow')
+    await expect(ai.parse('lunch 14', 'en', [])).rejects.toThrow('too slow')
+    timeout.mockRestore()
+    expect(limits).toEqual([12_000, 12_000])
+  })
+
+  it('no made-up amount sits beside a proposal (seen live: «you’ve earned $240.92 from your Bitcoin»)', async () => {
+    const answer = "You've earned $240.92 from your savings. This sets Savings to $5,240. Your checking has $1,200."
+    const model = llm(JSON.stringify({ answer, actions: [{ type: 'update_balance', accountId: 'a2', balance: 5240 }] }))
+    const ai = new BedrockAi({ model, embedder: failingEmbedder() })
+    const reply = await ai.agent('My savings are worth 5,240 now', { ...snapshot, lang: 'en' }, [])
+    expect(reply.answer).toBe('This sets Savings to $5,240. Your checking has $1,200.')
+    expect(reply.actions).toHaveLength(1)
   })
 
   it('throws on an empty answer, so the route falls back to the rules', async () => {

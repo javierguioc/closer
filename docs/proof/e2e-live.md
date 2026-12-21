@@ -1,0 +1,70 @@
+# End to end on the live app (2026-12-21)
+
+`node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
+20 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
+expense does to today), not only that a page loads.
+
+**56 of 56 checks passed**, in 14 s.
+
+| Journey | Device | Check | Result | What was seen |
+|---|---|---|---|---|
+| A first visit | computer | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
+| A first visit | computer | The landing fits the screen, every control has a name | ✅ | 21 controls checked |
+| A first visit | computer | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. |
+| A first visit | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| A first visit | phone | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
+| A first visit | phone | The landing fits the screen, every control has a name | ✅ | 17 controls checked |
+| A first visit | phone | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. |
+| A first visit | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Alex logs the day | computer | A Spanish sentence becomes two expenses | ✅ | $14 in food, $9.50 in transport |
+| Alex logs the day | computer | Adding them moves today by exactly what was spent | ✅ | $125.57 − $23.50 = $102.07 closer today |
+| Alex logs the day | computer | A corrected category is remembered | ✅ | lunch moved to Fun; dinner came back as Fun, «Learned from your «lunch at Rosa's»» |
+| Alex logs the day | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Alex logs the day | phone | A Spanish sentence becomes two expenses | ✅ | $14 in food, $9.50 in transport |
+| Alex logs the day | phone | Adding them moves today by exactly what was spent | ✅ | $125.57 − $23.50 = $102.07 closer today |
+| Alex logs the day | phone | A corrected category is remembered | ✅ | lunch moved to Fun; dinner came back as Fun, «Learned from your «lunch at Rosa's»» |
+| Alex logs the day | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| A receipt and a shortcut | computer | A receipt photo is read to the cent | ✅ | total $17.50, food |
+| A receipt and a shortcut | computer | Spending less brings the arrival date closer | ✅ | with the keyboard: 76 days earlier, then 134 |
+| A receipt and a shortcut | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| A receipt and a shortcut | phone | A receipt photo is read to the cent | ✅ | total $17.50, food |
+| A receipt and a shortcut | phone | Spending less brings the arrival date closer | ✅ | with the keyboard: 76 days earlier, then 134 |
+| A receipt and a shortcut | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Closer AI proposes, Alex confirms | computer | Nothing moves before the tap | ✅ | the proposal is on screen, every balance is the same |
+| Closer AI proposes, Alex confirms | computer | Confirm moves exactly $200, net worth stays | ✅ | Everyday checking −$200, House fund savings +$200 |
+| Closer AI proposes, Alex confirms | computer | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
+| Closer AI proposes, Alex confirms | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Closer AI proposes, Alex confirms | phone | Nothing moves before the tap | ✅ | the proposal is on screen, every balance is the same |
+| Closer AI proposes, Alex confirms | phone | Confirm moves exactly $200, net worth stays | ✅ | Everyday checking −$200, House fund savings +$200 |
+| Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
+| Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Fixing and undoing | phone | A deleted entry gives its money back, Undo takes it again | ✅ | $9.9 back after Delete, and gone again after Undo |
+| Fixing and undoing | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| A family | phone | Who spends what adds up to 100 % | ✅ | Leo $517.08, Ana $511.06 |
+| A family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| A startup | computer | Runway is cash divided by net burn | ✅ | $338900 ÷ $22889 = 14.8 months |
+| A startup | computer | The AI CFO answers with those same figures | ✅ | «… = 14.8 months», and what each 10 % cut buys |
+| A startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
+| In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en éxito |
+| In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 180 controls |
+| Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 180 controls |
+| Every screen of Alex | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 190 controls |
+| Every screen of the family | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 190 controls |
+| Every screen of the family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 215 controls |
+| Every screen of the startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 215 controls |
+| Every screen of the startup | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| The architecture page | computer | It loads and fits, in both languages | ✅ | 6 controls checked |
+| The architecture page | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| The architecture page | phone | It loads and fits, in both languages | ✅ | 6 controls checked |
+| The architecture page | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+
+Not covered: creating an account and signing in (`npm run check:rls` checks them and every
+owner-only policy on a test backend), and speaking into a real microphone.

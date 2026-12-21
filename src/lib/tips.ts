@@ -5,7 +5,7 @@ import type { NetWorth } from './accounts'
 import { CATEGORY_META } from './categories'
 import { addDays } from './dates'
 import { shortcut } from './forecast'
-import { formatMoney } from './money'
+import { formatMoney, oneDecimal } from './money'
 import type { StartupMetrics } from './startup'
 import { goalMode, type Entry, type Goal, type QuietDay, type SpendCategory } from './types'
 
@@ -43,25 +43,25 @@ export function dailyTips(x: TipInput): Tip[] {
     if (s.runwayMonths === null) {
       tips.push({ id: 'alive', tone: 'good', rank: 1, text: es ? 'Default alive: tus ingresos ya cubren lo que gastas. Cada mes suma caja.' : 'Default alive: revenue already covers your burn. Every month adds cash.' })
     } else if (s.runwayMonths < 6) {
-      tips.push({ id: 'runway', tone: 'warn', rank: 0, text: es ? `Te quedan ${s.runwayMonths.toFixed(1)} meses de caja (hasta ${s.zeroCashDate}). Levanta capital o recorta ${m(s.netBurn * 0.2)} al mes ya.` : `${s.runwayMonths.toFixed(1)} months of runway left (cash runs out ${s.zeroCashDate}). Start raising, or cut ${m(s.netBurn * 0.2)} a month now.` })
+      tips.push({ id: 'runway', tone: 'warn', rank: 0, text: es ? `Te quedan ${oneDecimal(s.runwayMonths, x.lang)} meses de caja (hasta ${s.zeroCashDate}). Levanta capital o recorta ${m(s.netBurn * 0.2)} al mes ya.` : `${oneDecimal(s.runwayMonths, x.lang)} months of runway left (cash runs out ${s.zeroCashDate}). Start raising, or cut ${m(s.netBurn * 0.2)} a month now.` })
     } else if (s.runwayMonths < 12) {
-      tips.push({ id: 'runway', tone: 'info', rank: 1, text: es ? `${s.runwayMonths.toFixed(1)} meses de caja. Empieza a preparar la próxima ronda unos 6 meses antes de quedarte sin caja.` : `${s.runwayMonths.toFixed(1)} months of runway. Start your next round about 6 months before the cash runs out.` })
+      tips.push({ id: 'runway', tone: 'info', rank: 1, text: es ? `${oneDecimal(s.runwayMonths, x.lang)} meses de caja. Empieza a preparar la próxima ronda unos 6 meses antes de quedarte sin caja.` : `${oneDecimal(s.runwayMonths, x.lang)} months of runway. Start your next round about 6 months before the cash runs out.` })
     } else if (s.runwayMonths < x.goal.target) {
       // How much monthly burn to trim so today's cash lasts the months the goal asks for.
       const cut = s.netBurn - s.cash / x.goal.target
-      tips.push({ id: 'runway', tone: 'info', rank: 1, text: es ? `${s.runwayMonths.toFixed(1)} de tus ${x.goal.target} meses de runway. Recortar ${m(cut)} al mes de burn te lleva a la meta.` : `${s.runwayMonths.toFixed(1)} of your ${x.goal.target} months of runway. Trimming ${m(cut)} a month of burn gets you there.` })
+      tips.push({ id: 'runway', tone: 'info', rank: 1, text: es ? `${oneDecimal(s.runwayMonths, x.lang)} de tus ${x.goal.target} meses de runway. Recortar ${m(cut)} al mes de burn te lleva a la meta.` : `${oneDecimal(s.runwayMonths, x.lang)} of your ${x.goal.target} months of runway. Trimming ${m(cut)} a month of burn gets you there.` })
     } else {
-      tips.push({ id: 'runway', tone: 'good', rank: 2, text: es ? `${s.runwayMonths.toFixed(1)} meses de runway: superas tu meta de ${x.goal.target}.` : `${s.runwayMonths.toFixed(1)} months of runway: past your ${x.goal.target}-month goal.` })
+      tips.push({ id: 'runway', tone: 'good', rank: 2, text: es ? `${oneDecimal(s.runwayMonths, x.lang)} meses de runway: superas tu meta de ${x.goal.target}.` : `${oneDecimal(s.runwayMonths, x.lang)} months of runway: past your ${x.goal.target}-month goal.` })
     }
     if (s.ltvToCac !== null) {
       tips.push(
         s.ltvToCac < 3
-          ? { id: 'ltv', tone: 'warn', rank: 1, text: es ? `LTV:CAC es ${s.ltvToCac.toFixed(1)}. Por debajo de 3 suele significar que adquirir clientes cuesta demasiado: revisa los canales de marketing.` : `LTV:CAC is ${s.ltvToCac.toFixed(1)}. Under 3 usually means customers cost too much to acquire: review your marketing channels.` }
-          : { id: 'ltv', tone: 'good', rank: 3, text: es ? `LTV:CAC de ${s.ltvToCac.toFixed(1)}: cada dólar en adquisición vuelve ${s.ltvToCac.toFixed(1)} veces.` : `LTV:CAC of ${s.ltvToCac.toFixed(1)}: every dollar on acquisition comes back ${s.ltvToCac.toFixed(1)} times.` },
+          ? { id: 'ltv', tone: 'warn', rank: 1, text: es ? `LTV:CAC es ${oneDecimal(s.ltvToCac, x.lang)}. Por debajo de 3 suele significar que adquirir clientes cuesta demasiado: revisa los canales de marketing.` : `LTV:CAC is ${oneDecimal(s.ltvToCac, x.lang)}. Under 3 usually means customers cost too much to acquire: review your marketing channels.` }
+          : { id: 'ltv', tone: 'good', rank: 3, text: es ? `LTV:CAC de ${oneDecimal(s.ltvToCac, x.lang)}: cada dólar en adquisición vuelve ${oneDecimal(s.ltvToCac, x.lang)} veces.` : `LTV:CAC of ${oneDecimal(s.ltvToCac, x.lang)}: every dollar on acquisition comes back ${oneDecimal(s.ltvToCac, x.lang)} times.` },
       )
     }
     if (s.paybackMonths !== null && s.paybackMonths > 12) {
-      tips.push({ id: 'payback', tone: 'warn', rank: 2, text: es ? `Recuperar lo que cuesta un cliente toma ${s.paybackMonths.toFixed(1)} meses. Menos de 12 es lo sano.` : `Paying back a customer's CAC takes ${s.paybackMonths.toFixed(1)} months. Under 12 is healthy.` })
+      tips.push({ id: 'payback', tone: 'warn', rank: 2, text: es ? `Recuperar lo que cuesta un cliente toma ${oneDecimal(s.paybackMonths, x.lang)} meses. Menos de 12 es lo sano.` : `Paying back a customer's CAC takes ${oneDecimal(s.paybackMonths, x.lang)} months. Under 12 is healthy.` })
     }
     const software = s.burnByCategory.find((c) => c.category === 'software')
     if (software && software.share > 0.15) {
@@ -99,7 +99,7 @@ export function dailyTips(x: TipInput): Tip[] {
       const spend90 = sumBy(x.entries, addDays(x.today, -89), x.today, () => true) / 3
       const months = spend90 > 0 ? x.wealth.liquid / spend90 : 0
       if (spend90 > 0 && months < 3) {
-        tips.push({ id: 'emergency', tone: 'warn', rank: 2, text: es ? `Tienes ${months.toFixed(1)} meses de gastos en efectivo. Lo recomendado es al menos 3 antes de invertir.` : `You have ${months.toFixed(1)} months of spending in cash. Aim for at least 3 before investing.` })
+        tips.push({ id: 'emergency', tone: 'warn', rank: 2, text: es ? `Tienes ${oneDecimal(months, x.lang)} meses de gastos en efectivo. Lo recomendado es al menos 3 antes de invertir.` : `You have ${oneDecimal(months, x.lang)} months of spending in cash. Aim for at least 3 before investing.` })
       }
     }
     if (mode === 'family' && x.goal.members?.length) {

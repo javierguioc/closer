@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 
 import { isoToday } from '@/lib/demo'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatPercent } from '@/lib/money'
 import { GOAL_MODES, goalMode, KINDS_BY_MODE, type Currency, type Goal, type GoalKind, type GoalMode } from '@/lib/types'
 
 import { useCloser } from './closer-context'
@@ -102,7 +102,7 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
         ))}
       </div>
       <AnimatePresence mode="wait">
-        <motion.div key={step} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.25 }}>
+        <motion.div key={step} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }} transition={{ duration: 0.25 }}>
           {step === 0 && (
             <>
               <h1 className="text-3xl font-black tracking-tight">{t.pickMode}</h1>
@@ -203,9 +203,9 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
               <p className="text-sm text-muted">{t.pledgeHelp}</p>
               <label className="block space-y-1.5">
                 <span className="flex justify-between text-sm text-muted">
-                  {t.pledgeShare} <b className="text-ink">{(pledge * 100).toFixed(1)}%{mode === 'startup' ? '' : ` · ${m(target * 0.1 * pledge)} / 10%`}</b>
+                  {t.pledgeShare} <b className="text-ink">{formatPercent(pledge, lang)}{mode === 'startup' ? '' : ` · ${m(target * 0.1 * pledge)} / 10%`}</b>
                 </span>
-                <input type="range" min={0} max={0.1} step={0.005} value={pledge} onChange={(e) => setPledge(Number(e.target.value))} className="w-full" aria-label={t.pledge} aria-valuetext={`${(pledge * 100).toFixed(1)}%`} />
+                <input type="range" min={0} max={0.1} step={0.005} value={pledge} onChange={(e) => setPledge(Number(e.target.value))} className="w-full" aria-label={t.pledge} aria-valuetext={`${formatPercent(pledge, lang)}`} />
               </label>
               <label className="block space-y-1.5">
                 <span className="text-sm text-muted">{t.cause}</span>

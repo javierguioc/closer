@@ -112,6 +112,22 @@ and incomes, in English and Spanish, sent to the live app.
   food right after the user moved "Lunch at Rosa's" to fun. Now a clear match in your own history
   wins over the model, and the app says so on the entry: "Learned from your «Lunch at Rosa's»".
 
+Then I stopped testing sentences and tested the app. `scripts/e2e-live.mjs` opens a real Chrome, walks
+20 journeys on a computer and a phone, and checks the figures on screen. The first run passed 38 of 51
+checks. Two of the bugs it led to could never show up in a unit test:
+- **A proposal with no Confirm button.** "Lunch 14 and uber 9 on my card" came back with its proposal
+  only 3 times out of 8. Nova Lite wrote the right JSON and closed it with `]` instead of `}`, so my
+  parser threw the whole action away and kept the sentence that says "would you like to confirm?".
+  The parser now closes what is open. If an answer asks for a yes and carries no action, the rules
+  engine's own reading takes its place. After the fix, 40 out of 40 commands came with their button.
+- **A correction forgotten under load.** Titan embeds one text per call, and my account allows 60 calls
+  a minute. I was sending the 15 categories plus up to 60 past notes, so one sentence on a cold server
+  could use up the minute. Now the category vectors ship with the app, only the past notes that could
+  change the answer are compared (8 at most), and if Titan is busy, matching words decide.
+
+The last run: **56 of 56 checks, in 14 seconds**. The lesson: **count the calls, not the tokens.** The
+bill was a few cents, and the quota was still the thing that broke.
+
 ## A tip for the builder community
 
 **Make your AI propose, and let your code decide.**
@@ -187,8 +203,9 @@ mine, so its other charges are left out.
   - there are no bank connections or statement import;
   - family mode shares one goal inside one account, not across several sign-ins.
 - **Proof:**
-  - 210 automated tests on every push;
+  - 220 automated tests on every push;
   - 12/12 live AI checks (`npm run smoke:ai`);
+  - 56/56 checks in 20 journeys through the live app (`npm run e2e:live`);
   - the labelled evaluation (`docs/proof/`);
   - 36 of 37 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.
 

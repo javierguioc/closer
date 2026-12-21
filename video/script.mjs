@@ -158,7 +158,7 @@ export const CAPTION_FIXES = [
   ['point five five similar', '0.55 similar'],
   ['point one five to food', '0.15 to food'],
   ['two hundred dollars', '$200'],
-  ['Over two hundred automated tests', '210 automated tests'],
+  ['Over two hundred automated tests', '220 automated tests'],
   ['twelve live AI checks', '12 live AI checks'],
   ['a ninety percent range', 'a 90% range'],
 ]

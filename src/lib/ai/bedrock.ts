@@ -9,11 +9,19 @@ import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type La
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
-import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, runwayFacts, isInvestingQuestion, readAgentReply } from './agent'
+import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
+import { LocalAi } from './local'
+import { relevantMemory, sameWords } from './memory'
+import prototypes from './prototypes.json'
 import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
 const DEFAULT_MODEL = 'us.amazon.nova-lite-v1:0'
 const DEFAULT_EMBED = 'amazon.titan-embed-text-v2:0'
+// How long the user waits for each model, its retries included, before the rules answer instead. With
+// no limit, a throttled Bedrock kept retrying until the host cut the request (a 504, seen live).
+const MODEL_MS = 12_000
+const PHOTO_MS = 20_000
+const EMBED_MS = 4_000
 /** Cosine thresholds for the categorizer's memory of the user's own notes. */
 const MEMORY_SURE = 0.82
 const MEMORY_CLOSE = 0.5
@@ -46,29 +54,45 @@ Investing questions: the app puts the user's figures (net worth, liquid money, i
 }
 
 /** The two models the adapter talks to. Tests pass mocks; production leaves them to the environment. */
-export type BedrockModels = { model: LanguageModel; embedder: EmbeddingModel }
+export type BedrockModels = { model: LanguageModel; embedder: EmbeddingModel; known?: Map<string, number[]> }
 
 function bedrockModels(): BedrockModels {
   const bedrock = createAmazonBedrock({
     region: process.env.BEDROCK_REGION ?? process.env.AWS_REGION ?? 'us-east-1',
     credentialProvider: fromNodeProviderChain(),
   })
+  const embedId = process.env.AI_EMBED_MODEL_ID ?? DEFAULT_EMBED
   return {
     model: bedrock(process.env.BEDROCK_MODEL_ID ?? process.env.AI_MODEL_ID ?? DEFAULT_MODEL),
-    embedder: bedrock.embedding(process.env.AI_EMBED_MODEL_ID ?? DEFAULT_EMBED),
+    embedder: bedrock.embedding(embedId),
+    known: knownVectors(embedId),
   }
+}
+
+/** The general categories' vectors, computed once per model (scripts/embed-prototypes.mjs). */
+export function knownVectors(model: string): Map<string, number[]> {
+  if (model !== prototypes.model) return new Map()
+  return new Map(
+    Object.entries(prototypes.vectors).map(([text, packed]) => {
+      const bytes = Buffer.from(packed, 'base64')
+      return [text, Array.from({ length: bytes.length / 2 }, (_, i) => bytes.readInt16LE(i * 2) / 32767)]
+    }),
+  )
 }
 
 export class BedrockAi implements AiPort {
   readonly name = 'bedrock'
   private readonly model: LanguageModel
   private readonly embedder: EmbeddingModel
-  /** Embeddings already computed in this server instance: prototypes and repeated notes. */
+  private readonly rules = new LocalAi()
+  private readonly known: Map<string, number[]>
+  /** Embeddings already computed in this server instance: repeated notes. */
   private readonly cache = new Map<string, number[]>()
 
   constructor(models: BedrockModels = bedrockModels()) {
     this.model = models.model
     this.embedder = models.embedder
+    this.known = models.known ?? new Map()
   }
 
   async parse(text: string, lang: 'en' | 'es', examples: Example[]): Promise<ParsedEntry[]> {
@@ -77,6 +101,7 @@ export class BedrockAi implements AiPort {
       instructions: `You turn what a person says they spent or earned into entries. ${ENTRY_RULES}`,
       prompt: `Language: ${lang}. Input: """${text.slice(0, 500)}"""`,
       maxOutputTokens: 600,
+      abortSignal: AbortSignal.timeout(MODEL_MS),
       temperature: 0,
     })
     const entries = readEntries(out).map((e) =>
@@ -99,6 +124,7 @@ export class BedrockAi implements AiPort {
         },
       ],
       maxOutputTokens: 300,
+      abortSignal: AbortSignal.timeout(PHOTO_MS),
       temperature: 0,
     })
     const [first] = readEntries(out)
@@ -114,7 +140,7 @@ export class BedrockAi implements AiPort {
   private async categorizeFrom(notes: string[], examples: Example[]): Promise<{ category: Category; confidence: number; memory: boolean; from?: string }[]> {
     if (notes.length === 0) return []
     const protoKeys = Object.keys(CATEGORY_PROTOTYPES) as SpendCategory[]
-    const memory = examples.slice(0, 60)
+    const memory = relevantMemory(notes, examples)
     const vectors = await this.embed([
       ...notes,
       ...protoKeys.map((k) => CATEGORY_PROTOTYPES[k]),
@@ -154,10 +180,13 @@ export class BedrockAi implements AiPort {
       instructions: agentRules(s.lang),
       prompt: `Snapshot: ${JSON.stringify(s)}\nConversation so far: ${JSON.stringify(history.slice(-6))}\nUser: """${message.slice(0, 400)}"""`,
       maxOutputTokens: 700,
+      abortSignal: AbortSignal.timeout(MODEL_MS),
       temperature: 0.3,
     })
-    const reply = educationOnly(message, readAgentReply(text, s))
-    reply.answer = withoutDoneClaims(withoutPraise(reply.answer), reply.actions.length > 0, s.lang)
+    const read = readAgentReply(text, s)
+    // The rules read the message too, and their proposal stands in when the model's went missing.
+    const reply = educationOnly(message, withItsProposal(read, await this.rules.agent(message, s)))
+    reply.answer = withoutInventedMoney(withoutDoneClaims(withoutPraise(reply.answer), reply.actions.length > 0, s.lang), message, reply.actions, s)
     if (isInvestingQuestion(message) && s.mode !== 'startup' && reply.answer) reply.answer = `${investingFacts(s)} ${compoundingNote(s.lang)} ${educationAnswer(reply.answer, s.lang)}`
     const runway = runwayFacts(message, s)
     if (runway) Object.assign(reply, { answer: `${runway} ${withoutOwnFigures(reply.answer)}`.trim(), actions: [] })
@@ -175,7 +204,8 @@ export class BedrockAi implements AiPort {
    */
   private async refine(entries: ParsedEntry[], examples: Example[]): Promise<ParsedEntry[]> {
     const expenses = entries.filter((e) => e.kind === 'expense')
-    if (expenses.length === 0) return entries
+    // Embeddings only when they can change something: a past note worth comparing, or a doubt.
+    if (expenses.every((e) => e.confidence >= UNSURE) && relevantMemory(expenses.map((e) => e.note), examples).length === 0) return entries
     try {
       const cats = await this.categorizeFrom(expenses.map((e) => e.note), examples)
       expenses.forEach((e, i) => {
@@ -189,20 +219,27 @@ export class BedrockAi implements AiPort {
         }
       })
     } catch (e) {
-      // The embeddings are a refinement: the LLM's categories stand without them.
+      // Without embeddings the LLM's categories stand, except where the user's own words settle it:
+      // a correction is never forgotten because the embedding model is busy.
+      for (const entry of expenses) {
+        const past = sameWords(entry.note, examples)
+        if (!past || past.category === entry.category) continue
+        Object.assign(entry, { category: past.category, learnedFrom: past.note, confidence: Math.max(entry.confidence, 0.8) })
+      }
       console.warn('refine skipped', e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : e)
     }
     return entries
   }
 
   private async embed(values: string[]): Promise<number[][]> {
-    const missing = [...new Set(values.filter((v) => !this.cache.has(v)))]
+    const missing = [...new Set(values.filter((v) => !this.known.has(v) && !this.cache.has(v)))]
     if (missing.length) {
-      const { embeddings } = await embedMany({ model: this.embedder, values: missing, maxParallelCalls: 4 })
+      const { embeddings } = await embedMany({ model: this.embedder, values: missing, maxParallelCalls: 4, abortSignal: AbortSignal.timeout(EMBED_MS) })
       missing.forEach((v, i) => this.cache.set(v, embeddings[i]))
-      if (this.cache.size > 2_000) this.cache.clear()
     }
-    return values.map((v) => this.cache.get(v)!)
+    const out = values.map((v) => this.known.get(v) ?? this.cache.get(v)!)
+    if (this.cache.size > 2_000) this.cache.clear()
+    return out
   }
 }
 

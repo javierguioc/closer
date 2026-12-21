@@ -93,7 +93,7 @@ function Main() {
       {mode === 'demo' && (
         <div role="note" className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-2 text-xs text-amber-100">
           <span>{goal?.mode === 'family' ? t.demoBannerFamily : goal?.mode === 'startup' ? t.demoBannerStartup : t.demoBanner}</span>
-          <button onClick={exit} className={`shrink-0 rounded-md font-semibold underline ${focusRing}`}>
+          <button onClick={exit} className={`-my-1 -mr-2 min-h-9 shrink-0 rounded-md px-2 font-semibold underline ${focusRing}`}>
             {t.exitDemo}
           </button>
         </div>

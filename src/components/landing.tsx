@@ -27,7 +27,7 @@ import { useEffect, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { REPO_URL } from '@/app/site'
 import { demoHeadline } from '@/lib/demo'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatPercent } from '@/lib/money'
 import { nextThemePref, readThemePref, resolveTheme, THEME_KEY, type ThemePref } from '@/lib/theme'
 
 import { useCloser } from './closer-context'
@@ -132,7 +132,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
   const { t, lang, startDemo } = useCloser()
   // The example card is Alex's own demo, computed, so the landing, the demo and the video agree.
   const hero = demoHeadline()
-  const heroPct = `${(hero.ratio * 100).toFixed(1)}%`
+  const heroPct = formatPercent(hero.ratio, lang)
   const heroToday = formatMoney(hero.today, 'USD', lang)
   const link = `rounded-md text-sm text-muted transition hover:text-ink ${focusRing}`
 
@@ -245,7 +245,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
                 </ul>
                 <button
                   onClick={() => void startDemo(c.mode === 'personal' ? 'alex' : (c.mode as 'family' | 'startup'))}
-                  className={`mt-4 inline-flex items-center gap-1.5 self-start rounded-xl text-sm font-semibold text-brand-2 hover:underline ${focusRing}`}
+                  className={`-mb-2 mt-2 inline-flex min-h-9 items-center gap-1.5 self-start rounded-xl text-sm font-semibold text-brand-2 hover:underline ${focusRing}`}
                 >
                   {t.tryThis} <ArrowRight size={15} aria-hidden />
                 </button>

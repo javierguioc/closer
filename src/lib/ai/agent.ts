@@ -2,7 +2,7 @@
 // own, amounts finite and sane, categories and kinds from the list. Anything else is dropped, so
 // a confused (or manipulated) model can at worst propose nothing.
 import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category } from '../types'
-import { formatMoney } from '../money'
+import { formatMoney, parseAmounts } from '../money'
 import { CATEGORY_META } from '../categories'
 import type { AgentAction, Snapshot } from './port'
 
@@ -70,9 +70,9 @@ export function sanitizeActions(raw: unknown, s: Snapshot): AgentAction[] {
 export function readAgentReply(out: string, s: Snapshot): { answer: string; actions: AgentAction[] } {
   const start = out.indexOf('{')
   if (start >= 0) {
-    // The first balanced object (prose with its own braces may follow it), then the same text with
+    // The first whole object (prose with its own braces may follow it), then the same text with
     // the usual model slips repaired: code fences and trailing commas.
-    const object = balanced(out, start)
+    const object = firstObject(out, start)
     for (const candidate of [object, object?.replace(/,\s*([}\]])/g, '$1')]) {
       if (!candidate) continue
       try {
@@ -97,20 +97,77 @@ export function readAgentReply(out: string, s: Snapshot): { answer: string; acti
   return { answer: out.trim().slice(0, 1200), actions: [] }
 }
 
-/** The text of the JSON object that opens at `start`, braces inside strings ignored; null if it never closes. */
-function balanced(out: string, start: number): string | null {
-  let depth = 0
+/**
+ * The text of the JSON object that opens at `start`, brackets inside strings ignored; null if it was
+ * cut off. A closing bracket of the wrong kind becomes the one that was due: measured on the live app
+ * (2026-12-21), Nova Lite ended a perfect proposal with «]}]]» instead of «]}]}» in most answers to
+ * «lunch 14 and uber 9 on my card», and the whole proposal was lost with it.
+ */
+function firstObject(out: string, start: number): string | null {
+  const due: string[] = []
+  let text = ''
   let inString = false
   for (let i = start; i < out.length; i++) {
     const c = out[i]
     if (inString) {
-      if (c === '\\') i++
+      if (c === '\\') text += out[i++]
       else if (c === '"') inString = false
-    } else if (c === '"') inString = true
-    else if (c === '{') depth++
-    else if (c === '}' && --depth === 0) return out.slice(start, i + 1)
+      text += out[i] ?? ''
+      continue
+    }
+    if (c === '"') inString = true
+    else if (c === '{') due.push('}')
+    else if (c === '[') due.push(']')
+    else if (c === '}' || c === ']') {
+      text += due.pop()
+      if (due.length === 0) return text
+      continue
+    }
+    text += c
   }
   return null
+}
+
+const MOVES = new Set<AgentAction['type']>(['add_entries', 'transfer', 'add_account', 'update_balance'])
+/** Whether a reply carries something for the user to confirm (opening a screen is not). */
+export const proposes = (actions: AgentAction[]): boolean => actions.some((a) => MOVES.has(a.type))
+
+const ASKS_TO_CONFIRM = /\bconfirm(?:ed|ing|s|a|as|ar|arlo|ado|e|es)?\b|\bconf[ií]rma\w*|\blet'?s (?:add|log|record|update|move|transfer)\b/i
+/**
+ * An answer that asks for a «yes» must come with the button that gives it. When the model talks about
+ * confirming but proposed nothing, the rules' own reading of the message takes its place; when the
+ * rules find nothing either, the sentences that ask for a confirmation go.
+ */
+export function withItsProposal<R extends { answer: string; actions: AgentAction[] }>(reply: R, rules: { answer: string; actions: AgentAction[] }): R {
+  if (proposes(reply.actions) || !ASKS_TO_CONFIRM.test(reply.answer)) return reply
+  if (proposes(rules.actions)) return { ...reply, answer: rules.answer, actions: rules.actions }
+  const kept = sentences(reply.answer).filter((x) => !ASKS_TO_CONFIRM.test(x)).join('').trim()
+  return { ...reply, answer: kept || rules.answer }
+}
+
+/** Every number the app gave the model, or the user said, or the proposal carries. */
+function known(message: string, actions: AgentAction[], s: Snapshot): number[] {
+  const found = parseAmounts(message).map((a) => a.value)
+  const walk = (v: unknown): void => {
+    if (typeof v === 'number') found.push(Math.abs(v))
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk)
+  }
+  walk(s)
+  walk(actions)
+  for (const a of actions) if (a.type === 'add_entries') found.push(a.entries.reduce((sum, e) => sum + e.amount, 0))
+  return found
+}
+
+/** Beside a proposal, a sentence with an amount of money nobody gave («you've earned $240.92 from your
+ *  Bitcoin», seen live) is dropped: what the user is about to confirm never sits next to a made-up figure. */
+export function withoutInventedMoney(answer: string, message: string, actions: AgentAction[], s: Snapshot): string {
+  if (!proposes(actions)) return answer
+  const real = known(message, actions, s)
+  const kept = sentences(answer)
+    .filter((x) => parseAmounts(x).every((a) => !x.slice(a.start, a.end).startsWith('$') || real.some((n) => Math.abs(n - a.value) < 1)))
+    .join('')
+    .trim()
+  return kept || (s.lang === 'es' ? 'Esta es la propuesta: nada se mueve hasta que confirmes.' : 'Here is the proposal: nothing moves until you confirm.')
 }
 
 /** An investing question gets education only: whatever the model proposed, nothing is moved. A
