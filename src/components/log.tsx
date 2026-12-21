@@ -3,7 +3,7 @@
 // picked below (remembered for next time), with the #labels read out of the text; or a receipt photo;
 // or said out loud (the browser's speech recognition writes it into the box, src/lib/speech.ts).
 import { AnimatePresence, motion } from 'motion/react'
-import { Camera, Check, Loader2, Mic, Send, Square, X } from 'lucide-react'
+import { Brain, Camera, Check, Loader2, Mic, Send, Square, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { splitTags } from '@/lib/accounts'
@@ -17,7 +17,7 @@ import { CATEGORIES, type Category, type EntrySource, type ParsedEntry } from '@
 import { callAi, useCloser } from './closer-context'
 import { Button, Card, focusRing } from './ui'
 
-type Pending = ParsedEntry & { source: EntrySource; tags?: string[] }
+type Pending = ParsedEntry & { source: EntrySource; tags?: string[]; corrected?: boolean }
 type Note = { text: string; tone: 'info' | 'error' }
 
 const LAST_ACCOUNT = 'closer.lastAccount'
@@ -38,6 +38,8 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
   const [shot, setShot] = useState<string | null>(null)
   // What the last «Add» did to today's progress, shown where you logged: the ring is out of sight.
   const [moved, setMoved] = useState<number | null>(null)
+  // The corrections just added: the categorizer reads them back as the user's history next time.
+  const [remembered, setRemembered] = useState<{ note: string; category: Category }[]>([])
   useEffect(() => () => void (shot && URL.revokeObjectURL(shot)), [shot])
   const fileRef = useRef<HTMLInputElement>(null)
   const hintId = useId()
@@ -60,6 +62,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     setBusy('text')
     setNote(null)
     setMoved(null)
+    setRemembered([])
     try {
       const { text: words, tags } = splitTags(text)
       const res = await callAi<{ entries: ParsedEntry[]; fallback?: boolean }>('/api/ai/parse', mode, {
@@ -82,6 +85,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     setBusy('photo')
     setNote(null)
     setMoved(null)
+    setRemembered([])
     try {
       const form = new FormData()
       form.set('image', await shrink(file))
@@ -112,6 +116,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
       setText('')
       setNote(null)
       setMoved(before)
+      setRemembered(pending.filter((p) => p.corrected && p.kind === 'expense' && p.note).map((p) => ({ note: p.note, category: p.category })))
       onAdded?.()
     } catch {
       setNote({ text: t.errorGeneric, tone: 'error' })
@@ -141,6 +146,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     recognition.current = r
     setNote(null)
     setMoved(null)
+    setRemembered([])
     setListening(true)
     r.start()
   }
@@ -252,6 +258,19 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
       </div>
 
       <AnimatePresence>
+        {remembered.length > 0 && pending.length === 0 && (
+          <motion.p key="remembered" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="status" className="mt-3 flex items-center gap-2 rounded-2xl border border-emerald-300/25 bg-emerald-300/5 px-3 py-2 text-sm">
+            <Brain size={16} className="shrink-0 text-emerald-300" aria-hidden />
+            <span>
+              {remembered
+                .map((r) => t.willRemember.replace('{note}', r.note).replace('{category}', lang === 'es' ? CATEGORY_META[r.category].es : CATEGORY_META[r.category].en))
+                .join(' ')}
+            </span>
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {moved !== null && derived && pending.length === 0 && (
           <motion.p
             key="moved"
@@ -282,11 +301,11 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${p.confidence < 0.6 ? 'border-amber-300/40 bg-amber-300/5' : 'border-fill/10 bg-fill/5'}`}
+                className={`flex flex-wrap items-center gap-2 rounded-2xl border px-3 py-2 ${p.confidence < 0.6 ? 'border-amber-300/40 bg-amber-300/5' : 'border-fill/10 bg-fill/5'}`}
               >
                 <select
                   value={p.category}
-                  onChange={(e) => setPending((all) => all.map((x, j) => (j === i ? { ...x, category: e.target.value as Category, confidence: 1 } : x)))}
+                  onChange={(e) => setPending((all) => all.map((x, j) => (j === i ? { ...x, category: e.target.value as Category, confidence: 1, corrected: true, learnedFrom: undefined } : x)))}
                   className={`max-w-28 rounded-lg bg-transparent text-sm outline-none ${focusRing}`}
                   aria-label={`${t.category}: ${p.note}`}
                   title={p.confidence < 0.6 ? t.confirmCheck : undefined}
@@ -315,6 +334,12 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
                 <button onClick={() => setPending((all) => all.filter((_, j) => j !== i))} className={`rounded-md text-muted hover:text-rose-300 ${focusRing}`} aria-label={`${t.remove}: ${p.note}`}>
                   <X size={16} aria-hidden />
                 </button>
+                {(p.learnedFrom || p.corrected) && (
+                  <span className="flex basis-full items-center gap-1.5 text-[11px] text-emerald-300/90">
+                    <Brain size={12} aria-hidden />
+                    {p.corrected ? t.categoryChanged : t.learnedFrom.replace('{note}', p.learnedFrom ?? '')}
+                  </span>
+                )}
               </motion.div>
             ))}
             <Button onClick={() => void confirm()} className="w-full" disabled={busy === 'save'}>

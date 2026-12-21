@@ -152,6 +152,13 @@ describe('the AI port, offline adapter', () => {
   it('learns from the user’s own past choices', async () => {
     const [e] = await ai.parse('corrientazo donde doña rosa 14 mil', 'es', [{ note: 'doña rosa', category: 'fun' }])
     expect(e.category).toBe('fun')
+    expect(e.learnedFrom).toBe('doña rosa')
+    const [plain] = await ai.parse('uber 12 mil', 'es', [{ note: 'doña rosa', category: 'fun' }])
+    expect(plain.learnedFrom).toBeUndefined()
+    // Agreeing with the general rules taught nothing: no «learned from».
+    const [same] = await ai.parse('uber al centro 12 mil', 'es', [{ note: 'uber casa', category: 'transport' }])
+    expect(same).toMatchObject({ category: 'transport' })
+    expect(same.learnedFrom).toBeUndefined()
   })
 
   it('never pretends to read a receipt', async () => {

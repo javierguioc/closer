@@ -111,7 +111,7 @@ export class BedrockAi implements AiPort {
   }
 
   /** The categorizer, saying where each answer came from: the user's own history, or the general categories. */
-  private async categorizeFrom(notes: string[], examples: Example[]): Promise<{ category: Category; confidence: number; memory: boolean }[]> {
+  private async categorizeFrom(notes: string[], examples: Example[]): Promise<{ category: Category; confidence: number; memory: boolean; from?: string }[]> {
     if (notes.length === 0) return []
     const protoKeys = Object.keys(CATEGORY_PROTOTYPES) as SpendCategory[]
     const memory = examples.slice(0, 60)
@@ -125,10 +125,10 @@ export class BedrockAi implements AiPort {
     const memVecs = vectors.slice(notes.length + protoKeys.length)
 
     return noteVecs.map((v, i) => {
-      let best: { category: Category; score: number } = { category: 'other', score: -1 }
+      let best: { category: Category; score: number; note: string } = { category: 'other', score: -1, note: '' }
       memVecs.forEach((m, j) => {
         const score = cosineSimilarity(v, m)
-        if (score > best.score) best = { category: memory[j].category, score }
+        if (score > best.score) best = { category: memory[j].category, score, note: memory[j].note }
       })
       let proto: { category: Category; score: number } = { category: 'other', score: -1 }
       protoVecs.forEach((p, j) => {
@@ -139,7 +139,7 @@ export class BedrockAi implements AiPort {
       // decides, and so does one clearly closer than any category. Titan v2 scores
       // «corrientazo donde doña rosa» 0.55 against «almuerzo donde doña rosa» and 0.15 against food.
       if (best.score >= MEMORY_SURE || (best.score >= MEMORY_CLOSE && best.score - proto.score >= MEMORY_MARGIN)) {
-        return { category: best.category, confidence: Math.min(0.97, Math.max(0.6, best.score)), memory: true }
+        return { category: best.category, confidence: Math.min(0.97, Math.max(0.6, best.score)), memory: true, from: best.note }
       }
       // Then the category prototypes, with the keyword guess as a tie-breaker.
       const keyword = guessCategory(notes[i])
@@ -166,8 +166,10 @@ export class BedrockAi implements AiPort {
   }
 
   /**
-   * Model categories, overruled by the user's own history when it is surer (that is how a correction
-   * is learned). The general categories only decide when the model itself is unsure: measured on the
+   * Model categories, overruled by the user's own history whenever it clearly matches (that is how a
+   * correction is learned: measured on the live app, a sure model kept filing «corrientazo donde doña
+   * rosa» as food after the user had filed «almuerzo donde doña rosa» as fun, because the model's 0.95
+   * beat the memory's 0.6). The general categories only decide when the model itself is unsure: measured on the
    * live app, they turned «droguería» and «mercado en el éxito» into shopping and «rent» into bills
    * (scripts/eval-parse.mjs).
    */
@@ -177,13 +179,18 @@ export class BedrockAi implements AiPort {
     try {
       const cats = await this.categorizeFrom(expenses.map((e) => e.note), examples)
       expenses.forEach((e, i) => {
-        if (cats[i].confidence > e.confidence && (cats[i].memory || e.confidence < UNSURE)) {
+        const decided = e.category !== cats[i].category || e.confidence < UNSURE
+        if (cats[i].memory || (cats[i].confidence > e.confidence && e.confidence < UNSURE)) {
+          // Said in the app («learned from your …») only when the user's history changed the answer
+          // or settled a doubt: agreeing with a sure model taught nothing.
+          if (cats[i].memory && cats[i].from && decided) e.learnedFrom = cats[i].from
           e.category = cats[i].category
           e.confidence = Math.max(e.confidence, Math.min(0.95, cats[i].confidence))
         }
       })
-    } catch {
+    } catch (e) {
       // The embeddings are a refinement: the LLM's categories stand without them.
+      console.warn('refine skipped', e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : e)
     }
     return entries
   }

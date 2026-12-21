@@ -46,13 +46,16 @@ export class LocalAi implements AiPort {
       const note = cleanNote(piece.slice(0, amounts[0].start) + ' ' + piece.slice(amounts[0].end))
       const income = INCOME_WORDS.test(piece)
       const learned = fromExamples(note, examples)
-      const guess = learned ?? guessCategory(note || piece)
+      const general = guessCategory(note || piece)
+      const guess = learned ?? general
       out.push({
         amount,
         note: note || (income ? 'Income' : 'Expense'),
         kind: income ? 'income' : 'expense',
         category: income ? 'income' : guess.category,
         confidence: Math.min(0.85, guess.confidence),
+        // Only when the user's history changed the answer the general rules give.
+        ...(learned && !income && learned.category !== general.category ? { learnedFrom: learned.from } : {}),
       })
     }
     return out
@@ -63,7 +66,10 @@ export class LocalAi implements AiPort {
   }
 
   async categorize(notes: string[], examples: Example[]) {
-    return notes.map((n) => fromExamples(n, examples) ?? guessCategory(n))
+    return notes.map((n) => {
+      const learned = fromExamples(n, examples)
+      return learned ? { category: learned.category, confidence: learned.confidence } : guessCategory(n)
+    })
   }
 
   // The rules read one message at a time; the history is for the model.
@@ -383,7 +389,7 @@ function fromExamples(note: string, examples: Example[]) {
   const words = new Set(note.toLowerCase().split(/\W+/u).filter((w) => w.length > 2))
   for (const ex of examples) {
     if (ex.note.toLowerCase().split(/\W+/u).some((w) => words.has(w))) {
-      return { category: ex.category, confidence: 0.8 }
+      return { category: ex.category, confidence: 0.8, from: ex.note }
     }
   }
   return null

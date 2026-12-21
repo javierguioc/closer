@@ -108,6 +108,20 @@ describe('BedrockAi.parse', () => {
     const [e] = await ai.parse(`${note} 14 mil`, 'es', [{ note: 'doña rosa', category: 'fun' }])
     expect(e.category).toBe('fun')
     expect(e.confidence).toBeCloseTo(0.95)
+    // The app says where it came from: «Learned from your “doña rosa”».
+    expect(e.learnedFrom).toBe('doña rosa')
+  })
+
+  it('the user’s correction wins over a sure model (live: «doña rosa» stayed food after the user chose fun)', async () => {
+    // Titan v2's real shape: cos(note, memory) ≈ 0.55, cos(note, food) ≈ 0.15.
+    const note = 'corrientazo donde doña rosa'
+    const model = llm(`[{"amount": 12000, "note": "${note}", "kind": "expense", "category": "food", "confidence": 0.95}]`)
+    const ai = new BedrockAi({
+      model,
+      embedder: embedder({ [note]: add(axis(FREE_A), cat('food', 0.15)), 'almuerzo donde doña rosa': axis(FREE_A) }),
+    })
+    const [e] = await ai.parse(`${note} 12 mil`, 'es', [{ note: 'almuerzo donde doña rosa', category: 'fun' }])
+    expect(e).toMatchObject({ category: 'fun', learnedFrom: 'almuerzo donde doña rosa' })
   })
 
   it('a confident LLM category is not overridden by a weaker embedding guess', async () => {
@@ -115,6 +129,7 @@ describe('BedrockAi.parse', () => {
     const ai = new BedrockAi({ model, embedder: embedder({ tinto: cat('transport') }) })
     const [e] = await ai.parse('tinto 9 mil', 'es', [])
     expect(e).toMatchObject({ category: 'food', confidence: 0.95 })
+    expect(e.learnedFrom).toBeUndefined()
   })
 
   it('a confident LLM category is not replaced by a general category (eval: droguería is health)', async () => {

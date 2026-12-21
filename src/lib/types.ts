@@ -159,4 +159,6 @@ export type ParsedEntry = {
   kind: EntryKind
   /** 0–1: how sure the reader is. Below 0.6 the UI asks the user to check. */
   confidence: number
+  /** The user's own past note the category was learned from, when their history decided it. */
+  learnedFrom?: string
 }

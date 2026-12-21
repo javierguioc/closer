@@ -104,6 +104,13 @@ and incomes, in English and Spanish, sent to the live app.
   that held-out set, 100 % of amounts and of expense-or-income were right, and 95 % of categories.
   The one miss was "a birthday gift" filed as giving instead of shopping, and either answer is
   defensible.
+- **With a real user's history:** the app always sends the user's own past entries, and the same
+  sets scored 100 % with them, the birthday gift included, because that history files a gift as
+  shopping.
+- **What the eval missed:** a correction no longer stuck. The tuned model was so sure (0.95) that a
+  past note the user had re-filed (0.55 similar) never beat it, so "dinner at Rosa's" went back to
+  food right after the user moved "Lunch at Rosa's" to fun. Now a clear match in your own history
+  wins over the model, and the app says so on the entry: "Learned from your «Lunch at Rosa's»".
 
 ## A tip for the builder community
 
@@ -180,7 +187,7 @@ mine, so its other charges are left out.
   - there are no bank connections or statement import;
   - family mode shares one goal inside one account, not across several sign-ins.
 - **Proof:**
-  - 209 automated tests on every push;
+  - 210 automated tests on every push;
   - 12/12 live AI checks (`npm run smoke:ai`);
   - the labelled evaluation (`docs/proof/`);
   - 36 of 37 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.

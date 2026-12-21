@@ -64,6 +64,20 @@ const HELDOUT = [
 const heldout = args.includes('--heldout')
 const RUN = heldout ? HELDOUT : SET
 
+// --history sends what a real user's app sends: their own past notes and categories (the demo's
+// Alex, plus a few Spanish ones). It checks that the memory, which overrules the model when it
+// clearly matches, never pulls a right category wrong.
+const HISTORY = [
+  ['Groceries', 'food'], ['Metro', 'transport'], ['Tacos with the team', 'food'], ['Internet + phone', 'bills'],
+  ['Bakery', 'food'], ['Lunch at the corner place', 'food'], ['Uber to work', 'transport'], ['Sushi lunch', 'food'],
+  ['Bus card top-up', 'transport'], ['Coffee', 'food'], ['Salad bowl', 'food'], ['Concert tickets', 'fun'],
+  ['Movie night', 'fun'], ['Rent', 'home'], ['Streaming plan', 'fun'], ['Birthday gift', 'shopping'],
+  ['Pharmacy', 'health'], ['Headphones', 'shopping'], ['Weekend trip: cabin', 'fun'],
+  ['Almuerzo', 'food'], ['Mercado en el Éxito', 'food'], ['Arriendo', 'home'], ['Droguería', 'health'],
+  ['Tinto', 'food'], ['Gasolina', 'transport'], ['Netflix', 'fun'],
+].map(([note, category]) => ({ note, category }))
+const history = args.includes('--history')
+
 const headers = { 'content-type': 'application/json', 'x-closer-demo': '1', ...ownerHeaders(base) }
 const health = await (await fetch(`${base}/api/health`)).json().catch(() => ({}))
 const rows = []
@@ -76,7 +90,7 @@ let fallbacks = 0
 const started = Date.now()
 
 for (const [text, lang, want] of RUN) {
-  const res = await fetch(`${base}/api/ai/parse`, { method: 'POST', headers, body: JSON.stringify({ text, lang, examples: [] }) })
+  const res = await fetch(`${base}/api/ai/parse`, { method: 'POST', headers, body: JSON.stringify({ text, lang, examples: history ? HISTORY : [] }) })
   const body = await res.json().catch(() => ({}))
   if (res.status !== 200) throw new Error(`${res.status} on "${text}": ${JSON.stringify(body)}`)
   if (body.fallback) fallbacks += 1
@@ -114,9 +128,9 @@ console.log(`\n${summary.join('\n')}`)
 
 if (out) {
   const day = new Date().toISOString().slice(0, 10)
-  const md = `# Evaluation: words → entries${heldout ? ', held-out set' : ''} (${day})
+  const md = `# Evaluation: words → entries${heldout ? ', held-out set' : ''}${history ? ', with a user’s history' : ''} (${day})
 
-\`node scripts/eval-parse.mjs ${base}${heldout ? ' --heldout' : ''} --out ${out}\` sent ${RUN.length} labelled sentences (${items} expenses
+\`node scripts/eval-parse.mjs ${base}${heldout ? ' --heldout' : ''}${history ? ' --history' : ''} --out ${out}\` sent ${RUN.length} labelled sentences (${items} expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
 millones*) to ${/localhost/.test(base) ? 'a local server running the same code with the same Bedrock model (the live app\'s demo allowance for the day was used up), at its' : 'the live app\'s'} \`/api/ai/parse\`, the way the demo does, with no past entries to learn
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
