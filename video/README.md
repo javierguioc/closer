@@ -63,7 +63,7 @@ interfaces moving with the words), rebuilt here with our own code:
 (`npm run video:transcribe` then `npm run video:check`); v23 scores 100, with the reviewed items judged by a twenty-third independent review.
 
 **v24 (2026-12-22):** the builder on camera, in his own voice, for the opening, the aha moment and the
-close (27 of the 177 seconds); the narration around them was cut to stay under 3 minutes. No
+close (29 of the 177 seconds); the narration around them was cut to stay under 3 minutes. No
 vertical cut: the entry needs only the 16:9 video.
 
 ## Rules the video has to meet (from the official rules)
