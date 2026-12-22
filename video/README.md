@@ -9,8 +9,10 @@ repeatable. Judges can see how it was made, and anyone can rebuild it.
   file to change the video.**
 - [`voice.mjs`](voice.mjs): narrates each line with Amazon Polly (generative voice), one clip per
   line, so the captions are timed exactly. Unchanged lines are not sent again.
-  Where Javier has recorded himself ([`PRESENTER.md`](PRESENTER.md): the opening line after the hook
-  and the last line), his own voice replaces Polly's and his face sits in a round frame on the card.
+  Where Javier has recorded himself ([`PRESENTER.md`](PRESENTER.md): the opening, the aha moment
+  and the closing), his own voice replaces Polly's and his face sits in a round frame on the card.
+- [`backdrop.html`](backdrop.html): the animated background for the TV behind the builder while
+  recording those clips.
 - [`record.mjs`](record.mjs): Playwright and the installed Chrome record each scene: the live app
   driven by scripted clicks, or a motion card from [`scenes/card.html`](scenes/card.html), paced
   by the narration.

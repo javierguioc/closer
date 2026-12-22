@@ -1,37 +1,81 @@
-# Javier on camera: two short lines
+# On camera: the script, the backdrop and how to record
 
-The video can open and close with the builder on camera: his face in a round frame on the card, his
-own voice, his words as the captions. Polly narrates everything in between. Until the clips exist,
-Polly says those two lines too, so the video always builds.
+Three short clips of the builder, about 32 seconds in all: the opening, the aha moment and the
+closing. Amazon Polly narrates the demo in between. Until the clips exist, Polly says those lines
+too, so the video always builds.
 
-## What to say (English, about 5 seconds each)
+## The script (final, 2026-12-22)
 
-| Clip | When it plays | Say exactly |
-| --- | --- | --- |
-| `intro` | 0:12, right after the hook, on the «Don't just track expenses. Get closer.» card | **Hi, I'm Javier, and I built Closer. Don't just track expenses. Get closer.** |
-| `close` | the last line of the video, on the «Every day, closer.» card | **Every day, closer. Thanks for watching. Hashtag AWS Amplify Competition.** |
+Say it word for word: the captions use these words. Pause at every full stop.
 
-Say them a little slower than feels natural, and smile at the start of `intro`. Your accent is fine;
-it reads as real. If you want to change the words, change `say` in `PRESENTER` (`video/script.mjs`);
-the captions follow it.
+### 1. `intro`, about 13 seconds: opens the video
 
-The whole video must stay under 3 minutes: the two lines should each take 5 seconds or less. The
-check (`npm run video:check`, C2) says if it went over.
+> **I'm Javier, a software engineer. I wanted to manage my money better. Should I travel, buy an
+> apartment, or invest? I wanted to see how close I really was. So I built Closer.**
+
+- **Cómo suena:** «Aim Javier, a sóftuer enyiníer. Ai uónted tu mánach mai móni béder. Shud ai trável,
+  bai an apártment, or invést? Ai uónted tu si jau *clous* ai ríli uos. Sou ai bilt *clóuser*.»
+- **Qué significa:** Soy Javier, ingeniero de software. Quería manejar mejor mi dinero. ¿Viajo, compro
+  un apartamento o invierto? Quería ver qué tan cerca estaba de verdad. Por eso creé Closer.
+- Count the three options on your fingers.
+
+### 2. `aha`, about 8 seconds: the aha moment
+
+> **This was my aha moment. Closer didn't know that doña Rosa is a lunch place. So I taught it to
+> learn from you.**
+
+- **Cómo suena:** «Dis uos mai ajá móument. *Clóuser* dident nou dat doña Rosa is a lonch pleis. Sou ai
+  tot it tu lern from yu.»
+- **Qué significa:** Este fue mi momento «ajá». Closer no sabía que doña Rosa es un lugar de almuerzo.
+  Entonces le enseñé a aprender de ti.
+
+### 3. `close`, about 11 seconds: ends the video
+
+> **Closer isn't about having more money. It's about getting closer to what matters most: for you,
+> your family, or your startup. Every day, closer. Hashtag AWS Amplify Competition.**
+
+- **Cómo suena:** «*Clóuser* ísent abáut jáving mor móni. Its abáut guéting *clóuser* tu uát máters
+  moust: for yu, yur fámili, or yur stártap. Évri dei, *clóuser*. Jáshtag ei-dábliu-es ámplifai
+  competíshon.»
+- **Qué significa:** Closer no se trata de tener más dinero. Se trata de acercarte a lo que más
+  importa: para ti, tu familia o tu startup. Cada día, más cerca. Hashtag AWS Amplify Competition.
+- A short pause between «for you», «your family» and «your startup». The hashtag stays: the rules ask
+  for the competition to be named out loud.
+
+## The backdrop
+
+[`backdrop.html`](backdrop.html) is an animated background for a TV or a monitor behind you. The ring
+fills like the one in the app, and sits behind your head like a halo.
+
+![The ring, with Closer on one side and «Every day, closer.» on the other](backdrop.jpg)
+
+Connect the TV, open the file in Chrome and click it for full screen.
+
+| Key | What it does |
+| --- | --- |
+| 1 | The ring, with the middle free for you |
+| 2 | The big logo in the middle, when you stand to one side |
+| ↑ ↓ | Brightness |
+| Esc | Leaves full screen |
 
 ## How to record
 
-- A phone is enough. Hold it **horizontally**, at eye level, about an arm's length away. Only the
-  middle square of the frame is used (your face and shoulders), so keep your face centred.
-- Face a window or a lamp; no light behind you.
-- A quiet room. Hold the phone close enough that your voice is clear (or use earphones with a mic).
-- Leave a second of silence before and after you speak: the build trims it. One take per clip; record
-  a few and keep the best.
+- A phone is enough: **horizontal**, at eye level, about a metre from you, with the TV a metre behind.
+  Look at the camera, not at the screen, and keep your head in the middle of the ring.
+- A lamp or a window in front of you, with no reflection on the TV. A light or grey shirt stands out
+  from the dark backdrop.
+- Hold your finger on your face on the phone's screen to lock focus and exposure.
+- A quiet room, no music. A second of silence before and after you speak.
+- Got a sentence wrong? Say it again without stopping: the bad one is cut.
+- Record a 5-second test first. If the TV flickers or shows stripes, use 30 frames a second or move
+  the phone a little farther away.
 
 ## Where to put the files
 
-Copy them as `video/presenter/intro.mp4` and `video/presenter/close.mp4` (`.mov` from an iPhone also
-works). The folder is not committed: it is your personal media.
+Copy them as `video/presenter/intro.mp4`, `aha.mp4` and `close.mp4` (`.mov` from an iPhone also works).
+The folder is not committed: it is personal media.
 
-Then rebuild: `npm run video`. `voice.mjs` takes your voice from each clip (from the first to the last
-sound, levelled to the narration), `compose.mjs` puts your face in the round frame while you speak, and
-`transcribe.mjs` checks the captions against what you said.
+Then the video is cut again with `npm run video`. `voice.mjs` takes your voice from each clip (from the
+first to the last sound, levelled to the narration), `compose.mjs` puts you on screen while you speak,
+and `transcribe.mjs` checks the captions against what you said. The whole video must stay under 3
+minutes, so the narration around the three clips is shortened to fit when they arrive.

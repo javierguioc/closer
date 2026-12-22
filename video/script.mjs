@@ -137,8 +137,9 @@ export const SCENES = [
  * its own line, voiced by Polly, so the video always builds.
  */
 export const PRESENTER = [
-  { scene: '02-problem', line: 0, clip: 'intro', say: 'Hi, I’m Javier, and I built Closer. Don’t just track expenses. Get closer.' },
-  { scene: '13-close', line: 2, clip: 'close', say: 'Every day, closer. Thanks for watching. Hashtag AWS Amplify Competition.' },
+  { scene: '02-problem', line: 0, clip: 'intro', say: 'I’m Javier, a software engineer. I wanted to manage my money better. Should I travel, buy an apartment, or invest? I wanted to see how close I really was. So I built Closer.' },
+  { scene: '12-aha', line: 0, clip: 'aha', say: 'This was my aha moment. Closer didn’t know that doña Rosa is a lunch place. So I taught it to learn from you.' },
+  { scene: '13-close', line: 2, clip: 'close', say: 'Closer isn’t about having more money. It’s about getting closer to what matters most: for you, your family, or your startup. Every day, closer. Hashtag AWS Amplify Competition.' },
 ]
 
 /** The recorded clip for a scene's line, if Javier has recorded it: { file, say }, else null. */

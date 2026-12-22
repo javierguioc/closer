@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- The screen behind the builder while recording the on-camera clips (PRESENTER.md). Open it on a TV,
+     click for full screen. Keys: 1 ring behind the head · 2 big logo in the middle · ↑ ↓ brightness.
+     Everything moves slowly and nothing is thinner than a few pixels, so a camera doesn't flicker on it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Closer · backdrop</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #050908; color: #eef4f1; cursor: none;
+    font-family: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif; }
+  body.awake { cursor: default; }
+  #stage { position: fixed; inset: 0; filter: brightness(var(--light, 1)); }
+  .glow { position: absolute; border-radius: 50%; will-change: transform; }
+  .g1 { width: 95vw; height: 95vw; left: -38vw; top: -45vw; background: radial-gradient(closest-side, rgba(16,185,129,.42), transparent); animation: a 24s ease-in-out infinite alternate; }
+  .g2 { width: 75vw; height: 75vw; right: -30vw; bottom: -38vw; background: radial-gradient(closest-side, rgba(245,196,81,.2), transparent); animation: b 28s ease-in-out infinite alternate; }
+  .g3 { width: 74vh; height: 74vh; left: calc(50% - 37vh); top: calc(50% - 37vh); background: radial-gradient(closest-side, rgba(52,211,153,.3), transparent); animation: breathe 8s ease-in-out infinite; }
+  @keyframes a { to { transform: translate(12vw, 9vw) scale(1.12); } }
+  @keyframes b { to { transform: translate(-10vw, -7vw) scale(1.15); } }
+  @keyframes breathe { 50% { transform: scale(1.22); opacity: .65; } }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .side { position: absolute; top: 40%; width: 25vw; transform: translateY(-50%); transition: opacity 1.2s ease; }
+  .left { left: 1.6vw; display: flex; align-items: center; gap: 1.3vw; }
+  .right { right: 1.6vw; text-align: right; font-size: 3.5vw; line-height: 1.12; font-weight: 800; letter-spacing: -.04em; }
+  .tile { display: grid; place-items: center; flex: none; width: 1.55em; height: 1.55em; border-radius: .42em; color: #fff; font-weight: 900;
+    background: linear-gradient(135deg, #34d399, #10b981 45%, #047857); animation: lit 6s ease-in-out infinite; }
+  @keyframes lit { 50% { box-shadow: 0 0 .9em rgba(52,211,153,.6); } }
+  .left .tile { font-size: 4.2vw; }
+  .word { font-size: 5vw; font-weight: 900; letter-spacing: -.045em; }
+  .shine { background: linear-gradient(100deg, #fff 0%, #d1fae5 35%, #34d399 50%, #d1fae5 65%, #fff 100%); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 .08em .14em 0; animation: shine 9s linear infinite; }
+  @keyframes shine { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+
+  .big { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; opacity: 0; transition: opacity 1.2s ease; }
+  .big .tile { font-size: 15vh; }
+  .big .word { font-size: 17vh; line-height: 1.05; }
+  body.logo .big { opacity: 1; }
+  body.logo .side { opacity: 0; }
+
+  #hint { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); padding: 14px 24px; border-radius: 999px; font-size: 20px; white-space: nowrap;
+    background: rgba(0,0,0,.7); color: #d1fae5; opacity: 0; transition: opacity .5s; }
+  body.awake #hint { opacity: 1; }
+</style>
+</head>
+<body class="awake">
+<div id="stage">
+  <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+  <canvas id="c"></canvas>
+  <div class="side left"><span class="tile">C</span><span class="word shine">Closer</span></div>
+  <div class="side right"><span class="shine">Every day,<br />closer.</span></div>
+  <div class="big"><span class="tile">C</span><span class="word shine">Closer</span></div>
+</div>
+<div id="hint">Clic: pantalla completa · 1: anillo · 2: logo grande · ↑ ↓: brillo</div>
+<script>
+  const canvas = document.getElementById('c')
+  const g = canvas.getContext('2d')
+  const TAU = Math.PI * 2
+  let W, H
+  const fit = () => {
+    const d = Math.min(devicePixelRatio || 1, 2)
+    W = innerWidth; H = innerHeight
+    canvas.width = W * d; canvas.height = H * d
+    g.setTransform(d, 0, 0, d, 0, 0)
+  }
+  addEventListener('resize', fit); fit()
+
+  // Sparks that drift in towards the ring: everything gets closer.
+  const sparks = Array.from({ length: 70 }, () => ({ a: Math.random() * TAU, p: Math.random(), v: 0.022 + Math.random() * 0.03, s: 1.6 + Math.random() * 2.6, gold: Math.random() < 0.3 }))
+  const ease = (x) => 1 - Math.pow(1 - x, 3)
+  const LOOP = 24 // seconds: the ring fills, holds complete, and eases back
+
+  function ratio(t) {
+    const x = t % LOOP
+    if (x < 14) return 0.31 + 0.69 * (x / 14) ** 1.15
+    if (x < 20) return 1
+    return 1 - 0.69 * (0.5 - 0.5 * Math.cos(((x - 20) / 4) * Math.PI))
+  }
+
+  let last = performance.now()
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now
+    const t = now / 1000
+    const cx = W / 2, cy = H / 2, R = H * 0.41, w = H * 0.042
+    g.clearRect(0, 0, W, H)
+
+    for (const s of sparks) {
+      s.p += s.v * dt
+      if (s.p > 1) { s.p = 0; s.a = Math.random() * TAU }
+      const far = Math.hypot(W, H) * 0.56
+      const d = far - (far - R) * ease(s.p)
+      g.globalAlpha = Math.sin(s.p * Math.PI) * 0.75
+      g.fillStyle = s.gold ? '#f5c451' : '#6ee7b7'
+      g.beginPath(); g.arc(cx + Math.cos(s.a + s.p * 0.35) * d, cy + Math.sin(s.a + s.p * 0.35) * d, s.s * (H / 1080), 0, TAU); g.fill()
+    }
+    g.globalAlpha = 1
+
+    // A wave that leaves the ring when it is complete.
+    const x = t % LOOP
+    if (x > 14 && x < 18) {
+      const k = (x - 14) / 4
+      g.globalAlpha = (1 - k) * 0.5
+      g.strokeStyle = '#34d399'; g.lineWidth = w * 0.4
+      g.beginPath(); g.arc(cx, cy, R + ease(k) * H * 0.5, 0, TAU); g.stroke()
+      g.globalAlpha = 1
+    }
+
+    const r = ratio(t), from = -Math.PI / 2, to = from + TAU * r
+    g.lineCap = 'round'
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = w
+    g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke()
+    const grad = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R)
+    grad.addColorStop(0, '#6ee7b7'); grad.addColorStop(0.55, '#10b981'); grad.addColorStop(1, '#047857')
+    g.strokeStyle = grad; g.shadowColor = 'rgba(16,185,129,.8)'; g.shadowBlur = H * 0.045
+    g.beginPath(); g.arc(cx, cy, R, from, to); g.stroke()
+    g.shadowColor = '#d1fae5'; g.shadowBlur = H * 0.05; g.fillStyle = '#ecfdf5'
+    g.beginPath(); g.arc(cx + Math.cos(to) * R, cy + Math.sin(to) * R, w * 0.42, 0, TAU); g.fill()
+    g.shadowBlur = 0
+    for (let i = 1; i <= 10; i++) {
+      const a = from + (i / 10) * TAU, on = i / 10 <= r + 0.001
+      g.fillStyle = on ? '#f5c451' : 'rgba(255,255,255,.22)'
+      g.beginPath(); g.arc(cx + Math.cos(a) * (R + w * 1.15), cy + Math.sin(a) * (R + w * 1.15), H * (on ? 0.0065 : 0.0045), 0, TAU); g.fill()
+    }
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+
+  let light = 1, sleep
+  const wake = () => { document.body.classList.add('awake'); clearTimeout(sleep); sleep = setTimeout(() => document.body.classList.remove('awake'), 4000) }
+  addEventListener('mousemove', wake); wake()
+  const awake = () => navigator.wakeLock?.request('screen').catch(() => {})
+  addEventListener('click', () => { document.documentElement.requestFullscreen?.().catch(() => {}); awake() })
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') awake() })
+  addEventListener('keydown', (e) => {
+    if (e.key === '1') document.body.classList.remove('logo')
+    if (e.key === '2') document.body.classList.add('logo')
+    if (e.key === 'ArrowUp') light = Math.min(1.4, light + 0.1)
+    if (e.key === 'ArrowDown') light = Math.max(0.3, light - 0.1)
+    document.getElementById('stage').style.setProperty('--light', light)
+  })
+</script>
+</body>
+</html>
