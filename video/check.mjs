@@ -48,14 +48,14 @@ const lines = SCENES.flatMap((s) => timing[s.id].lines.map((l) => ({ scene: s.id
 const text = lines.map((l) => l.text).join(' ')
 
 // A. Hook and story
-const hook = timing['01-hook'].lines[0].start
+const hook = timing[SCENES[0].id].lines[0].start
 add('A1', 5, hook <= 0.5 && review.A1?.pass, `first line at ${hook.toFixed(2)} s; ${review.A1?.evidence ?? 'not reviewed'}`)
 add('A2', 5, review.A2?.pass, review.A2?.evidence)
-add('A3', 3, /stay to the end/i.test(text) && /remember that bug/i.test(text), 'promise in 02-problem, payoff in 12-aha')
+add('A3', 3, /stay to the end/i.test(text) && /aha moment/i.test(text), 'promise in 02-problem, payoff in 12a-aha')
 add('A4', 4, review.A4?.pass, review.A4?.evidence)
 const close = timing['13-close']
-const urlBeat = close.lines[2].start - close.lines[1].start
-const tagBeat = close.duration - close.lines[2].start
+const urlBeat = close.duration
+const tagBeat = timing['15-end'].duration
 add('A5', 3, urlBeat >= 3 && tagBeat >= 3, `URL on screen ${urlBeat.toFixed(1)} s, hashtag ${tagBeat.toFixed(1)} s`)
 add('A6', 5, freezes.length === 0, freezes.length ? `frozen from ${freezes.map((f, i) => `${clock(f)}–${clock(freezeEnds[i] ?? duration)}`).join(', ')}` : 'no frozen stretch of 3 s')
 

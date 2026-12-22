@@ -1,5 +1,8 @@
 # Closer — storyboard v2 (2:55)
 
+*The first plan. The cut as it is now is [`script.mjs`](script.mjs), and what the builder says on
+camera is in [`PRESENTER.md`](PRESENTER.md).*
+
 **Format:** 16:9, 1080p, English, captions burned in. Footage: **FACE** = you on camera (phone
 on a tripod, window light, eye level); **APP** = the live app recorded by `record.mjs`;
 **MOTION** = a code-generated title or graphic in the brand's colours.

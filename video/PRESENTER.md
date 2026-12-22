@@ -1,8 +1,7 @@
 # On camera: the script, the backdrop and how to record
 
 Three short clips of the builder, about 32 seconds in all: the opening, the aha moment and the
-closing. Amazon Polly narrates the demo in between. Until the clips exist, Polly says those lines
-too, so the video always builds.
+closing. Amazon Polly narrates the demo in between.
 
 ## The script (final, 2026-12-22)
 
@@ -70,12 +69,25 @@ Connect the TV, open the file in Chrome and click it for full screen.
 - Record a 5-second test first. If the TV flickers or shows stripes, use 30 frames a second or move
   the phone a little farther away.
 
-## Where to put the files
+## From the takes to the video
 
-Copy them as `video/presenter/intro.mp4`, `aha.mp4` and `close.mp4` (`.mov` from an iPhone also works).
-The folder is not committed: it is personal media.
+Recorded on 2026-12-22 in one go, every phrase several times. The recording stays on the builder's PC
+(`video/presenter/raw/takes.mp4`, never committed: it is personal media). [`camera.py`](camera.py)
+makes the three scenes from it:
 
-Then the video is cut again with `npm run video`. `voice.mjs` takes your voice from each clip (from the
-first to the last sound, levelled to the narration), `compose.mjs` puts you on screen while you speak,
-and `transcribe.mjs` checks the captions against what you said. The whole video must stay under 3
-minutes, so the narration around the three clips is shortened to fit when they arrive.
+- **Takes:** one per phrase, the one a speech-to-text pass understood best, preferring the later ones.
+  Its times are in `SCENES`, and the captions are the words said in the chosen takes.
+- **Sound:** echo out (WPE dereverberation), noise out (DeepFilterNet), a little warmth and presence, and
+  the narration's level. The voice is the builder's own: never cloned, never re-spoken.
+- **Picture:** HDR to normal colour, a soft light, two framings, `backdrop.html` frame by frame on the TV,
+  and the laptop's screen on in every take. The makers' logos on the desk are painted out (the rules
+  allow no third-party trademarks). The builder's face and body are never touched.
+
+```
+node video/camera-assets.mjs                       # the TV's frames and the labels
+DFN_PYTHON=<python with deepfilternet> python video/camera.py --sound
+python video/camera.py                             # the three clips, into .build/camera/
+npm run video
+```
+
+Without the clips the video still builds: no camera scenes, and Polly says the last line.

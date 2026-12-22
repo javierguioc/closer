@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import ffmpeg from 'ffmpeg-static'
 
-import { CALLOUT, CAPTION_FIXES, SCENES } from './script.mjs'
+import { CALLOUT, CAMERA, CAPTION_FIXES, SCENES } from './script.mjs'
 import { writeMusic, writeSfx } from './audio.mjs'
 
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',')
@@ -173,7 +173,7 @@ function camera(shots, w = 1920, h = 1080, dx = 0, d = 10) {
 }
 
 /** How much of the groove plays under each scene (0 = pad only, 1 = full). */
-const ENERGY = { '01-hook': 0.15, '02-problem': 0.4, '03-today': 0.7, '04-log': 0.75, '05-receipt': 0.75, '06-shortcut': 0.85, '07-agent': 0.85, '08-family': 0.9, '08-startup': 0.9, '09-wealth': 0.9, '10-architecture': 0.6, '11-speed': 1, '12-aha': 0.2, '13-close': 1 }
+const ENERGY = { '00-intro': 0.12, '01-hook': 0.45, '02-problem': 0.6, '03-today': 0.7, '04-log': 0.75, '05-receipt': 0.75, '06-shortcut': 0.85, '07-agent': 0.85, '08-family': 0.9, '08-startup': 0.9, '09-wealth': 0.9, '10-architecture': 0.6, '11-speed': 1, '12a-aha': 0.2, '12-aha': 0.85, '13-close': 0.8, '14-close': 0.35, '15-end': 1 }
 
 mkdirSync(OUT, { recursive: true })
 const SEG = join(BUILD, 'segments')
@@ -186,17 +186,18 @@ const voices = []
 const marks = { cuts: [], clicks: [], impacts: [], energy: [] }
 for (const scene of SCENES) {
   const t = timing[scene.id]
-  const { offset, camera: recorded = [], clicks = [] } = JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
+  const onCamera = scene.kind === 'camera'
+  const { offset, camera: recorded = [], clicks: allClicks = [] } = onCamera ? { offset: 0 } : JSON.parse(readFileSync(join(BUILD, 'video', `${scene.id}.json`), 'utf8'))
+  const clicks = allClicks.filter((c) => c < t.duration)
   // The app column is never zoomed (the app spans it, so any zoom crops its edges): its camera
   // shots drive the magnifier beside it instead. Full-frame scenes zoom.
   const shots = recorded
   if (clock > 0) marks.cuts.push(clock)
   marks.clicks.push(...clicks.map((c) => c + clock))
   marks.energy.push({ at: clock, value: ENERGY[scene.id] ?? 0.6 })
-  if (scene.id === '12-aha') marks.energy.push({ at: clock + t.lines[1].start, value: 0.85 })
-  if (scene.id === '02-problem') marks.impacts.push(clock + t.lines[1].start)
-  if (scene.id === '12-aha') marks.impacts.push(clock + t.lines[0].start + 0.3)
-  if (scene.id === '13-close') marks.impacts.push(clock + t.lines[t.lines.length - 1].start)
+  if (scene.id === '02-problem') marks.impacts.push(clock + t.lines[0].start)
+  if (scene.id === '12a-aha') marks.impacts.push(clock + t.lines[0].start + 0.1)
+  if (scene.id === '15-end') marks.impacts.push(clock + 0.05)
   const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text)) }))
   const side = scene.kind === 'app' && scene.layout !== 'full'
   const framed = scene.kind === 'app' && scene.layout === 'full'
@@ -218,31 +219,11 @@ for (const scene of SCENES) {
   const photoIn = scene.photo && clicks.length ? Math.min(d - 1, clicks[0] + 0.3) : 0
   const inputs = 3 + (scene.photo ? 1 : 0)
   const magnifier = side && !scene.photo ? callouts(recorded, d, inputs, inputs + 1) : { chain: '[src]nullsink;[m0]copy[mc];', n: 0 }
-  // Javier on camera (PRESENTER in script.mjs): his clip, from where his speech starts, in a round
-  // frame at the bottom left of the card, fading in and out with his line.
-  const faces = !side && !framed ? t.lines.filter((l) => l.clip) : []
-  const faceInputs = faces.flatMap((l) => ['-ss', l.from.toFixed(3), '-i', l.clip])
-  const faceChain = faces
-    .map((l, k) => {
-      const len = l.end - l.start
-      const R = 170
-      return `[${2 + k}:v]fps=30,trim=duration=${(len + 0.3).toFixed(3)},setpts=PTS-STARTPTS+${l.start.toFixed(3)}/TB,crop='min(iw,ih)':'min(iw,ih)',scale=${2 * R}:${2 * R},format=rgba,geq=r='if(gt(hypot(X-${R},Y-${R}),${R - 9}),52,r(X,Y))':g='if(gt(hypot(X-${R},Y-${R}),${R - 9}),211,g(X,Y))':b='if(gt(hypot(X-${R},Y-${R}),${R - 9}),153,b(X,Y))':a='if(lt(hypot(X-${R},Y-${R}),${R - 2}),255,0)',fade=t=in:st=${l.start.toFixed(3)}:d=0.25:alpha=1,fade=t=out:st=${(l.end).toFixed(3)}:d=0.25:alpha=1[face${k}]`
-    })
-    .join(';')
-  const withFaces = (chain) => {
-    if (!faces.length) return chain
-    let s = `${chain.replace(/,$/, '')}[c0];${faceChain};`
-    faces.forEach((l, k) => {
-      s += `[c${k}][face${k}]overlay=90:${1080 - 90 - 340}:eof_action=pass[c${k + 1}];`
-    })
-    return `${s}[c${faces.length}]`
-  }
   const video = framed
     ? `${base}${camera(shots, 1920, 1080, 0, d)},scale=${FRAME.width}:${FRAME.height}:flags=lanczos[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${FRAME.x}:${FRAME.y},${finish}`
     : !side
-    ? faces.length
-      ? `${withFaces(`${base}${camera(shots, 1920, 1080, 0, d)}`)}${finish}`
-      : `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
+    ? // Javier on camera arrives framed and moving (camera.py): no camera of ours on top.
+        onCamera ? `${base},${finish}` : `${base}${camera(shots, 1920, 1080, 0, d)},${finish}`
     : `${base},split=2[col][src];[col]crop=${COLUMN.width}:1080:${COLUMN.from}:0,scale=${COLUMN.width * 2}:2160:flags=lanczos,zoompan=z='1+${(0.035 / d).toFixed(5)}*it':x='iw/2-iw/zoom/2':y=0:d=1:s=${COLUMN.width}x1080:fps=30[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
       (scene.photo
         ? `[src]nullsink;[3:v]crop=520:540:0:0,scale=-1:600,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,fade=t=in:st=${photoIn.toFixed(2)}:d=0.45:alpha=1,fade=t=out:st=${(d - 0.45).toFixed(3)}:d=0.45:alpha=1[ph];[m0][ph]overlay=${SIDE_X}:160[m1];[m1]`
@@ -252,11 +233,11 @@ for (const scene of SCENES) {
     ? loop(join(BUILD, 'fullbg.png'))
     : side
     ? [...loop(join(BUILD, 'appbg.png')), ...(scene.photo ? loop(join(DIR, '..', scene.photo)) : []), ...(magnifier.n ? [...loop(join(BUILD, 'callout-mask.png')), ...loop(join(BUILD, 'callout-frame.png'))] : [])]
-    : faceInputs
+    : []
   const out = `${scene.id}.ts`
   if (!ONLY || ONLY.includes(scene.id)) execFileSync(
     ffmpeg,
-    ['-y', '-hide_banner', '-loglevel', 'error', '-ss', offset.toFixed(3), '-i', join(BUILD, 'video', `${scene.id}.webm`), '-i', join(BUILD, 'audio', scene.id, 'scene.wav'), ...extra,
+    ['-y', '-hide_banner', '-loglevel', 'error', '-ss', offset.toFixed(3), '-i', onCamera ? join(CAMERA, `${scene.id}.mp4`) : join(BUILD, 'video', `${scene.id}.webm`), '-i', join(BUILD, 'audio', scene.id, 'scene.wav'), ...extra,
       '-filter_complex', video, '-map', '[v]', '-an', '-t', d.toFixed(3),
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-threads', '4', '-pix_fmt', 'yuv420p', '-r', '30', out],
     { cwd: SEG, stdio: ['ignore', 'inherit', 'inherit'] },
@@ -319,7 +300,7 @@ writeFileSync(join(OUT, 'youtube.txt'), [
   '',
   ...chapters,
   '',
-  'This video is generated from code in the repo (video/): narration by Amazon Polly, the live app recorded with Playwright, music synthesized in code, edited with ffmpeg.',
+  'This video is generated from code in the repo (video/): my own voice and face where you see me, the rest narrated by an AI voice (Amazon Polly), the live app recorded with Playwright, music synthesized in code, edited with ffmpeg.',
 ].join('\n') + '\n')
 writeFileSync(join(OUT, 'closer-demo.srt'), srt(all))
 const m = Math.floor(clock / 60)

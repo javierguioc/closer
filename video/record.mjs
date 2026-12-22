@@ -534,7 +534,7 @@ const browser = await chromium.launch({ channel: 'chrome' })
   await warm.close()
 }
 for (const scene of SCENES) {
-  if (ONLY && !ONLY.includes(scene.id)) continue
+  if (scene.kind === 'camera' || (ONLY && !ONLY.includes(scene.id))) continue
   const t = timing[scene.id]
   const isCard = scene.kind === 'card'
   // Everything renders at 1920×1080 (Playwright records CSS pixels, so a 2× device scale would only

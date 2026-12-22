@@ -4,24 +4,23 @@ import { existsSync } from 'node:fs'
 // line (each line is synthesized on its own, so captions are timed exactly). `kind` says where the
 // picture comes from: `card` is a motion-graphics card from scenes/card.html, `app` is the live app
 // driven by record.mjs; app scenes sit in a column beside big captions unless `layout: 'full'`,
-// and `photo` shows an image beside the app. `chapter` starts a YouTube chapter at that scene. Edit this file, then `npm run video` rebuilds only what changed.
-export const SCENES = [
+// and `photo` shows an image beside the app; `camera` is Javier on camera, a finished clip made by
+// camera.py from his own recordings (its lines come with it), and `own` a line in his voice. `chapter` starts a YouTube chapter at that scene. Edit this file, then `npm run video` rebuilds only what changed.
+const ALL = [
+  { id: '00-intro', chapter: 'Why I built Closer', kind: 'camera', lines: [] },
   {
     id: '01-hook',
     chapter: 'Why progress beats tracking',
     kind: 'card',
     lines: [
-      'Most money apps show you what you already spent.',
-      'But your brain works harder the closer you get to a goal. Psychologists call it the goal-gradient effect.',
+      'Your brain works harder the closer you get to a goal.',
       'So Closer shows you how close you are. Every single day.',
     ],
   },
   {
     id: '02-problem',
-    chapter: 'Closer, built on AWS',
     kind: 'card',
     lines: [
-      'Don’t just track expenses. Get closer.',
       'Built on AWS Amplify and Amazon Bedrock.',
       'And stay to the end: a bug taught it to learn from you.',
     ],
@@ -96,7 +95,6 @@ export const SCENES = [
       'Under the hood, Closer is one serverless app.',
       'AWS Amplify Gen 3 gives it hosting, Postgres, sign-in, and row-level security for every user.',
       'Amazon Bedrock runs Nova Lite for the agent, receipts and categories, and Titan Text Embeddings to learn your corrections: pay per call, no GPUs to run.',
-      'The AI sits behind one port, so the model is configuration, not code.',
     ],
   },
   {
@@ -107,55 +105,34 @@ export const SCENES = [
       'Over two hundred automated tests, and twelve live AI checks against Bedrock.',
     ],
   },
+  { id: '12a-aha', chapter: 'The aha moment', kind: 'camera', lines: [] },
   {
     id: '12-aha',
-    chapter: 'The aha moment',
     kind: 'card',
     lines: [
-      'Remember that bug?',
-      'The first live run read a seventeen-fifty receipt as one thousand seven hundred fifty, and had no idea that doña Rosa is a lunch place.',
       'Measured: point five five similar to the user’s own history, point one five to food.',
-      'So now it keeps the cents, and learns from your corrections first. Two fixes, each tested, redeployed in a minute.',
+      'So now your corrections come first: tested, and redeployed in a minute.',
     ],
   },
   {
     id: '13-close',
     chapter: 'Try it',
     kind: 'card',
-    lines: [
-      'Expense apps tell you where your money went. Closer tells you how close you are.',
-      'Try the demo, no sign-up, at closer dot amplify dot app.',
-      'Every day, closer. Hashtag AWS Amplify Competition.',
-    ],
+    lines: ['Try the demo, no sign-up, at closer dot amplify dot app.'],
   },
+  { id: '14-close', kind: 'camera', lines: [] },
+  { id: '15-end', kind: 'card', own: 'hashtag.wav', lines: ['Hashtag AWS Amplify Competition.'] },
 ]
 
-/**
- * Lines Javier says on camera, recorded by him (see PRESENTER.md). When video/presenter/<clip>.mp4
- * (or .mov) exists, that line is his: his voice replaces Polly's, his words are the caption, and his
- * face sits in a round frame on the card while he speaks. While the clip is missing, the scene keeps
- * its own line, voiced by Polly, so the video always builds.
- */
-export const PRESENTER = [
-  { scene: '02-problem', line: 0, clip: 'intro', say: 'I’m Javier, a software engineer. I wanted to manage my money better. Should I travel, buy an apartment, or invest? I wanted to see how close I really was. So I built Closer.' },
-  { scene: '12-aha', line: 0, clip: 'aha', say: 'This was my aha moment. Closer didn’t know that doña Rosa is a lunch place. So I taught it to learn from you.' },
-  { scene: '13-close', line: 2, clip: 'close', say: 'Closer isn’t about having more money. It’s about getting closer to what matters most: for you, your family, or your startup. Every day, closer. Hashtag AWS Amplify Competition.' },
-]
-
-/** The recorded clip for a scene's line, if Javier has recorded it: { file, say }, else null. */
-export function presenterClip(sceneId, line) {
-  const p = PRESENTER.find((x) => x.scene === sceneId && x.line === line)
-  if (!p) return null
-  const dir = new URL('./presenter/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-  const file = ['mp4', 'mov', 'MP4', 'MOV'].map((ext) => `${dir}${p.clip}.${ext}`).find((f) => existsSync(f))
-  return file ? { file, say: p.say } : null
-}
+/** Javier's clips and voice, made by camera.py. They are never in the repo: without them the video
+ *  still builds, with no camera scenes and Polly saying the last line. */
+export const CAMERA = new URL('./.build/camera/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+export const SCENES = ALL.filter((s) => s.kind !== 'camera' || (existsSync(`${CAMERA}${s.id}.mp4`) && existsSync(`${CAMERA}${s.id}.json`)))
 
 /** Captions show what was meant, not how the voice had to say it. */
 export const CAPTION_FIXES = [
   ['closer dot amplify dot app', 'closer.amplify.app'],
   ['Hashtag AWS Amplify Competition', '#AWSAmplifyCompetition'],
-  ['a seventeen-fifty receipt as one thousand seven hundred fifty', 'a $17.50 receipt as $1,750'],
   ['point five five similar', '0.55 similar'],
   ['point one five to food', '0.15 to food'],
   ['two hundred dollars', '$200'],

@@ -137,6 +137,7 @@ evidence. History:
 | v21, review 21 | **100** | none (remaining weaknesses: a scroll stutter on /architecture, the magnifier still crops some tiles, the right half is empty during the agent, the aha told on cards, «Nova Labs» next to Nova Lite, the receipt is read but not added, an abrupt end) | the app re-recorded after the AI fixes: the log box offers the microphone, the placeholder follows the currency, amounts carry their sign; 209 tests and 36/37 use cases (voice waits for a real microphone) on the test card and /architecture; recorded with the owner's key, so the visitors' demo cap is never spent |
 | v22, review 22 | 97 | D3: «MRR» lit for 0.3 s, then the camera left for LTV:CAC while the word was still said; the magnifier mixed two crops for half a second | Net burn, MRR and LTV:CAC lit on the word times Transcribe measured; a magnifier never outlasts the next one, which fades in on top in 0.15 s |
 | v23, review 23 | **100** | none (remaining weaknesses: the right half empty while the magnifier is off, the magnifier crops some tiles, 36/37 and «1 skipped» unexplained, the aha told on cards, the receipt not added, the demo banner beside the Postgres and sign-in claims, no address bar, a synthetic voice and no face) | — |
+| v24 (2026-12-22) | 100, not reviewed again | the reviewed items keep the verdicts of review 23, given to v23: the opening, the aha and the close have changed since | the builder on camera for the opening, the aha moment and the close; the expense-list hook, the receipt bug card and the «old vs new» card are gone |
 
 ## 4. Limits of this score
 
@@ -144,4 +145,4 @@ evidence. History:
   of what wins, and every point has a test.
 - The app scenes depend on live Nova answers, which vary per run: re-check the frames after each
   rebuild (`video/.build/review/`).
-- No human face or voice; adding them is outside the rubric and stays optional.
+- The builder's face and voice (since v24) are outside the rubric: it gives no points for them.

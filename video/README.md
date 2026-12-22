@@ -5,12 +5,12 @@ repeatable. Judges can see how it was made, and anyone can rebuild it.
 
 - [`STORYBOARD.md`](STORYBOARD.md): the 3-minute cut, shot by shot, with the narration, the hook
   psychology behind each beat, and where each judging criterion is answered.
-- [`script.mjs`](script.mjs): the cut as data, 13 scenes with their narration lines. **Edit this
+- [`script.mjs`](script.mjs): the cut as data, 18 scenes with their narration lines. **Edit this
   file to change the video.**
 - [`voice.mjs`](voice.mjs): narrates each line with Amazon Polly (generative voice), one clip per
   line, so the captions are timed exactly. Unchanged lines are not sent again.
-  Where Javier has recorded himself ([`PRESENTER.md`](PRESENTER.md): the opening, the aha moment
-  and the closing), his own voice replaces Polly's and his face sits in a round frame on the card.
+- [`camera.py`](camera.py): the three scenes where Javier speaks to camera, from his own recordings
+  ([`PRESENTER.md`](PRESENTER.md)): the takes, the sound, the light and the TV behind him.
 - [`backdrop.html`](backdrop.html): the animated background for the TV behind the builder while
   recording those clips.
 - [`record.mjs`](record.mjs): Playwright and the installed Chrome record each scene: the live app
@@ -62,9 +62,9 @@ interfaces moving with the words), rebuilt here with our own code:
 **Scored:** `video/RUBRIC.md` lists what a winning 3-minute video does and scores ours on 100 points
 (`npm run video:transcribe` then `npm run video:check`); v23 scores 100, with the reviewed items judged by a twenty-third independent review.
 
-Next: your face and voice for the hook, the aha moment and the close (`STORYBOARD.md`). No
+**v24 (2026-12-22):** the builder on camera, in his own voice, for the opening, the aha moment and the
+close (27 of the 177 seconds); the narration around them was cut to stay under 3 minutes. No
 vertical cut: the entry needs only the 16:9 video.
-vertical cut for Shorts.
 
 ## Rules the video has to meet (from the official rules)
 
