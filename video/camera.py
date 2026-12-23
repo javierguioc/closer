@@ -5,7 +5,8 @@ finished clip per scene in video/.build/camera/, with its sound and the times of
            on in every take (a still of itself); two framings, so a cut between takes reads as a cut.
   sound    echo out (WPE), noise out (DeepFilterNet), a little warmth and presence, one level.
 
-The builder's face, body and words are never changed: takes are chosen and cut, nothing more.
+The builder's face, body and words are never changed: takes are chosen and cut. The shirt's collar is
+straightened at their request (collar.py; --as-worn leaves it as it was).
 
 Needs numpy, scipy, soundfile, opencv-python-headless and nara_wpe, and for --sound a second Python with
 deepfilternet (DFN_PYTHON). Usage: python video/camera.py --sound | --thumb | --still | (nothing: the clips)
@@ -17,6 +18,7 @@ import cv2
 import numpy as np
 import scipy.signal as ss
 import soundfile as sf
+from collar import Collar
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE / "presenter" / "raw"
@@ -215,6 +217,8 @@ def clip(name):
     for i, p in enumerate(phrases):
         joined = i and p["kind"] == phrases[i - 1]["kind"]
         shots.append(shots[-1] if joined else i)
+    collar = "--as-worn" not in sys.argv
+    first = next(frames(14.9, 1)) if collar else None
     def one(job):
         img, k, m = job
         t = k / FPS
@@ -226,7 +230,12 @@ def clip(name):
             group = [q for j, q in enumerate(phrases) if shots[j] == shots[i]]
             size = sum(q["n"] for q in group); before = sum(q["n"] for q in group if q["start"] < p["start"])
             batch = []
-            for j, img in enumerate(frames(p["at"], p["n"])):
+            shot = frames(p["at"], p["n"])
+            if collar and p["kind"] != "desk":  # the shirt is in the picture
+                shot = list(shot)
+                fixer = Collar(shot, p["at"], FPS, first)
+                shot = pool.map(fixer.fix, shot, range(len(shot)))
+            for j, img in enumerate(shot):
                 batch.append((img, k, crop(p["kind"], before + j, size))); k += 1
                 if len(batch) == 12 or j == p["n"] - 1:
                     for b in pool.map(one, batch): enc.stdin.write(b)
@@ -295,10 +304,16 @@ if __name__ == "__main__":
     elif "--thumb" in sys.argv:  # the thumbnail's picture: one frame, for the thumb card in card.html
         still = cv2.GaussianBlur(next(frames(STILL, 1)), (0, 0), 1.6)
         s = 1920 / 2700
+        img = next(frames(THUMB, 1))
+        if "--as-worn" not in sys.argv:
+            p = next(q for q in plan("12a-aha")[0] if q["at"] <= THUMB < q["at"] + q["n"] / FPS)
+            shot = list(frames(p["at"], p["n"]))
+            k = round((THUMB - p["at"]) * FPS)
+            img = Collar(shot, p["at"], FPS, next(frames(14.9, 1))).fix(shot[k], k)
         tv = tv_frame(9)  # without its tagline, which the picture's edge would cut
         hole = np.zeros(tv.shape[:2], np.uint8); hole[200:470, 1000:] = 255
         tv = cv2.GaussianBlur(cv2.inpaint(tv, hole, 5, cv2.INPAINT_TELEA), (0, 0), 14) * (hole[..., None] > 0) + tv * (hole[..., None] == 0)
-        f = cv2.warpAffine(look(next(frames(THUMB, 1)), tv.astype(np.uint8), still), np.float32([[s, 0, -150 * s], [0, s, 0]]), (1920, 1080), flags=cv2.INTER_AREA)
+        f = cv2.warpAffine(look(img, tv.astype(np.uint8), still), np.float32([[s, 0, -150 * s], [0, s, 0]]), (1920, 1080), flags=cv2.INTER_AREA)
         cv2.imwrite(str(OUT / "thumb.jpg"), np.clip(f, 0, 1) * 255, [cv2.IMWRITE_JPEG_QUALITY, 95])
     elif "--still" in sys.argv:
         still = cv2.GaussianBlur(next(frames(STILL, 1)), (0, 0), 1.6)

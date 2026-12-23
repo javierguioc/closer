@@ -72,6 +72,9 @@ vertical cut: the entry needs only the 16:9 video.
 phrases from clearer takes, with lighter noise removal; the builder in the thumbnail; «How close are
 you?» from the first second; and the aha told as `tests/bedrock.test.ts` records it.
 
+**v26 (2026-12-23):** the same cut with the shirt's collar straightened ([`collar.py`](collar.py)). The one
+before is kept as worn: tag `video-v1`, or `python video/camera.py --as-worn`.
+
 ## Rules the video has to meet (from the official rules)
 
 - Under 3 minutes; public on YouTube, Vimeo, Facebook Video or Youku.
