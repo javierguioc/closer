@@ -1,6 +1,7 @@
 """Straightens the shirt's collar, at the builder's request: on camera it stood up and open on one side
-only. The cloth around the neck moves a little (at most some 30 px of 2880), following the shirt frame
-by frame; the head is locked, so the face, the jaw and the ears are the recorded ones.
+only, so the neck opened twice as far on the left as on the right. The left collar moves in (at most some
+60 px of 2880) and the right one out a little, following the shirt frame by frame. The head is locked, and a hand in front is laid back as recorded over the straightened shirt,
+so the face, the ears and the hands are never reshaped.
 
 `Collar(frames, at)` tracks one phrase; `fix(img, k)` returns its frame k with the collar straight.
 """
@@ -21,11 +22,21 @@ SHIRT = {
     158.8: [(543, 851), (548, 949), (463, 1180), (921, 1113), (730, 1304)],
     195.3: [(495, 861), (503, 949), (431, 1175), (897, 1110), (698, 1306)],
 }
-MOVE = np.float32([(6, 20), (22, 4), (8, -28), (0, 14), (0, 0)])
-# In the later takes the collar's peak is right under the jaw: moved as much, it would make a step.
-LATE = np.float32([(4, 6), (15, 3), (8, -28), (0, 14), (0, 0)])
+MOVE = np.float32([(8, 18), (56, 2), (48, -32), (14, 14), (0, 0)])
+# The outer edge of the left collar, from its peak, and how it moves.
+EDGE = np.float32([(-62, 48), (-32, 14)]), np.float32([(8, 20), (8, 18)])
+# In the later takes the collar's peak is right under the jaw: its outer edge stays as recorded.
+LATE = np.float32([(0, 3), (56, 2), (48, -32), (14, 14), (0, 0)])
+LATE_EDGE = np.float32([(-62, 48), (-32, 14), (-58, 78), (-116, 93)]), np.zeros((4, 2), np.float32)
 # The jaw, the ear and the cheek at 14.9 s: they never move.
-STILL = np.float32([(585, 700), (600, 790), (640, 820), (655, 868), (690, 905), (740, 935), (800, 945), (860, 920), (893, 860)])
+STILL = np.float32([(585, 700), (600, 790), (740, 935), (800, 945), (860, 920), (893, 860)])
+# The phrase where fingers rest on the collar, so bending them would show; and its frames where the
+# hand sweeps across the bare neck, too blurred to cut out and to see bent.
+FINGERS, SWEEP = 20.5, (7, 31, 35, 36, 37, 71)
+# While the little finger rests on the edge of the neck it is skin on skin: read by hand, by frame, the
+# centre of its tip and its middle knuckle. It is a capsule some 22 px wide on each side.
+LITTLE = {8: (580, 915, 526, 1000), 9: (571, 898, 523, 980), 10: (576, 895, 520, 986), 12: (590, 914, 520, 993), 14: (596, 944, 526, 1027),
+          17: (591, 970, 524, 1058), 20: (593, 985, 526, 1070), 23: (595, 995, 529, 1080), 26: (596, 1008, 528, 1092), 27: (598, 1016, 530, 1100), 28: (606, 1039, 534, 1118), 29: (629, 1073, 548, 1129)}
 OVAL = (np.float32([772, 700]), np.float32([146, 243]))  # the head: centre and half axes
 R = 95.0  # reach of each point, px
 X0, Y0, X1, Y1 = 200, 500, 1300, 1500  # what is tracked
@@ -59,11 +70,28 @@ def follow(greys, start, mask):
     return np.stack([np.tensordot(w, p[k:k + 13], 1) for k in range(len(a))])
 
 
+def skin(img, floor=50, warm=14):
+    """Where the picture is skin, a blurred hand over the black shirt included."""
+    i = cv2.GaussianBlur(img, (0, 0), 1.5).astype(np.int16)
+    return ((i.max(-1) > floor) & (i[..., 2] - i[..., 0] > warm)).astype(np.uint8)
+
+
+def put(pts, m):
+    """Points of the reference frame, where the map m takes them."""
+    off = np.float32([X0, Y0])
+    return cv2.transform((np.float32(pts) - off).reshape(-1, 1, 2), m.astype(np.float32)).reshape(-1, 2) + off
+
+
+def ball(n):
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+
+
 class Collar:
     def __init__(self, frames, at, fps, first):
         """frames: the phrase's raw frames; at: its first second; first: one frame at 14.9 s."""
         near = min(SHIRT, key=lambda t: abs(t - at - len(frames) / fps / 2))
-        self.move = LATE if near > 150 else MOVE
+        self.fingers = near == FINGERS
+        self.move, self.edge = (LATE, LATE_EDGE) if near > 150 else (MOVE, EDGE)
         k = int(np.clip(round((near - at) * fps), 0, len(frames) - 1))
         g = [grey(f) for f in frames]
         self.shirt = np.float32(SHIRT[near])
@@ -80,21 +108,65 @@ class Collar:
         cv2.ellipse(face, (int(c[0]), int(c[1])), (135, 200), 0, 0, 360, 255, -1)
         body[face > 0] = 0
         self.body, self.skull = follow(g, k, body), follow(g, k, face)
+        self.choose(frames)
+
+    def choose(self, frames):
+        """The frame with the least hand in it: what the shirt looks like behind one."""
+        x, y = np.int32(self.shirt[4])
+        self.clean = min(range(len(frames)), key=lambda j: int(skin(frames[j][y - 330:y + 60:3, x - 420:x + 260:3]).sum()))
+        self.plate = frames[self.clean].copy()
+
+    def hand(self, img, k, head, box):
+        """The hand in front of the shirt in frame k (0 to 1), and the same place without it; or None."""
+        x0, y0, x1, y1 = box
+        a, b = (np.vstack([self.body[j], [0, 0, 1]]) for j in (self.clean, k))
+        o = np.array([[1, 0, X0], [0, 1, Y0], [0, 0, 1.0]])
+        m = (np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1.0]]) @ o @ b @ np.linalg.inv(a) @ np.linalg.inv(o))[:2]
+        plate = cv2.warpAffine(self.plate, m, (x1 - x0, y1 - y0), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        now = img[y0:y1, x0:x1]
+        neck = cv2.dilate(skin(plate), ball(5))
+        diff = cv2.GaussianBlur(cv2.absdiff(now, plate), (0, 0), 3).max(-1)
+        out = skin(now) & (neck == 0) & (head > 1.2)
+        out = cv2.morphologyEx(out.astype(np.uint8), cv2.MORPH_OPEN, ball(9))
+        n, ids, stats, _ = cv2.connectedComponentsWithStats(out)
+        big = [j for j in range(1, n) if stats[j, cv2.CC_STAT_AREA] > 2500]
+        if not big: return None
+        seed = np.isin(ids, big).astype(np.uint8)
+        both = (seed | (skin(now) & (diff > 17) & (head > 1.2))).astype(np.uint8)
+        both = cv2.morphologyEx(both, cv2.MORPH_CLOSE, ball(9))
+        # A finger is wide; the sliver left where the neck's edge drifted from the clean frame is not.
+        wide = cv2.morphologyEx(both, cv2.MORPH_OPEN, ball(27))
+        both &= cv2.dilate(wide, ball(5))
+        _, ids = cv2.connectedComponents(both)
+        keep = np.unique(ids[(seed > 0) & (both > 0)])
+        full = np.isin(ids, keep[keep > 0]).astype(np.uint8)
+        # Round the finger there is shirt, not the bit of neck that was next to it.
+        rim = cv2.dilate(skin(plate), ball(13)) & (1 - cv2.erode(wide, ball(3)))
+        top = cv2.dilate(full, ball(9)) & (1 - rim)
+        if min(LITTLE) <= k <= max(LITTLE):
+            v = np.array([np.interp(k, list(LITTLE), [q[j] for q in LITTLE.values()]) for j in range(4)]) - (x0, y0, x0, y0)
+            tip, knuckle = np.int32(v[:2] * 16), np.int32(v[2:] * 16)
+            line = lambda a, b, n: cv2.line(np.zeros(full.shape, np.uint8), tuple(map(int, a)), tuple(map(int, b)), 1, n, cv2.LINE_8, 4)
+            around = line(tip + (tip - knuckle) // 3, (tip + knuckle) // 2, 130)
+            finger = line(tip, knuckle, 44)
+            around[:, :max(int(v[0]) - 30, 0)] = 0  # only on the side of the neck
+            full |= finger | (around & skin(now) & (diff > 12))
+            top = np.where(around > 0, 0, top).astype(np.uint8) | finger
+        return full, top, plate
 
     def fix(self, img, k):
-        off = np.float32([X0, Y0])
-        put = lambda pts, m: cv2.transform((np.float32(pts) - off).reshape(-1, 1, 2), m.astype(np.float32)).reshape(-1, 2) + off
         p = put(self.shirt, self.body[k])
         jaw = put(STILL + self.head, self.skull[k])
         centre = put([OVAL[0] + self.head], self.skull[k])[0]
         b = p[4]
-        edge = p[1] * 0.45 + b * 0.55 + (-18, -8)  # the lapel's edge, half way down
-        src = np.float32([*p, edge])
-        mv = np.float32([*self.move, (10, 0)])
-        still = np.float32([*jaw, b + (-330, -330), b + (-420, -60), b + (-260, 60), b + (300, 40), b + (330, -250), p[0] + (-150, -90), p[0] + (-20, -170), p[3] + (90, -190)])
+        mid = p[1] * 0.45 + b * 0.55  # half way down the opening
+        right = np.float32([(b[0] + 88, p[1][1] + 45), (b[0] + 58, mid[1])])  # its right edge
+        src = np.float32([*p, mid + (-18, -8), *right, *(p[0] + self.edge[0])])
+        mv = np.float32([*self.move, (40, 0), (16, 0), (12, 0), *self.edge[1]])
+        still = np.float32([*jaw, b + (-420, -330), b + (-520, -60), b + (-300, 80), b + (320, 40), b + (350, -250), p[0] + (-190, -60), p[0] + (-20, -170), p[3] + (100, -190)])
         q = np.float32([*(src + mv), *still])
         d = np.float32([*-mv, *np.zeros_like(still)])
-        near = np.exp(-((q[:, None] - q[None]) ** 2).sum(-1) / (2 * R * R)) + np.eye(len(q)) * 0.02
+        near = np.exp(-((q[:, None] - q[None]) ** 2).sum(-1) / (2 * R * R)) + np.eye(len(q)) * 0.05
         w = np.linalg.solve(near, d)
         x0, y0 = (q.min(0) - 200).clip(0).astype(int)
         x1, y1 = (q.max(0) + 200).astype(int)
@@ -109,6 +181,20 @@ class Collar:
         h = np.clip((Y - centre[1] - 108) / 70, 0, 1)[:, None]
         f *= (s * s * (3 - 2 * s) * h * h * (3 - 2 * h))[..., None].astype(np.float32)
         yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        warp = lambda z: cv2.remap(z, xx + f[..., 0], yy + f[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        now = img[y0:y1, x0:x1]
+        xx -= x0; yy -= y0
+        new = warp(now)
+        found = self.fingers and k not in SWEEP and self.hand(img, k, r, (x0, y0, x1, y1))
+        if found:
+            full, top, plate = found
+            soft = lambda z, n: cv2.GaussianBlur(cv2.dilate(z, ball(n)).astype(np.float32), (0, 0), 2.5)[..., None]
+            away = np.clip((r - 1.06) / 0.1, 0, 1)[..., None].astype(np.float32)  # the head stays out of it
+            gone = away * soft((warp(full.astype(np.float32)) > 0.3).astype(np.uint8), 17)  # where the bent hand was
+            new = new * (1 - gone) + warp(plate) * gone
+            top = soft(top, 1)
+            new = new * (1 - top) + now * top
+            new = np.clip(new, 0, 255).astype(np.uint8)
         out = img.copy()
-        out[y0:y1, x0:x1] = cv2.remap(img, xx + f[..., 0], yy + f[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        out[y0:y1, x0:x1] = new
         return out

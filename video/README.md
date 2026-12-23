@@ -75,6 +75,10 @@ you?» from the first second; and the aha told as `tests/bedrock.test.ts` record
 **v26 (2026-12-23):** the same cut with the shirt's collar straightened ([`collar.py`](collar.py)). The one
 before is kept as worn: tag `video-v1`, or `python video/camera.py --as-worn`.
 
+**v27 (2026-12-23):** the neck of the shirt opens evenly on both sides: the left collar moves in, and the
+hand that counts on its fingers is laid back over it as recorded. Same cut and same sound; not reviewed
+again by an independent reviewer.
+
 ## Rules the video has to meet (from the official rules)
 
 - Under 3 minutes; public on YouTube, Vimeo, Facebook Video or Youku.
