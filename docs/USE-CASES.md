@@ -59,6 +59,7 @@ with gaps · **90** complete, one small gap · **100** complete with evidence.
 | UC-35 | Ask Closer AI as a CFO | founder | floating agent in startup mode |
 | UC-36 | See how Closer is built | builder, judge, AI crawler | «Architecture» in the menu and «I build things too» under Built on AWS → `/architecture` |
 | UC-37 | Log an expense by voice | user | the microphone in the log box (where the browser has speech recognition) |
+| UC-38 | Import a bank statement (CSV) | user | Activity: «Import statement» |
 
 ## Scores
 
@@ -129,6 +130,7 @@ Average before: **76 / 100**.
 
 | UC-36 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | Server-rendered page in EN/ES: an SVG diagram with `<title>`/`<desc>` plus the same flow as an ordered list, the clean-architecture layers, SOLID with the file behind each principle, decisions with trade-offs, TechArticle JSON-LD, in the sitemap and `llms.txt`. Live on production (2026-12-15): `/architecture` and `/architecture?lang=es` answer 200 with the diagram description and the JSON-LD; the landing links to it |
 | UC-37 | 90 | 100 | 100 | 90 | 100 | 100 | **97** | The browser's speech recognition (no service, no cost) writes into the log box and the usual parser and review do the rest; the microphone replaces the send button while the box is empty, and only where the browser has recognition; a blocked microphone is explained (`src/lib/speech.ts`, `tests/speech.test.ts`). Checked on the dev server with a stand-in recognizer (2026-12-19): «lunch 12 / and taxi 8.» → «lunch 12 and taxi 8», Add shown. **Gap:** a try with a real microphone on a phone |
+| UC-38 | 100 | 100 | 100 | 100 | 100 | 100 | **100** | A bank's CSV is read in the browser (`src/lib/statement.ts`): separators, day or month first, «1.234,56», one signed amount or debit and credit, card statements with the signs reversed, no header, Windows and UTF-16 text. Duplicates, moves between own accounts and the pay the goal already counts arrive unticked with the reason; a spreadsheet, a PDF or a file with no movements is explained; Undo removes the whole import. 21 tests (`tests/statement.test.ts`), and on the live app, computer and phone (`npm run e2e:live`): the sample's 10 rows, the exact $21.91 on the goal, Undo, a Colombian file, and no request sent |
 Average after: **100 / 100** over 36 use cases (before: 76 over 18; UC-19, light mode, and
 UC-20–27 — accounts, transfers, value updates, labels, charts, agent actions, investing basics and
 demo links — UC-28, the share card, and UC-29–35, the family and startup modes with today's tips, were added on 2026-12-14 and 2026-12-15). The last gaps closed with the first deploy
@@ -139,3 +141,4 @@ again against production, https://closer.amplify.app, the same day.
 
 On 2026-12-19 UC-37, logging by voice, was added at 97 until it is tried with a real microphone;
 the average over 37 use cases is **99.9 / 100**, with 36 at 100.
+On 2026-12-23 UC-38, importing a bank statement, was added: **99.9 / 100** over 38 use cases, with 37 at 100.

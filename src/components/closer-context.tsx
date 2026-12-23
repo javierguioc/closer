@@ -56,8 +56,9 @@ type Ctx = {
   startCloud: () => Promise<void>
   exit: () => void
   saveGoal: (g: Goal) => Promise<void>
-  addEntries: (e: Omit<Entry, 'id'>[]) => Promise<void>
+  addEntries: (e: Omit<Entry, 'id'>[]) => Promise<Entry[]>
   deleteEntry: (id: string) => Promise<void>
+  deleteEntries: (ids: string[]) => Promise<void>
   updateEntry: (e: Entry) => Promise<void>
   markQuiet: () => Promise<void>
   saveAccount: (a: Account) => Promise<Account | null>
@@ -228,8 +229,13 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     startCloud,
     exit,
     saveGoal: (g) => mutate(async (s) => void (await s.saveGoal(g))),
-    addEntries: (e) => mutate(async (s) => void (await s.addEntries(e))),
+    addEntries: async (e) => {
+      let added: Entry[] = []
+      await mutate(async (s) => void (added = await s.addEntries(e)))
+      return added
+    },
     deleteEntry: (id) => mutate((s) => s.deleteEntry(id)),
+    deleteEntries: (ids) => mutate((s) => s.deleteEntries(ids)),
     updateEntry: (e) => mutate((s) => s.updateEntry(e)),
     markQuiet: () => mutate((s) => s.addQuiet(today)),
     saveAccount: async (a) => {

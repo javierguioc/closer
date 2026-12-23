@@ -29,6 +29,9 @@ the receipt. Every day it shows:
   A transfer moves money between accounts without changing your progress.
 - **Today's tips from your own numbers**, a streak that rent and bills never break, and a give-back
   pledge at every 10 % milestone.
+- **Your bank's CSV, without giving it away.** Import a statement and check every line. It is read in
+  the browser and never uploaded, not even to the AI. What would count twice arrives unticked: a
+  purchase you already logged, a card payment, the pay your goal already includes.
 - **Three modes on one engine.** *Me*; *my family*, with one shared goal and spending by person
   through `#name` labels; and *my startup*, with runway, burn, MRR, CAC, LTV:CAC, payback and the cap
   table, where Closer AI answers like a CFO: *"ten percent off payroll gets you to 18 months"*.
@@ -113,7 +116,7 @@ and incomes, in English and Spanish, sent to the live app.
   wins over the model, and the app says so on the entry: "Learned from your «Lunch at Rosa's»".
 
 Then I stopped testing sentences and tested the app. `scripts/e2e-live.mjs` opens a real Chrome, walks
-20 journeys on a computer and a phone, and checks the figures on screen. The first run passed 38 of 51
+22 journeys on a computer and a phone (20 on the first run), and checks the figures on screen. The first run passed 38 of 51
 checks. Two of the bugs it led to could never show up in a unit test:
 - **A proposal with no Confirm button.** "Lunch 14 and uber 9 on my card" came back with its proposal
   only 3 times out of 8. Nova Lite wrote the right JSON and closed it with `]` instead of `}`, so my
@@ -125,7 +128,7 @@ checks. Two of the bugs it led to could never show up in a unit test:
   could use up the minute. Now the category vectors ship with the app, only the past notes that could
   change the answer are compared (8 at most), and if Titan is busy, matching words decide.
 
-The last run: **56 of 56 checks, in 14 seconds**. The lesson: **count the calls, not the tokens.** The
+The last run: **64 of 64 checks, in 18 seconds**. The lesson: **count the calls, not the tokens.** The
 bill was a few cents, and the quota was still the thing that broke.
 
 ## A tip for the builder community
@@ -200,14 +203,14 @@ mine, so its other charges are left out.
 - **Investing answers are general education, never advice.** The app strips any figure the model
   invents, removes praise such as "great plan", and ends with "this is not financial advice".
 - **What's not built yet:**
-  - there are no bank connections or statement import;
+  - there are no bank connections: you import a CSV, or tell Closer;
   - family mode shares one goal inside one account, not across several sign-ins.
 - **Proof:**
-  - 220 automated tests on every push;
+  - 242 automated tests on every push;
   - 12/12 live AI checks (`npm run smoke:ai`);
-  - 56/56 checks in 20 journeys through the live app (`npm run e2e:live`);
+  - 64/64 checks in 22 journeys through the live app (`npm run e2e:live`);
   - the labelled evaluation (`docs/proof/`);
-  - 36 of 37 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.
+  - 37 of 38 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.
 
 ## Category
 

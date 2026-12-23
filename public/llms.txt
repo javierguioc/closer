@@ -19,7 +19,8 @@ daily-life-enhancement. Live at https://closer.amplify.app
    is worth 2,400 now", "What's my net worth?" or "Where could I invest?". It proposes actions;
    tap Confirm to apply them.
 4. Open "Wealth" for net worth and the accounts, and "Insights" for the charts.
-5. In "Activity", filter entries by type, account or #label; tap one to edit it.
+5. In "Activity", filter entries by type, account or #label; tap one to edit it. "Import statement"
+   reads a bank's CSV in the browser (never uploaded); "Try a sample statement" shows it in the demo.
 6. Move the "Shortcuts" slider on Today to see how spending a little less per day moves the date.
 7. Switch language with the "Español" button, and the theme (system, light, dark) next to it.
 

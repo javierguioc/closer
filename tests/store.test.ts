@@ -136,7 +136,7 @@ function fakeDb(answers: Record<string, Result>) {
       const call: Call = { table, ops: [] }
       calls.push(call)
       const chain: Record<string, unknown> = {}
-      for (const op of ['select', 'order', 'limit', 'insert', 'update', 'eq', 'delete', 'upsert']) {
+      for (const op of ['select', 'order', 'limit', 'insert', 'update', 'eq', 'delete', 'upsert', 'in']) {
         chain[op] = (...args: unknown[]) => {
           call.ops.push([op, ...args])
           return chain
@@ -295,6 +295,21 @@ describe('CloudStore', () => {
     expect(calls[1]).toEqual({ table: 'entries', ops: [['delete'], ['eq', 'id', 'e-9']] })
     await expect(fakeDb({ 'entries:update': { error: {} } }).store.updateEntry({ ...entry(), id: 'x' })).rejects.toThrow('update_failed')
     await expect(fakeDb({ 'entries:delete': { error: { code: '42501' } } }).store.deleteEntry('x')).rejects.toThrow('42501')
+  })
+
+  it('deleteEntries undoes an import in parts of 100, and says when it fails', async () => {
+    const { store, calls } = fakeDb({})
+    const ids = Array.from({ length: 130 }, (_, i) => `e-${i}`)
+    await store.deleteEntries(ids)
+    expect(calls.map((c) => c.ops)).toEqual([
+      [['delete'], ['in', 'id', ids.slice(0, 100)]],
+      [['delete'], ['in', 'id', ids.slice(100)]],
+    ])
+    await expect(fakeDb({ 'entries:delete': { error: {} } }).store.deleteEntries(['x'])).rejects.toThrow('delete_failed')
+    const memory = new MemoryStore('demo', { goal: null, entries: [], quiet: [], accounts: [] })
+    const [a, b, c] = await memory.addEntries([entry(), entry(), entry()])
+    await memory.deleteEntries([a.id, c.id])
+    expect((await memory.load()).entries.map((e) => e.id)).toEqual([b.id])
   })
 
   it('addQuiet upserts on owner_id,day', async () => {

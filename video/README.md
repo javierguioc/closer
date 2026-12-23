@@ -2,6 +2,7 @@
 
 The video for «Amplify Your Ideas» is made in this folder, like the app: scripted, versioned and
 repeatable. Judges can see how it was made, and anyone can rebuild it.
+**[`MAKING-OF.md`](MAKING-OF.md) tells the whole process, step by step.**
 
 - [`STORYBOARD.md`](STORYBOARD.md): the 3-minute cut, shot by shot, with the narration, the hook
   psychology behind each beat, and where each judging criterion is answered.
@@ -75,13 +76,9 @@ you?» from the first second; and the aha told as `tests/bedrock.test.ts` record
 **v26 (2026-12-23):** the same cut with the shirt's collar straightened ([`collar.py`](collar.py)). The one
 before is kept as worn: tag `video-v1`, or `python video/camera.py --as-worn`.
 
-**v27 (2026-12-23):** the neck of the shirt opens evenly on both sides: the left collar moves in, and the
-hand that counts on its fingers is laid back over it as recorded. Same cut and same sound; not reviewed
-again by an independent reviewer.
-
-**v28 (2026-12-23):** the left collar is drawn further over the neck, so both edges come down alike; the
-skin under it is not bent, and the cloth never crosses a hand. Same cut and same sound; not reviewed
-again by an independent reviewer.
+**v26 is the final cut.** Its captions were transcribed again on 2026-12-23 (word error rate 4.2 %) and it
+scores 100/100 with `npm run video:check`. Two later tries evened the collar further (v27, commit `60ea7e9`;
+v28, commit `b0d0037`): the builder preferred v26, so `collar.py` is back to it.
 
 ## Rules the video has to meet (from the official rules)
 

@@ -1,11 +1,11 @@
-# End to end on the live app (2026-12-21)
+# End to end on the live app (2026-12-23)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-20 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+22 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**56 of 56 checks passed**, in 14 s.
+**64 of 64 checks passed**, in 18 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -41,6 +41,14 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Fixing and undoing | phone | A deleted entry gives its money back, Undo takes it again | ✅ | $9.9 back after Delete, and gone again after Undo |
 | Fixing and undoing | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| A bank statement | computer | What would count twice arrives unticked, with the reason | ✅ | 7 of 10 ticked; a purchase already logged, a card payment and the pay are not |
+| A bank statement | computer | It adds the ticked ones, and Undo takes them all back | ✅ | Added 7. Your goal is $21.91 further away: now the number is the real one. |
+| A bank statement | computer | A Colombian bank’s file is read, and never leaves the browser | ✅ | «1.254,50» in food, a pharmacy in health; no request was sent |
+| A bank statement | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| A bank statement | phone | What would count twice arrives unticked, with the reason | ✅ | 7 of 10 ticked; a purchase already logged, a card payment and the pay are not |
+| A bank statement | phone | It adds the ticked ones, and Undo takes them all back | ✅ | Added 7. Your goal is $21.91 further away: now the number is the real one. |
+| A bank statement | phone | A Colombian bank’s file is read, and never leaves the browser | ✅ | «1.254,50» in food, a pharmacy in health; no request was sent |
+| A bank statement | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | A family | phone | Who spends what adds up to 100 % | ✅ | Leo $517.08, Ana $511.06 |
 | A family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | A startup | computer | Runway is cash divided by net burn | ✅ | $338900 ÷ $22889 = 14.8 months |
@@ -49,17 +57,17 @@ expense does to today), not only that a page loads.
 | In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
 | In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en éxito |
 | In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 180 controls |
+| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
 | Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 180 controls |
+| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
 | Every screen of Alex | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 190 controls |
+| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 191 controls |
 | Every screen of the family | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 190 controls |
+| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 191 controls |
 | Every screen of the family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 215 controls |
+| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 216 controls |
 | Every screen of the startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 215 controls |
+| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 216 controls |
 | Every screen of the startup | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | computer | It loads and fits, in both languages | ✅ | 6 controls checked |
 | The architecture page | computer | No errors in the browser | ✅ | console, requests and scripts clean |

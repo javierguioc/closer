@@ -17,6 +17,8 @@ export interface Store {
   saveGoal(goal: Goal): Promise<Goal>
   addEntries(entries: Omit<Entry, 'id'>[]): Promise<Entry[]>
   deleteEntry(id: string): Promise<void>
+  /** Undoes an import: every entry it added, at once. */
+  deleteEntries(ids: string[]): Promise<void>
   updateEntry(entry: Entry): Promise<void>
   addQuiet(date: string): Promise<void>
   saveAccount(account: Account): Promise<Account>
@@ -47,6 +49,11 @@ export class MemoryStore implements Store {
   }
   async deleteEntry(id: string) {
     this.data.entries = this.data.entries.filter((e) => e.id !== id)
+    this.save()
+  }
+  async deleteEntries(ids: string[]) {
+    const gone = new Set(ids)
+    this.data.entries = this.data.entries.filter((e) => !gone.has(e.id))
     this.save()
   }
   async updateEntry(entry: Entry) {
@@ -251,6 +258,14 @@ export class CloudStore implements Store {
   async deleteEntry(id: string) {
     const res = await this.db.from('entries').delete().eq('id', id)
     if (res.error) throw new Error(res.error.code ?? 'delete_failed')
+  }
+
+  async deleteEntries(ids: string[]) {
+    // The ids travel in the address of the request, so a long import goes in parts.
+    for (let i = 0; i < ids.length; i += 100) {
+      const res = await this.db.from('entries').delete().in('id', ids.slice(i, i + 100))
+      if (res.error) throw new Error(res.error.code ?? 'delete_failed')
+    }
   }
 
   async updateEntry(entry: Entry) {

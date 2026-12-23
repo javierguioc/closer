@@ -255,6 +255,55 @@ const journeys = [
     },
   },
   {
+    name: 'A bank statement',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      await tab(page, 'Activity')
+      const rows = page.locator('li').filter({ has: page.getByRole('checkbox') })
+      const sent = []
+      page.on('request', (r) => r.method() !== 'GET' && sent.push(`${r.method()} ${new URL(r.url()).pathname}`))
+      await step('What would count twice arrives unticked, with the reason', async () => {
+        await page.getByRole('button', { name: 'Import statement' }).click()
+        await page.getByRole('button', { name: 'Try a sample statement' }).click()
+        await page.getByText('10 movements found.').waitFor()
+        await sound(page, 'the review')
+        const off = await rows.evaluateAll((all) => all.filter((li) => !li.querySelector('input').checked).map((li) => li.innerText.replace(/\s+/g, ' ')))
+        for (const why of ['Already in Closer', 'Between your own accounts', 'Already in your monthly income']) expect(off.filter((x) => x.includes(why)).length === 1, `«${why}»: ${off.join(' | ')}`)
+        expect(off.length === 3, off.join(' | '))
+        return '7 of 10 ticked; a purchase already logged, a card payment and the pay are not'
+      })
+      await step('It adds the ticked ones, and Undo takes them all back', async () => {
+        const entries = () => page.getByRole('button', { name: /^Edit: (Trader Joe|Lyft|Cvs|Desk|Venmo)/ }).count()
+        await page.getByRole('button', { name: 'Add 7' }).click()
+        const said = page.getByRole('status').filter({ hasText: 'Added 7.' })
+        await said.waitFor()
+        const now = await entries()
+        expect(now === 4, `${now} of the 4 looked for are in Activity`)
+        const text = (await said.innerText()).split('\n')[0]
+        // −6.45 −15.49 −11.80 −38.27 −12.90 −22 +85
+        expect(text.includes('$21.91 further'), text)
+        await page.waitForFunction((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }, await said.elementHandle(), { timeout: 3000 })
+        await said.getByRole('button', { name: 'Undo' }).click()
+        await page.getByText('Import undone.').waitFor()
+        expect((await entries()) === 0, 'Undo left entries behind')
+        return text
+      })
+      await step('A Colombian bank’s file is read, and never leaves the browser', async () => {
+        const day = new Date(Date.now() - 3 * 86_400_000)
+        const date = `${String(day.getDate()).padStart(2, '0')}/${String(day.getMonth() + 1).padStart(2, '0')}/${day.getFullYear()}`
+        const csv = `Banco Ejemplo;;;\nFecha;Descripción;Débito;Crédito\n${date};COMPRA EN EXITO CALLE 80;1.254,50;\n${date};DROGUERIA;20,00;\n`
+        await page.locator('input[type=file][accept*=csv]').setInputFiles({ name: 'extracto.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'latin1') })
+        await page.getByText('2 movements found.').waitFor()
+        const seen = await rows.evaluateAll((all) => all.map((li) => `${li.querySelector('select').value} ${li.innerText.replace(/\s+/g, ' ')}`))
+        expect(seen[0].startsWith('food Exito Calle 80') && seen[0].endsWith('$1,255'), seen[0])
+        expect(seen[1].startsWith('health Drogueria') && seen[1].endsWith('$20'), seen[1])
+        expect(sent.length === 0, `sent: ${sent.join(', ')}`)
+        return '«1.254,50» in food, a pharmacy in health; no request was sent'
+      })
+    },
+  },
+  {
     name: 'A family',
     devices: ['phone'],
     run: async ({ page, step }) => {

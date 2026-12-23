@@ -12,11 +12,11 @@
 | | |
 |---|---|
 | **Try it, no sign-up** | [closer.amplify.app/?demo](https://closer.amplify.app/?demo) (Alex, personal) · [family](https://closer.amplify.app/?demo=family) · [startup](https://closer.amplify.app/?demo=startup) · [the architecture](https://closer.amplify.app/architecture) |
-| **Video (under 3 min)** | [`video/`](video) builds it from the live app; YouTube link added on submission |
+| **Video (under 3 min)** | [`video/`](video) builds it from the live app ([how we made it](video/MAKING-OF.md)); YouTube link added on submission |
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 220 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [56/56 checks](docs/proof/e2e-live.md) in 20 journeys through the live app, computer and phone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [36 of 37 use cases](docs/USE-CASES.md) tried by hand (voice waits for a real microphone) |
+| **Evidence** | 242 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [64/64 checks](docs/proof/e2e-live.md) in 22 journeys through the live app, computer and phone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [37 of 38 use cases](docs/USE-CASES.md) tried by hand (voice waits for a real microphone) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -39,6 +39,8 @@ every day it shows you:
   education, never advice
 - 🏦 **every account, one net worth** — bank, savings, cash, investments, crypto, cards and
   loans, with transfers between them and value updates for what moves with the market
+- 📥 **import a bank statement** — a CSV from your bank, read in your browser and never uploaded; what
+  would count twice (already logged, a card payment, your pay) arrives unticked, and Undo takes it all back
 - 📊 **insights** — spending by month and category, the last 30 days against your allowance,
   income vs. spending, net worth over time, and a projection to your goal with a 90 % band
 - 🔥 **your streak** (rent and bills never break it), ⚡ **shortcuts** («spend $15 less a day → arrive 36 days earlier»), and
@@ -110,11 +112,11 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 220 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 242 unit tests + production build (CI runs the same)
 ```
 
-- **220 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
-  the agent (what it understands in English and Spanish, what it refuses), the Bedrock adapter
+- **242 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+  the agent (what it understands in English and Spanish, what it refuses), bank statements in the formats banks export, the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.
 - **Row level security checked on the real backend** (`npm run check:rls`): each user sees only
@@ -126,10 +128,10 @@ npm run verify         # lint + types + 220 unit tests + production build (CI ru
   [held-out set](docs/proof/eval-parse-heldout.md) written after the fixes (`--heldout`); both score
   100 % with a real user's history sent along (`--history`: [set](docs/proof/eval-parse-history.md),
   [held-out](docs/proof/eval-parse-heldout-history.md)), the way the app always calls it.
-- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 20 journeys on
+- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 22 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [56 of 56 checks, in 14 s](docs/proof/e2e-live.md).
+  every screen fits and every button can be tapped. [64 of 64 checks, in 18 s](docs/proof/e2e-live.md).
 - Every use case is scored 0–100 on six criteria with evidence: [`docs/USE-CASES.md`](docs/USE-CASES.md).
 
 ## Deploy

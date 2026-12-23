@@ -1,0 +1,7 @@
+# For video/camera.py and collar.py. The sound step also needs deepfilternet==0.5.6, in a Python of its own
+# (DFN_PYTHON): it asks for an older numpy.
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+opencv-python-headless==5.1.0.95
+nara_wpe==0.0.11

@@ -3,7 +3,7 @@
 // filters by account, label and type. Tap an entry to edit its amount, note, category, account
 // and labels; delete has an undo. Today shows the latest few with the same list.
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Check, Trash2, Undo2 } from 'lucide-react'
+import { ArrowRight, Check, FileUp, Trash2, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { allTags } from '@/lib/accounts'
@@ -14,6 +14,7 @@ import { CATEGORIES, type Category, type Entry, type EntryKind } from '@/lib/typ
 
 import { useCloser } from './closer-context'
 import { LogBox } from './log'
+import { StatementImport } from './statement'
 import { Button, Card, focusRing } from './ui'
 
 /** The list of entries with inline editing and undo for deletes. */
@@ -236,6 +237,7 @@ export function Activity() {
   const [tag, setTag] = useState('')
   const [kind, setKind] = useState<EntryKind | ''>('')
   const [shown, setShown] = useState(PAGE)
+  const [importing, setImporting] = useState(false)
   const tags = useMemo(() => allTags(entries), [entries])
 
   const filtered = useMemo(
@@ -254,8 +256,16 @@ export function Activity() {
   return (
     <div className="space-y-4">
       <LogBox compact />
+      {importing && <StatementImport onClose={() => setImporting(false)} />}
       <Card>
-        <h2 className="font-semibold">{t.activityTitle}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">{t.activityTitle}</h2>
+          {!importing && (
+            <Button variant="soft" className="px-3 py-2 text-xs" onClick={() => setImporting(true)}>
+              <FileUp size={15} aria-hidden /> {t.statement.open}
+            </Button>
+          )}
+        </div>
         <div className="mt-3 space-y-2">
           <div role="group" aria-label={t.filterKind} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button className={chip(!kind)} aria-pressed={!kind} onClick={() => setKind('')}>

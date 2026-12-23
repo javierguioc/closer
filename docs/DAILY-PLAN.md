@@ -30,7 +30,7 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 | 10 | Thu Dec 24 | Light day: a Lighthouse and axe accessibility pass, with the reports saved in `docs/proof/`. | CRA |
 | 11 | Fri Dec 25 | Rest. Optional: fix whatever the audit found. | — |
 | 12 | Sat Dec 26 | Observability: structured logs and CloudWatch metrics for AI latency, tokens and cost per request; the measured cost per active user on `/architecture` and in the article. | INN · CRA |
-| 13 | Sun Dec 27 | Import a bank statement (CSV, or a photo of one): Nova reads the rows, the user reviews them, then confirms. | USE |
+| 13 | Sun Dec 27 | ✅ Done early, on Dec 23: import a bank statement (CSV). Read by rules in the browser instead of by Nova, so the file is never uploaded; the user reviews every row, then confirms. | USE |
 | 14 | Mon Dec 28 | Weekly review: every Sunday, Closer AI writes three lines about your week (what got you closer, what pushed you back, one tip). | USE · STO |
 | 15 | Tue Dec 29 | Hardening: the per-user AI caps move from server memory into Postgres, so they hold across instances; a friendly retry UI and an offline queue for logging. | CRA |
 | 16 | Wed Dec 30 | Prompt evals: a fixed set of agent questions with expected answers (`tests/evals/`), run against Bedrock by one command, with the report saved. | CRA · INN |
