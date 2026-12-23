@@ -79,6 +79,10 @@ before is kept as worn: tag `video-v1`, or `python video/camera.py --as-worn`.
 hand that counts on its fingers is laid back over it as recorded. Same cut and same sound; not reviewed
 again by an independent reviewer.
 
+**v28 (2026-12-23):** the left collar is drawn further over the neck, so both edges come down alike; the
+skin under it is not bent, and the cloth never crosses a hand. Same cut and same sound; not reviewed
+again by an independent reviewer.
+
 ## Rules the video has to meet (from the official rules)
 
 - Under 3 minutes; public on YouTube, Vimeo, Facebook Video or Youku.
