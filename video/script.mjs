@@ -110,7 +110,8 @@ const ALL = [
     id: '12-aha',
     kind: 'card',
     lines: [
-      'Measured: point five five similar to the user’s own history, point one five to food.',
+      'Before, a lunch you moved to fun came back as food the next time.',
+      'It was point five five similar to that correction, point one five to food.',
       'So now your corrections come first: tested, and redeployed in a minute.',
     ],
   },
@@ -131,6 +132,7 @@ export const SCENES = ALL.filter((s) => s.kind !== 'camera' || (existsSync(`${CA
 
 /** Captions show what was meant, not how the voice had to say it. */
 export const CAPTION_FIXES = [
+  ['doña Rosa', 'doña\u00a0Rosa'],
   ['closer dot amplify dot app', 'closer.amplify.app'],
   ['Hashtag AWS Amplify Competition', '#AWSAmplifyCompetition'],
   ['point five five similar', '0.55 similar'],

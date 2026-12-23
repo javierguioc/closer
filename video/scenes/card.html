@@ -147,15 +147,16 @@ const CARDS = {
   ],
   '02-problem': [
     `<div class="col"><div class="logo"><b>C</b>Closer</div><div class="badges"><div class="badge pop">AWS Amplify Gen 3</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">Nova Lite</div><div class="badge g pop">Titan Embeddings</div><div class="badge g pop">Amplify Your Ideas</div></div></div>`,
-    `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt">A bug taught it to <span class="grad">learn from you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="grad">which category?</span></p></div>`,
+    `<div class="col"><div class="kicker">Stay to the end</div><h1 class="kt" style="text-wrap:balance">A bug taught it to <span class="grad">learn from you.</span></h1><p class="small muted" style="font-size:44px">«doña Rosa» → <span class="grad">which category?</span></p></div>`,
   ],
   '11-speed': [
     `<div class="col"><div class="kicker">Real log · production deploy, Dec 17 · replayed fast</div><div class="term" id="term"></div></div>`,
     `<div class="col"><div class="kicker">Checked, not claimed</div><div class="stats"><div class="stat pop"><b>220</b><span>automated tests</span></div><div class="stat pop"><b>12/12</b><span>live AI checks on Bedrock</span></div></div><div class="runs pop"><p><span class="cmd">$ npm test</span>            Tests  <span class="ok">220 passed</span> | 1 skipped (221)</p><p><span class="cmd">$ npm run smoke:ai</span>     <span class="ok">ALL OK</span> — every AI path answered live</p><p><span class="cmd">docs/USE-CASES.md</span>     <span class="ok">36/37</span> use cases tried by hand on the live app</p></div></div>`,
   ],
   '12-aha': [
-    `<div class="col"><h2>«doña Rosa», measured with Titan Embeddings</h2><div class="bars"><div class="bar-row"><span>your own history</span><i class="h"></i><b>0.55</b></div><div class="bar-row"><span>“food”</span><i class="f"></i><b class="muted">0.15</b></div></div><p class="small muted pop" style="transition-delay:1.4s;font-family:'Cascadia Code',Consolas,monospace;font-size:31px;color:#cfe0d8">tests/bedrock.test.ts · “uses the memory … when it is clearly closer than every category”</p></div>`,
-    `<div class="col"><h1 class="kt grad" style="text-wrap:balance;font-size:96px">Your corrections come first.</h1><h2 class="pop" style="margin-top:44px;font-size:54px">next «doña Rosa» → <span class="grad">the category you gave it</span></h2><p class="small pop" style="font-size:36px;color:#cfe0d8">with a test · redeployed in a minute · 12/12 live</p></div>`,
+    `<div class="col"><h2 style="font-size:50px">You moved «almuerzo donde doña rosa» to 🎉 <span class="grad">fun</span></h2><h1 class="kt" style="margin-top:44px;font-size:104px">The next one: 🍽️ food?</h1><p class="small pop" style="margin-top:36px;font-size:38px;color:#cfe0d8">the model was 0.95 sure, so your correction never won</p></div>`,
+    `<div class="col"><h2>«doña Rosa», measured with Titan Embeddings</h2><div class="bars"><div class="bar-row"><span>your correction</span><i class="h"></i><b>0.55</b></div><div class="bar-row"><span>“food”</span><i class="f"></i><b class="muted">0.15</b></div></div><p class="small muted pop" style="transition-delay:1.4s;font-family:'Cascadia Code',Consolas,monospace;font-size:31px;color:#cfe0d8">tests/bedrock.test.ts · “the user’s correction wins over a sure model”</p></div>`,
+    `<div class="col"><h1 class="kt grad" style="text-wrap:balance;font-size:96px">Your corrections come first.</h1><h2 class="pop" style="margin-top:44px;font-size:54px">next «doña rosa» → 🎉 <span class="grad">fun</span>, as you taught it</h2><p class="small pop" style="font-size:36px;color:#cfe0d8">with a test · redeployed in a minute · 12/12 live</p></div>`,
   ],
   '13-close': [
     `<div class="col"><div class="kicker">Try the demo · no sign-up</div><div class="url kt">closer.amplify.app</div><p class="small muted">github.com/javierguioc/closer · /architecture</p></div>`,
@@ -180,6 +181,11 @@ CARDS.thumb = [
     <div style="position:absolute;inset:0;display:grid;place-items:center"><div class="col"><div class="pct" style="font-size:190px"><span data-count="31">0</span>%</div><div class="pill">of the way ↑</div></div></div></div>
     <div class="col" style="align-items:flex-start;max-width:900px"><h1 style="text-align:left;font-size:120px">Don’t just track.<br/><span class="grad">Get closer.</span></h1>
     <div class="badges" style="justify-content:flex-start"><div class="badge pop">AWS Amplify</div><div class="badge pop">Amazon Bedrock</div><div class="badge g pop">AI agent</div></div></div></div>`,
+]
+// With the builder in it, when camera.py has made the picture (?photo=<file>).
+if (q.get('photo')) CARDS.thumb = [
+  `<div style="position:absolute;inset:0;background:linear-gradient(200deg,rgba(4,12,9,.92) 12%,rgba(4,12,9,.55) 34%,transparent 52%),url('${q.get('photo')}') center/cover"></div>
+   <div style="position:absolute;right:60px;top:34px;text-align:right"><h1 style="text-align:right;font-size:178px;line-height:.95;letter-spacing:-6px;text-shadow:0 8px 40px rgba(0,0,0,.6)">How close<br/><span style="color:#34d399">are you?</span></h1></div>`,
 ]
 // The real output of the production deploy of 2026-12-17, timed with `time` (video/deploy.log),
 // typed out faster; the one «#» line is a note, not output.

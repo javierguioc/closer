@@ -16,6 +16,8 @@ repeatable. Judges can see how it was made, and anyone can rebuild it.
 - [`record.mjs`](record.mjs): Playwright and the installed Chrome record each scene: the live app
   driven by scripted clicks, or a motion card from [`scenes/card.html`](scenes/card.html), paced
   by the narration.
+- [`panels.mjs`](panels.mjs): the animated panels beside the app: what is being said, in one picture,
+  with the figures the app shows in that scene.
 - [`compose.mjs`](compose.mjs): ffmpeg trims each recording to its narration, burns in the
   captions, fades between scenes, joins them, and writes `out/closer-demo.mp4` plus
   `out/closer-demo.srt` for YouTube.
@@ -60,11 +62,15 @@ interfaces moving with the words), rebuilt here with our own code:
   ducked under the voice by side-chain compression; whooshes on cuts, pops on clicks, low impacts
   on the big reveals.
 **Scored:** `video/RUBRIC.md` lists what a winning 3-minute video does and scores ours on 100 points
-(`npm run video:transcribe` then `npm run video:check`); v23 scores 100, with the reviewed items judged by a twenty-third independent review.
+(`npm run video:transcribe` then `npm run video:check`); v25 scores 100, with the reviewed items judged by a twenty-fourth independent review.
 
 **v24 (2026-12-22):** the builder on camera, in his own voice, for the opening, the aha moment and the
 close (29 of the 177 seconds); the narration around them was cut to stay under 3 minutes. No
 vertical cut: the entry needs only the 16:9 video.
+
+**v25 (2026-12-22):** panels fill the right half where the magnifier had nothing to show; two on-camera
+phrases from clearer takes, with lighter noise removal; the builder in the thumbnail; «How close are
+you?» from the first second; and the aha told as `tests/bedrock.test.ts` records it.
 
 ## Rules the video has to meet (from the official rules)
 

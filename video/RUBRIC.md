@@ -138,6 +138,8 @@ evidence. History:
 | v22, review 22 | 97 | D3: «MRR» lit for 0.3 s, then the camera left for LTV:CAC while the word was still said; the magnifier mixed two crops for half a second | Net burn, MRR and LTV:CAC lit on the word times Transcribe measured; a magnifier never outlasts the next one, which fades in on top in 0.15 s |
 | v23, review 23 | **100** | none (remaining weaknesses: the right half empty while the magnifier is off, the magnifier crops some tiles, 36/37 and «1 skipped» unexplained, the aha told on cards, the receipt not added, the demo banner beside the Postgres and sign-in claims, no address bar, a synthetic voice and no face) | — |
 | v24 (2026-12-22) | 100, not reviewed again | the reviewed items keep the verdicts of review 23, given to v23: the opening, the aha and the close have changed since | the builder on camera for the opening, the aha moment and the close; the expense-list hook, the receipt bug card and the «old vs new» card are gone |
+| v25, review 24, first pass | 95 | A1: no claim in the first 3 s. Outside the rubric: the aha's spoken line contradicted the test it cites, some magnifier crops, panels ahead of the app | «How close are you?» from the first second; the aha told as the test records it; panels with the app's own figures in the empty right half |
+| v25, review 24, second pass (2026-12-22) | **100** | none (remaining weaknesses in `review.json`) | — |
 
 ## 4. Limits of this score
 

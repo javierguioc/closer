@@ -4,13 +4,14 @@
 // the captions as one .srt for YouTube.
 // Usage: node video/compose.mjs [--only=07-agent]   →   video/out/closer-demo.mp4 and .srt
 // --only re-encodes just those scenes and reuses the other segments.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import ffmpeg from 'ffmpeg-static'
 
 import { CALLOUT, CAMERA, CAPTION_FIXES, SCENES } from './script.mjs'
 import { writeMusic, writeSfx } from './audio.mjs'
+import { PANELS } from './panels.mjs'
 
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',')
 
@@ -59,11 +60,14 @@ const SIDE_X = 1060
  * camera shot shows for its hold (at least 1.5 s, never past the next shot), crossfading; a shot of
  * the whole column (zoom ≤ 1.05) shows none. Returns the extra filter chain, from [m0] to [mc].
  */
-function callouts(shots, d, maskIn, frameIn) {
+function callouts(shots, d, maskIn, frameIn, panels = []) {
   const { x: X, y: Y, width: W, height: H, pad, mag: most } = CALLOUT
   const shown = []
   shots.forEach((c, i) => {
     if (c.zoom <= 1.05) return
+    // A panel has the place while it is on (panels.mjs).
+    if (panels.some((p) => c.t >= p.from - 0.6 && c.t < p.to)) return
+    const panel = panels.find((p) => p.from >= c.t)
     // A shot that knows its box is framed whole, enlarged as far as it fits (never past `most`);
     // one too wide to be enlarged shows no magnifier rather than a cropped one.
     const mag = c.w ? Math.min(most, W / (c.w + 48), H / (c.h + 48)) : most
@@ -73,7 +77,7 @@ function callouts(shots, d, maskIn, frameIn) {
     const a = Math.max(0, c.t)
     // Held for the shot (plus a beat, at least 1.5 s), never past the next one: a region left up
     // goes stale, and two left up at once showed as a double image.
-    const b = Math.min(d, next ? next.t : d, Math.max(a + 1.5, a + c.hold + 0.8))
+    const b = Math.min(d, next ? next.t : d, panel ? panel.from : d, Math.max(a + 1.5, a + c.hold + 0.8))
     if (b - a < 0.6) return
     // Aligned to the app's left edge (where its text starts), or its right edge for what sits on
     // the right: centring on a wide row cut its first words off.
@@ -111,7 +115,7 @@ function karaoke(lines, { mode = 'bottom', low = false, band = false, duration =
   const maxChars = side ? 46 : 30
   const events = []
   for (const l of lines) {
-    const words = caption(l.text).split(/\s+/).filter(Boolean)
+    const words = caption(l.text).split(/[ \n]+/).filter(Boolean) // a no-break space keeps a name whole
     const weight = (w) => w.replace(/[^\p{L}\p{N}$%]/gu, '').length + 2 + (/[,:;]$/.test(w) ? 3 : 0) + (/[.!?]$/.test(w) ? 5 : 0)
     const total = words.reduce((n, w) => n + weight(w), 0)
     const span = l.end - l.start
@@ -172,6 +176,16 @@ function camera(shots, w = 1920, h = 1080, dx = 0, d = 10) {
   return `,scale=${w * 2}:${h * 2}:flags=lanczos,zoompan=z='${z}':x='clip(${axis('x')}-iw/zoom/2,0,iw-iw/zoom)':y='clip(${axis('y')}-ih/zoom/2,0,ih-ih/zoom)':d=1:s=${w}x${h}:fps=30`
 }
 
+/** The panels (panels.mjs) over the magnifier's place: each plays its frames, holds the last, fades. */
+function panelChain(panels, first) {
+  let chain = ''
+  panels.forEach((p, i) => {
+    const len = p.to - p.from
+    chain += `${i ? '' : 'null'}[pb${i}];[${first + i}:v]format=rgba,tpad=stop_mode=clone:stop_duration=30,trim=duration=${len.toFixed(3)},fade=t=out:st=${(len - 0.2).toFixed(3)}:d=0.2:alpha=1,setpts=PTS-STARTPTS+${p.from.toFixed(3)}/TB[pn${i}];[pb${i}][pn${i}]overlay=${CALLOUT.x - CALLOUT.pad}:${CALLOUT.y - CALLOUT.pad}:eof_action=pass`
+  })
+  return chain && `${chain},`
+}
+
 /** How much of the groove plays under each scene (0 = pad only, 1 = full). */
 const ENERGY = { '00-intro': 0.12, '01-hook': 0.45, '02-problem': 0.6, '03-today': 0.7, '04-log': 0.75, '05-receipt': 0.75, '06-shortcut': 0.85, '07-agent': 0.85, '08-family': 0.9, '08-startup': 0.9, '09-wealth': 0.9, '10-architecture': 0.6, '11-speed': 1, '12a-aha': 0.2, '12-aha': 0.85, '13-close': 0.8, '14-close': 0.35, '15-end': 1 }
 
@@ -198,7 +212,7 @@ for (const scene of SCENES) {
   if (scene.id === '02-problem') marks.impacts.push(clock + t.lines[0].start)
   if (scene.id === '12a-aha') marks.impacts.push(clock + t.lines[0].start + 0.1)
   if (scene.id === '15-end') marks.impacts.push(clock + 0.05)
-  const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text)) }))
+  const cues = t.lines.map((l) => ({ start: l.start, end: l.end + 0.15, text: wrap(caption(l.text).replaceAll('\u00a0', ' ')) }))
   const side = scene.kind === 'app' && scene.layout !== 'full'
   const framed = scene.kind === 'app' && scene.layout === 'full'
   writeFileSync(join(SEG, `${scene.id}.ass`), karaoke(t.lines, { mode: side ? 'side' : 'bottom', low: side, band: framed, duration: t.duration }))
@@ -218,7 +232,8 @@ for (const scene of SCENES) {
   // get a band of their own below the page and never cover its text.
   const photoIn = scene.photo && clicks.length ? Math.min(d - 1, clicks[0] + 0.3) : 0
   const inputs = 3 + (scene.photo ? 1 : 0)
-  const magnifier = side && !scene.photo ? callouts(recorded, d, inputs, inputs + 1) : { chain: '[src]nullsink;[m0]copy[mc];', n: 0 }
+  const panels = side ? (PANELS[scene.id] ?? []).map((p, i) => ({ ...p, to: Math.min(p.to, d), dir: join(BUILD, 'panels', `${scene.id}-${i}`) })).filter((p) => existsSync(p.dir)) : []
+  const magnifier = side && !scene.photo ? callouts(recorded, d, inputs, inputs + 1, panels) : { chain: '[src]nullsink;[m0]copy[mc];', n: 0 }
   const video = framed
     ? `${base}${camera(shots, 1920, 1080, 0, d)},scale=${FRAME.width}:${FRAME.height}:flags=lanczos[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${FRAME.x}:${FRAME.y},${finish}`
     : !side
@@ -227,12 +242,12 @@ for (const scene of SCENES) {
     : `${base},split=2[col][src];[col]crop=${COLUMN.width}:1080:${COLUMN.from}:0,scale=${COLUMN.width * 2}:2160:flags=lanczos,zoompan=z='1+${(0.035 / d).toFixed(5)}*it':x='iw/2-iw/zoom/2':y=0:d=1:s=${COLUMN.width}x1080:fps=30[app];[2:v]fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS[bg];[bg][app]overlay=${COLUMN.at}:0[m0];` +
       (scene.photo
         ? `[src]nullsink;[3:v]crop=520:540:0:0,scale=-1:600,fps=30,trim=duration=${d.toFixed(3)},setpts=PTS-STARTPTS,format=rgba,fade=t=in:st=${photoIn.toFixed(2)}:d=0.45:alpha=1,fade=t=out:st=${(d - 0.45).toFixed(3)}:d=0.45:alpha=1[ph];[m0][ph]overlay=${SIDE_X}:160[m1];[m1]`
-        : `${magnifier.chain}[mc]`) + finish
+        : `${magnifier.chain}[mc]${panelChain(panels, inputs + (magnifier.n ? 2 : 0))}`) + finish
   const loop = (f) => ['-loop', '1', '-framerate', '30', '-i', f]
   const extra = framed
     ? loop(join(BUILD, 'fullbg.png'))
     : side
-    ? [...loop(join(BUILD, 'appbg.png')), ...(scene.photo ? loop(join(DIR, '..', scene.photo)) : []), ...(magnifier.n ? [...loop(join(BUILD, 'callout-mask.png')), ...loop(join(BUILD, 'callout-frame.png'))] : [])]
+    ? [...loop(join(BUILD, 'appbg.png')), ...(scene.photo ? loop(join(DIR, '..', scene.photo)) : []), ...(magnifier.n ? [...loop(join(BUILD, 'callout-mask.png')), ...loop(join(BUILD, 'callout-frame.png'))] : []), ...panels.flatMap((p) => ['-framerate', '30', '-i', join(p.dir, '%03d.png')])]
     : []
   const out = `${scene.id}.ts`
   if (!ONLY || ONLY.includes(scene.id)) execFileSync(

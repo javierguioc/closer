@@ -18,15 +18,14 @@ Say it word for word: the captions use these words. Pause at every full stop.
   un apartamento o invierto? Quería ver qué tan cerca estaba de verdad. Por eso creé Closer.
 - Count the three options on your fingers.
 
-### 2. `aha`, about 8 seconds: the aha moment
+### 2. `aha`, about 4 seconds: the aha moment
 
-> **This was my aha moment. Closer didn't know that doña Rosa is a lunch place. So I taught it to
-> learn from you.**
+> **This was my aha moment. I taught it to learn from you.**
 
-- **Cómo suena:** «Dis uos mai ajá móument. *Clóuser* dident nou dat doña Rosa is a lonch pleis. Sou ai
-  tot it tu lern from yu.»
-- **Qué significa:** Este fue mi momento «ajá». Closer no sabía que doña Rosa es un lugar de almuerzo.
-  Entonces le enseñé a aprender de ti.
+- **Cómo suena:** «Dis uos mai ajá móument. Ai tot it tu lern from yu.»
+- **Qué significa:** Este fue mi momento «ajá». Le enseñé a aprender de ti.
+- What happened is told on the next card, as the test records it: a lunch at doña Rosa's moved to
+  fun, and the next one still came back as food.
 
 ### 3. `close`, about 11 seconds: ends the video
 
@@ -87,6 +86,7 @@ makes the three scenes from it:
 node video/camera-assets.mjs                       # the TV's frames and the labels
 DFN_PYTHON=<python with deepfilternet> python video/camera.py --sound
 python video/camera.py                             # the three clips, into .build/camera/
+python video/camera.py --thumb                     # the picture for the thumbnail
 npm run video
 ```
 

@@ -8,7 +8,7 @@ finished clip per scene in video/.build/camera/, with its sound and the times of
 The builder's face, body and words are never changed: takes are chosen and cut, nothing more.
 
 Needs numpy, scipy, soundfile, opencv-python-headless and nara_wpe, and for --sound a second Python with
-deepfilternet (DFN_PYTHON). Usage: python video/camera.py --sound | --still | (nothing: the clips)
+deepfilternet (DFN_PYTHON). Usage: python video/camera.py --sound | --thumb | --still | (nothing: the clips)
 """
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -26,7 +26,8 @@ FPS, W, H, SR = 30, 2880, 1620, 48000
 GAP = 0.28
 
 # Each phrase: from, to (seconds in the takes), its caption, its framing and how the framing moves.
-# «wide» shows the room, «close» the builder, «tv» ends pushed in on the TV, and «desk» is the laptop
+# «wide» shows the room, «close» the builder, «tv» ends pushed in on the TV («pan»
+# too, from the builder), and «desk» is the laptop
 # and the TV under the voice, for a phrase read from the notes.
 SCENES = {
     "00-intro": dict(tv=4.2, phrases=[
@@ -37,23 +38,23 @@ SCENES = {
         (25.20, 26.78, "So I built Closer.", "tv"),
     ]),
     "12a-aha": dict(tv=9.0, phrases=[
-        (72.17, 73.44, "This was my aha moment.", "wide"),
-        (73.95, 76.64, "Closer didn’t know that doña Rosa is a lunch place.", "wide"),
+        (88.06, 89.32, "This was my aha moment.", "wide"),
         (94.45, 96.33, "I taught it to learn from you.", "close"),
     ]),
     "14-close": dict(tv=5.0, phrases=[
         (233.84, 236.07, "Closer is not about having more money.", "wide"),
         (243.54, 246.53, "It is about getting closer to what matters most for you,", "close"),
-        (247.18, 248.57, "your family, or your startup.", "close"),
-        (194.78, 196.07, "Every day, closer.", "tv"),
+        (158.05, 159.54, "your family, or your startup.", "wide"),
+        (194.78, 196.07, "Every day, closer.", "pan"),
     ]),
 }
 HASHTAG = (161.48, 164.23)  # said over the end card
 
-FRAMES = {"wide": (0, 0, 2880), "close": (30, 262, 1760), "tv": (0, 0, 2880), "tv-end": (1545, 520, 1330), "desk": (1330, 560, 1500)}
+FRAMES = {"wide": (0, 0, 2880), "close": (30, 262, 1760), "tv": (0, 0, 2880), "pan": (30, 262, 1760), "tv-end": (1545, 520, 1330), "desk": (1330, 560, 1500)}
 TV = np.float32([[1851.5, 643.5], [2862.5, 600], [2833, 1306], [1821.4, 1151.5]])
 LAPTOP = np.float32([[1474, 767], [1825, 781], [1807, 1028], [1450, 1002]])
 STILL = 235.0  # a moment with the laptop on
+THUMB = 89.1  # the finger up at «aha»
 
 TONEMAP = (f"scale={W}:{H}:flags=lanczos,zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,"
            "tonemap=tonemap=mobius:param=0.3:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
@@ -137,10 +138,10 @@ ease = lambda v: float(np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)))
 
 
 def crop(kind, k, n):
-    """The framing at frame k of n: a slow push-in, or for «tv» a move onto the TV at the end."""
+    """The framing at frame k of n: a slow push-in, or for «tv» and «pan» a move onto the TV at the end."""
     x0, y0, w = FRAMES[kind]
     p = k / max(1, n - 1)
-    if kind == "tv":
+    if kind in ("tv", "pan"):
         e = ease((p - 0.42) / 0.58)
         x1, y1, w1 = FRAMES["tv-end"]
         x0, y0, w = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, w + (w1 - w) * e
@@ -169,7 +170,10 @@ def graphics(scene, f, t, starts):
     if scene != "00-intro": return
     g = lambda n: cv2.imread(str(OUT / f"{n}.png"), cv2.IMREAD_UNCHANGED)
     a = pop((t - 0.35) / 0.4) * (1 - pop((t - starts[1] + 0.12) / 0.12))
-    if a > 0: overlay(f, g("name"), 1010 + 60 * (1 - a), 80, a)
+    if a > 0: overlay(f, g("name"), 925 + 60 * (1 - a), 205, a)
+    # The question the video answers, there from the first frames.
+    a = pop((t - 0.05) / 0.3) * (1 - pop((t - starts[1] + 0.12) / 0.12))
+    if a > 0: overlay(f, g("hook"), 925 + 40 * (1 - a), 40, a)
     end = starts[3] - 0.12
     x = 880
     for n, at in zip(("chip-1", "chip-2", "chip-3"), CHIPS):
@@ -249,7 +253,7 @@ def dry():
         out[u:v] = y.mean(0)[u - i:v - i]
     sf.write(OUT / "wpe.wav", out.astype(np.float32), SR)
     code = ("import torch,soundfile as sf;from df.enhance import enhance,init_df;m,s,_=init_df();a,r=sf.read('wpe.wav',dtype='float32');x=torch.from_numpy(a)[None];n=r*20;"
-            "sf.write('dry.wav',torch.cat([enhance(m,s,x[:,i:i+n],atten_lim_db=26) for i in range(0,x.shape[1],n)],1)[0].numpy(),r)")
+            "sf.write('dry.wav',torch.cat([enhance(m,s,x[:,i:i+n],atten_lim_db=16) for i in range(0,x.shape[1],n)],1)[0].numpy(),r)")
     subprocess.run([os.environ.get("DFN_PYTHON", sys.executable), "-c", code], cwd=OUT, check=True, capture_output=True)
     done.write_text(json.dumps(spans))
 
@@ -288,6 +292,14 @@ def sound():
 
 if __name__ == "__main__":
     if "--sound" in sys.argv: sound()  # prints each scene's length
+    elif "--thumb" in sys.argv:  # the thumbnail's picture: one frame, for the thumb card in card.html
+        still = cv2.GaussianBlur(next(frames(STILL, 1)), (0, 0), 1.6)
+        s = 1920 / 2700
+        tv = tv_frame(9)  # without its tagline, which the picture's edge would cut
+        hole = np.zeros(tv.shape[:2], np.uint8); hole[200:470, 1000:] = 255
+        tv = cv2.GaussianBlur(cv2.inpaint(tv, hole, 5, cv2.INPAINT_TELEA), (0, 0), 14) * (hole[..., None] > 0) + tv * (hole[..., None] == 0)
+        f = cv2.warpAffine(look(next(frames(THUMB, 1)), tv.astype(np.uint8), still), np.float32([[s, 0, -150 * s], [0, s, 0]]), (1920, 1080), flags=cv2.INTER_AREA)
+        cv2.imwrite(str(OUT / "thumb.jpg"), np.clip(f, 0, 1) * 255, [cv2.IMWRITE_JPEG_QUALITY, 95])
     elif "--still" in sys.argv:
         still = cv2.GaussianBlur(next(frames(STILL, 1)), (0, 0), 1.6)
         for n, (at, kind, s, t) in enumerate([(14.6, "wide", 8, 1), (21.6, "wide", 8, 7), (74, "wide", 12, 0), (105, "close", 12, 0)]):

@@ -1,7 +1,7 @@
 // Records every scene of the video with Playwright and the installed Chrome: motion cards from
 // scenes/card.html, and the live app driven by scripted clicks, paced by the narration's timing
 // (run voice.mjs first). Usage: node video/record.mjs [--only=07-agent] [--base=https://…]
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import ffmpeg from 'ffmpeg-static'
@@ -245,8 +245,10 @@ const APP = {
     }
     await tabs.getByRole('button', { name: 'Insights' }).click()
     await away(page)
-    await at(scene.lines[0].end * 0.44 + 1.0)
-    await easeScroll(page, 420, 'start', 900)
+    // The whole spending chart, above the navigation bar, while «where the money goes» is said.
+    const chart = page.getByText('Spending by month').first().locator('xpath=ancestor::*[contains(@class,"rounded")][1]')
+    await chart.waitFor()
+    await easeScroll(page, chart, 'center', 700)
   },
   '10-architecture': async ({ page, at, line, begin }) => {
     // The middle of several elements, so a pair (two services, two layers) shares one shot.
@@ -258,7 +260,8 @@ const APP = {
       const y0 = Math.min(...boxes.map((b) => b.y)), y1 = Math.max(...boxes.map((b) => b.y + b.height))
       const f = fit ? await fit.boundingBox() : null
       const z = f ? Math.max(1, Math.min(zoom, 1920 / (f.width + 80), 1080 / (f.height + 80))) : zoom
-      shot(f ? f.x + f.width / 2 : (x0 + x1) / 2, (y0 + y1) / 2, z, hold)
+      // With `fit`, the top stays in: the figure's title was sliced when the camera looked low.
+      shot(f ? f.x + f.width / 2 : (x0 + x1) / 2, f && zoom <= 1 ? Math.min(480, (y0 + y1) / 2) : (y0 + y1) / 2, z, hold)
     }
     const scrollTo = (locator, block) => easeScroll(page, locator, block, 1500)
     await page.goto(`${BASE}/architecture`)
@@ -298,22 +301,10 @@ const APP = {
     await spot(page, node('Nova Lite'), 3.2)
     await at(line(2) + 4.3)
     await spot(page, node('Titan v2'), 2.6)
-    // Then the why of each Bedrock model, in words, held long enough to read.
-    await at(line(2) + 7.0)
-    await easeScroll(page, page.locator('#services-title'), 'start', 1900)
-    const service = (name) => page.locator('#services-title ~ ul li', { hasText: name }).first()
-    await lookAll([page.locator('#services-title'), service('Nova Lite'), service('Titan Text Embeddings')], 1, 3)
-    await spot(page, service('Nova Lite'), 1.4)
-    await page.waitForTimeout(1400)
-    await spot(page, service('Titan Text Embeddings'), 1.4)
-    await at(line(3) - 0.1)
-    await scrollTo(page.locator('#layers-title'), 'start')
-    const layer = (name) => page.locator('#layers-title ~ ol li', { has: page.locator('h3', { hasText: name }) }).first()
-    await lookAll([page.locator('#layers-title'), layer('Ports')], 1, 2.2)
-    await spot(page, layer('Ports'), 2.2)
-    await page.waitForTimeout(2300)
-    await lookAll([page.locator('#layers-title'), layer('Adapters')], 1, 2.6)
-    await spot(page, layer('Adapters'), 2.4)
+    // «pay per call, no GPUs»: the figure stays, whole, with both models lit in turn.
+    await at(line(2) + 7.2)
+    await spot(page, node('Amazon Bedrock'), 2.4)
+    await page.waitForTimeout(2400)
   },
 }
 
@@ -659,7 +650,7 @@ if (!ONLY || ONLY.includes('callout')) {
 if (!ONLY || ONLY.includes('thumbnail')) {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
   const page = await context.newPage()
-  await page.goto(`${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=thumb&t=0&e=1`)
+  await page.goto(`${pathToFileURL(join(DIR, 'scenes', 'card.html')).href}?s=thumb&t=0&e=1${existsSync(join(BUILD, 'camera', 'thumb.jpg')) ? '&photo=../.build/camera/thumb.jpg' : ''}`)
   await page.evaluate(() => window.__start())
   await page.waitForTimeout(3500)
   const full = join(BUILD, 'thumbnail-1080.png')
