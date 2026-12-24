@@ -81,7 +81,7 @@ Measured numbers replace these before submitting.
 - [x] Agent Toolkit for AWS with the `aws-amplify` skill installed (`docs/proof/`)
 - [ ] App on Amplify Gen 3, Basic plan, live at a public URL through Feb 12, 2027
 - [ ] Public GitHub repo, MIT license, README that lets anyone run it
-- [ ] Demo video < 3 min, says the competition's name, `#AWSAmplifyCompetition` first in the description
+- [x] Demo video < 3 min ([on YouTube](https://youtu.be/YJ6lNboz3CU)), says the competition's name, `#AWSAmplifyCompetition` first in the description
 - [ ] Article 500+ words on Builder Center: problem, aha, tip, lessons, cost, category, links
 - [ ] Tag `#daily-life-enhancement`
 - [ ] Original, never published before (new repo; no code or data from private projects' history)

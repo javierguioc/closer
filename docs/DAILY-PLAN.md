@@ -36,7 +36,7 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 | 16 | Wed Dec 30 | Prompt evals: a fixed set of agent questions with expected answers (`tests/evals/`), run against Bedrock by one command, with the report saved. | CRA · INN |
 | 17 | Thu Dec 31 | Light day: article v2 with the real numbers (cost, latency, tests) and fresh screenshots. | STO |
 | 18 | Fri Jan 1 | Rest. | — |
-| 19 | Sat Jan 2 | **(you)** Video v2, the final cut: changes from v1's feedback, a thumbnail, the description with chapters. Upload to YouTube as public (`#AWSAmplifyCompetition` first, accurate captions uploaded). | STO |
+| 19 | Sat Jan 2 | ✅ Done early, on Dec 24: https://youtu.be/YJ6lNboz3CU. **(you)** Video v2, the final cut: changes from v1's feedback, a thumbnail, the description with chapters. Upload to YouTube as public (`#AWSAmplifyCompetition` first, accurate captions uploaded). | STO |
 | 20 | Sun Jan 3 | **(you)** Publish the article on Builder Center (`#daily-life-enhancement`, live URL, repo, video). The repo links to it. | STO |
 | 21 | Mon Jan 4 | (CSP and permissions done early, on Dec 24.) Security pass: dependency audit, input limits, `SECURITY.md`; each finding fixed or recorded. | CRA |
 | 22 | Tue Jan 5 | Mobile and Spanish polish: every screen at 360 px, every string reviewed by a native speaker (you). | CRA · USE |

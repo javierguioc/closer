@@ -4,7 +4,7 @@
 **#daily-life-enhancement**.*
 
 **Try it now, no sign-up:** https://closer.amplify.app · **Code (MIT):**
-https://github.com/javierguioc/closer · **Video (under 3 minutes):** {{VIDEO}}
+https://github.com/javierguioc/closer · **Video (under 3 minutes):** https://youtu.be/YJ6lNboz3CU
 
 ![Closer on a computer: 31.0 % of the way to a down payment, $125.57 closer today, and the date it arrives](screenshots/today.jpg)
 
@@ -170,6 +170,6 @@ toward something you want.
 - **Live app:** https://closer.amplify.app. Press **Try it as Alex**, or open
   [the family](https://closer.amplify.app/?demo=family) or [the startup](https://closer.amplify.app/?demo=startup).
 - **Code (MIT):** https://github.com/javierguioc/closer
-- **Demo video:** {{VIDEO}}
+- **Demo video:** https://youtu.be/YJ6lNboz3CU
 
 #AWSAmplifyCompetition #daily-life-enhancement

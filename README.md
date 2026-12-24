@@ -14,7 +14,7 @@
 | | |
 |---|---|
 | **Try it, no sign-up** | [closer.amplify.app/?demo](https://closer.amplify.app/?demo) (Alex, personal) · [family](https://closer.amplify.app/?demo=family) · [startup](https://closer.amplify.app/?demo=startup) · [the architecture](https://closer.amplify.app/architecture) |
-| **Video (under 3 min)** | [`video/`](video) builds it from the live app ([how we made it](video/MAKING-OF.md)); YouTube link added on submission |
+| **Video (under 3 min)** | **[Watch it on YouTube](https://youtu.be/YJ6lNboz3CU)**. [`video/`](video) builds it from the live app ([how we made it](video/MAKING-OF.md)) |
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
