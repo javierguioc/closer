@@ -73,6 +73,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
       monthlySpend: Math.round((spent / days) * 30),
       accounts: w.accounts.map((r) => ({ id: r.account.id, name: r.account.name, kind: r.account.kind, balance: r.balance })),
       netWorth: { assets: w.assets, debts: w.debts, net: w.net, liquid: w.liquid, invested: w.invested, crypto: w.crypto, cryptoShare: Math.round(w.cryptoShare * 1000) / 1000 },
+      recurring: derived.recurring.slice(0, 12).map((r) => ({ note: r.note, monthly: r.monthly, optional: r.optional })),
       tags: allTags(entries).slice(0, 20),
       mode: derived.mode,
       members: derived.mode === 'family' ? goal.members : undefined,

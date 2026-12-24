@@ -9,6 +9,7 @@ import { addDays } from '@/lib/dates'
 import { forecast, type Forecast } from '@/lib/forecast'
 import { DICTS, type Dict, type Lang } from '@/lib/i18n'
 import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress } from '@/lib/progress'
+import { recurring, type Recurring } from '@/lib/recurring'
 import { backend, CloudStore, emptySnapshot, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
 import { startupMetrics, type StartupMetrics } from '@/lib/startup'
 import { dailyTips, type Tip } from '@/lib/tips'
@@ -37,6 +38,8 @@ type Derived = {
   runwayRatio: number | null
   /** Today's two or three recommendations, from the user's own numbers. */
   tips: Tip[]
+  /** Payments that repeat, found in the entries, the biggest per month first. */
+  recurring: Recurring[]
 }
 
 type Ctx = {
@@ -177,6 +180,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
         byCategory: [...byCat].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
         big: [...recent].sort((a, b) => b.amount - a.amount).slice(0, 3).map((e) => ({ note: e.note, amount: e.amount })),
       },
+      recurring: recurring(data.entries, today),
       ...modeDerived(goal, data, today, p, series, lang),
     }
   }, [data, today, lang])

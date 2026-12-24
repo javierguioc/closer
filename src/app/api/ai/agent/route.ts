@@ -75,6 +75,14 @@ export function toSnapshot(raw: unknown): Snapshot | null {
       cryptoShare: Math.max(0, Math.min(1, num(w.cryptoShare))),
     },
     tags: (Array.isArray(s.tags) ? s.tags : []).filter((t): t is string => typeof t === 'string').map((t) => t.slice(0, 24)).slice(0, 20),
+    ...(Array.isArray(s.recurring)
+      ? {
+          recurring: s.recurring
+            .filter((r): r is Record<string, unknown> => !!r && typeof (r as { note?: unknown }).note === 'string')
+            .slice(0, 12)
+            .map((r) => ({ note: str(r.note, 60), monthly: num(r.monthly), optional: r.optional === true })),
+        }
+      : {}),
     ...modeFields(s),
   }
 }

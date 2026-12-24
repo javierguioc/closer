@@ -224,6 +224,33 @@ const journeys = [
     },
   },
   {
+    name: 'What repeats every month',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      const card = page.getByRole('region', { name: 'What you pay every month' })
+      await step('It is found in the entries, with nothing to set up', async () => {
+        const text = (await card.innerText()).replace(/\s+/g, ' ')
+        for (const w of ['$1,318 a month', '$15,816 a year', 'Rent', 'TV streaming', 'Music plan']) expect(text.includes(w), `«${w}»: ${text}`)
+        return '$1,318 a month: rent, internet, TV streaming, a music plan'
+      })
+      await step('Ticking two shows the money and the days they cost', async () => {
+        await card.getByRole('checkbox', { name: 'Without TV streaming' }).check()
+        await card.getByRole('checkbox', { name: 'Without Music plan' }).check()
+        const text = (await card.innerText()).replace(/\s+/g, ' ')
+        expect(text.includes('$29 a month back, $348 a year'), text)
+        const days = text.match(/you arrive (\d+) days? earlier/)
+        expect(days && Number(days[1]) > 0, text)
+        return `$29 a month back, $348 a year, ${days[1]} days earlier`
+      })
+      await step('Closer AI gives the same total', async () => {
+        await ask(page, 'What subscriptions do I have?')
+        await page.getByRole('dialog').getByText(/\$1,318 a month \(\$15,816 a year\)/).waitFor({ timeout: AI_WAIT })
+        return '$1,318 a month, as on screen'
+      })
+    },
+  },
+  {
     name: 'Fixing and undoing',
     devices: ['phone'],
     run: async ({ page, step }) => {
@@ -233,7 +260,7 @@ const journeys = [
         const before = await balances(page)
         await tab(page, 'Activity')
         const entry = page.getByRole('button', { name: /^Edit: Metro/ }).first()
-        const amount = cents((await entry.getAttribute('aria-label')).match(/\$[\d.,]+/)[0])
+        const amount = cents((await entry.innerText()).match(/\$[\d.,]+/)[0])
         await entry.click()
         await page.getByRole('button', { name: 'Delete' }).click()
         await page.getByText('Entry deleted.').waitFor()

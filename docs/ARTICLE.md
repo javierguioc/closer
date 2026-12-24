@@ -24,7 +24,7 @@ the receipt. Every day it shows:
   sentence like *"$125.57 closer today"*. After you log, it says what the entry did: *"Added. Now
   $102.07 closer today (before $125.57)"*.
 - **The day you arrive**, with a 90 % range, and a shortcut slider: *spend $15 less a day and arrive
-  36 days earlier*.
+  92 days earlier*.
 - **Every account in one net worth**: bank, savings, cash, investments, crypto, cards and loans.
   A transfer moves money between accounts without changing your progress.
 - **Today's tips from your own numbers**, a streak that rent and bills never break, and a give-back
@@ -32,6 +32,9 @@ the receipt. Every day it shows:
 - **Your bank's CSV, without giving it away.** Import a statement and check every line. It is read in
   the browser and never uploaded, not even to the AI. What would count twice arrives unticked: a
   purchase you already logged, a card payment, the pay your goal already includes.
+- **What you pay every month, found for you.** Rent, streaming, the phone: Closer spots what repeats in
+  your own entries, with nothing to set up. Tick what you could live without: *"$29 a month back, $348 a
+  year · you arrive 6 days earlier"*. It's a rule, not a model, so the sums are exact.
 - **Three modes on one engine.** *Me*; *my family*, with one shared goal and spending by person
   through `#name` labels; and *my startup*, with runway, burn, MRR, CAC, LTV:CAC, payback and the cap
   table, where Closer AI answers like a CFO: *"ten percent off payroll gets you to 18 months"*.
@@ -116,8 +119,8 @@ and incomes, in English and Spanish, sent to the live app.
   wins over the model, and the app says so on the entry: "Learned from your «Lunch at Rosa's»".
 
 Then I stopped testing sentences and tested the app. `scripts/e2e-live.mjs` opens a real Chrome, walks
-22 journeys on a computer and a phone (20 on the first run), and checks the figures on screen. The first run passed 38 of 51
-checks. Two of the bugs it led to could never show up in a unit test:
+24 journeys on a computer and a phone (20 on the first run), and checks the figures on screen. The first run passed 38 of 51
+checks. Three of the bugs it led to could never show up in a unit test:
 - **A proposal with no Confirm button.** "Lunch 14 and uber 9 on my card" came back with its proposal
   only 3 times out of 8. Nova Lite wrote the right JSON and closed it with `]` instead of `}`, so my
   parser threw the whole action away and kept the sentence that says "would you like to confirm?".
@@ -128,7 +131,12 @@ checks. Two of the bugs it led to could never show up in a unit test:
   could use up the minute. Now the category vectors ship with the app, only the past notes that could
   change the answer are compared (8 at most), and if Titan is busy, matching words decide.
 
-The last run: **64 of 64 checks, in 18 seconds**. The lesson: **count the calls, not the tokens.** The
+- **"I've added the transfer", with nothing to confirm.** One run failed on *"Move 200 from checking to
+  savings"*, so I sent it 60 more times: about 1 answer in 60 claimed the money had moved and carried no
+  action. Nothing had moved, but a money app can't say that. Now an answer without an action can't claim
+  one, and an order to transfer always gets its button: 240 out of 240 after the fix.
+
+The last run: **72 of 72 checks, in 16 seconds**. The lesson: **count the calls, not the tokens.** The
 bill was a few cents, and the quota was still the thing that broke.
 
 ## A tip for the builder community
@@ -206,11 +214,12 @@ mine, so its other charges are left out.
   - there are no bank connections: you import a CSV, or tell Closer;
   - family mode shares one goal inside one account, not across several sign-ins.
 - **Proof:**
-  - 242 automated tests on every push;
+  - 259 automated tests on every push;
   - 12/12 live AI checks (`npm run smoke:ai`);
-  - 64/64 checks in 22 journeys through the live app (`npm run e2e:live`);
+  - 72/72 checks in 24 journeys through the live app (`npm run e2e:live`);
+  - no WCAG 2.2 AA problem found by axe-core on 72 live screens;
   - the labelled evaluation (`docs/proof/`);
-  - 37 of 38 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.
+  - 38 of 39 use cases tried by hand on the live app (`docs/USE-CASES.md`); voice is the one left.
 
 ## Category
 

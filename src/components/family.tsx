@@ -41,7 +41,7 @@ export function FamilyCard() {
       {!any ? (
         <p className="mt-3 text-sm text-muted">{t.byPersonEmpty}</p>
       ) : (
-        <ul className="mt-3 space-y-2.5" role="img" aria-label={rows.map((r) => `${r.name} ${Math.round(r.share * 100)}%`).join(', ')}>
+        <ul className="mt-3 space-y-2.5" aria-label={rows.map((r) => `${r.name} ${Math.round(r.share * 100)}%`).join(', ')}>
           {rows.map((r, i) => (
             <li key={r.name}>
               <div className="flex justify-between text-sm">

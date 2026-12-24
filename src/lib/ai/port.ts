@@ -28,6 +28,8 @@ export type Snapshot = {
   /** The user's accounts with their current balance (negative = owed). */
   accounts: { id: string; name: string; kind: AccountKind; balance: number }[]
   netWorth: { assets: number; debts: number; net: number; liquid: number; invested: number; crypto: number; cryptoShare: number }
+  /** Payments that repeat, biggest first, with what each costs a month (src/lib/recurring.ts). */
+  recurring?: { note: string; monthly: number; optional: boolean }[]
   /** Labels in use, most used first. */
   tags: string[]
   /** Who the money is for; absent means personal. */

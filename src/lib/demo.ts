@@ -82,7 +82,11 @@ export function demoData(
     if (i % 30 === 8) transfer(date, es ? 'Pago de la tarjeta' : 'Card payment', 560, 'acc-checking', 'acc-card')
     if (i % 30 === 9) transfer(date, es ? 'Aporte al fondo' : 'Index fund contribution', 300, 'acc-checking', 'acc-index')
     if (i % 30 === 9) transfer(date, es ? 'Cuota del crédito' : 'Student loan payment', 250, 'acc-checking', 'acc-loan')
-    if (i % 30 === 12) push(date, 'Internet + phone', 68, 'bills', 'expense', 'acc-checking')
+    if (i % 30 === 12) {
+      push(date, 'Internet + phone', 39, 'bills', 'expense', 'acc-checking')
+      push(date, 'TV streaming', 17, 'bills', 'expense', 'acc-checking')
+      push(date, 'Music plan', 12, 'bills', 'expense', 'acc-checking')
+    }
     if (i % 30 === 20) push(date, 'Pharmacy', round(14 + rand() * 20), 'health', 'expense', 'acc-card')
     if (i === 40) push(date, 'Freelance logo design', 650, 'income', 'income', 'acc-checking', { tags: ['freelance'] })
     if (i === 41) push(date, 'Weekend trip: bus tickets', 46, 'transport', 'expense', 'acc-card', { tags: ['trip'] })
@@ -132,6 +136,8 @@ const ES_NOTES: Record<string, string> = {
   Headphones: 'Audífonos',
   Rent: 'Arriendo',
   'Internet + phone': 'Internet + celular',
+  'TV streaming': 'Streaming de TV',
+  'Music plan': 'Plan de música',
   Pharmacy: 'Droguería',
   'Freelance logo design': 'Diseño de logo freelance',
   'Weekend trip: bus tickets': 'Paseo: pasajes de bus',

@@ -51,6 +51,9 @@ daily-life-enhancement. Live at https://closer.amplify.app
 - Daily streak: log and stay under your daily allowance; "quiet day" for days with no spending.
 - Arrival forecast (ML): exponentially weighted estimate of daily net savings, with a confidence
   band; unit tested.
+- What you pay every month: payments that repeat (monthly or weekly) found in the user's own entries,
+  with the total a month and a year; tick what you could cancel to see the days it takes off the goal
+  (or the runway it adds to a startup). A simulation: Closer cancels nothing.
 - Shortcut simulator: "spend $X less per day, arrive N days earlier".
 - Give-back pledge: at every 10% milestone, a share you promise to a cause you choose. Closer never
   moves money and never connects to a bank.

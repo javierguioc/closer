@@ -87,7 +87,7 @@ export default async function ArchitecturePage({ searchParams }: Props) {
           <h2 id="diagram-title" className={h2}>
             {c.diagramTitle}
           </h2>
-          <figure className="glass mt-6 overflow-x-auto rounded-[2rem] p-4 md:p-6">
+          <figure tabIndex={0} aria-label={c.diagramTitle} className="glass mt-6 overflow-x-auto rounded-[2rem] p-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-2 md:p-6">
             <div className="min-w-[720px]">
               <ArchitectureDiagram c={c} />
             </div>

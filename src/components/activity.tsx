@@ -64,8 +64,9 @@ export function EntryList({ entries, empty }: { entries: Entry[]; empty: string 
               <button
                 onClick={() => setEditing(e.id)}
                 className={`flex w-full items-center gap-3 rounded-xl py-2.5 text-left transition hover:bg-fill/[0.04] ${focusRing}`}
-                aria-label={`${t.edit}: ${e.note}, ${sign}${m(Math.abs(e.amount))}`}
               >
+                {/* The name is the visible text plus what the tap does, so voice control finds it. */}
+                <span className="sr-only">{t.edit}: </span>
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-fill/[0.06] text-lg" aria-hidden>
                   {meta.emoji}
                 </span>

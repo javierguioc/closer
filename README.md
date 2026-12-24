@@ -16,7 +16,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 242 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [64/64 checks](docs/proof/e2e-live.md) in 22 journeys through the live app, computer and phone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [37 of 38 use cases](docs/USE-CASES.md) tried by hand (voice waits for a real microphone) |
+| **Evidence** | 259 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [72/72 checks](docs/proof/e2e-live.md) in 24 journeys through the live app, computer and phone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a real microphone) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -28,8 +28,8 @@ my card"*, *"move 200 to savings"*, *"almuerzo 25 mil y uber 12k"*), typed or sa
 every day it shows you:
 
 - 🎯 **how far you are** — a ring with your % and how much closer *today* got you
-- 💡 **today's tips** — two or three recommendations from your own numbers («food is up 18%: $5
-  less a day brings your goal 40 days closer»)
+- 💡 **today's tips** — two or three recommendations from your own numbers («food is up 18%: $3
+  less a day brings your goal 21 days closer»)
 - 👨‍👩‍👧 **family mode** — a home, a car, getting out of debt or education, together; see who spends
   what with `#name` labels
 - 🚀 **startup mode** — runway, burn, MRR, CAC, LTV, payback and the cap table with a dilution
@@ -41,9 +41,11 @@ every day it shows you:
   loans, with transfers between them and value updates for what moves with the market
 - 📥 **import a bank statement** — a CSV from your bank, read in your browser and never uploaded; what
   would count twice (already logged, a card payment, your pay) arrives unticked, and Undo takes it all back
+- 🔁 **what you pay every month** — rent, streaming, the phone: found in your own entries, with nothing to
+  set up; tick what you could live without and see the money a year and the days it takes off your goal
 - 📊 **insights** — spending by month and category, the last 30 days against your allowance,
   income vs. spending, net worth over time, and a projection to your goal with a 90 % band
-- 🔥 **your streak** (rent and bills never break it), ⚡ **shortcuts** («spend $15 less a day → arrive 36 days earlier»), and
+- 🔥 **your streak** (rent and bills never break it), ⚡ **shortcuts** («spend $15 less a day → arrive 92 days earlier»), and
   🏷️ **labels** (`#work`, `#trip`) with filters by account, label and type
 - 💛 **your impact** — at every 10 % milestone, a give-back pledge to a cause you choose
 - 📣 **share your progress** — a card with your %, streak and arrival month, never your money
@@ -104,6 +106,7 @@ Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        
 | Logging by voice: the browser's own speech recognition writes into the log box (no service, no cost) | [`src/lib/speech.ts`](src/lib/speech.ts), [`src/components/log.tsx`](src/components/log.tsx) |
 | AI routes: sign-in check, per-user and demo daily caps, fallback to rules when Bedrock fails | [`src/app/api/ai/`](src/app/api/ai), [`src/lib/server/guard.ts`](src/lib/server/guard.ts) |
 | Schema: grants, row level security, owner-only policies, value checks; a trigger refuses entries that point at someone else's account | [`migrations/`](migrations) |
+| Payments that repeat: the same note on a monthly or weekly beat; a habit is not a bill | [`src/lib/recurring.ts`](src/lib/recurring.ts) |
 | Data in three places: demo (memory), local (browser), cloud (Amplify Data API) | [`src/lib/store.ts`](src/lib/store.ts) |
 | SEO and AI crawlers: prerendered landing, JSON-LD, OG image, sitemap, [`llms.txt`](public/llms.txt) | [`src/app/`](src/app) |
 
@@ -112,11 +115,11 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 242 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 259 unit tests + production build (CI runs the same)
 ```
 
-- **242 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
-  the agent (what it understands in English and Spanish, what it refuses), bank statements in the formats banks export, the Bedrock adapter
+- **259 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+  the agent (what it understands in English and Spanish, what it refuses), bank statements in the formats banks export, payments that repeat, the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.
 - **Row level security checked on the real backend** (`npm run check:rls`): each user sees only
@@ -128,10 +131,12 @@ npm run verify         # lint + types + 242 unit tests + production build (CI ru
   [held-out set](docs/proof/eval-parse-heldout.md) written after the fixes (`--heldout`); both score
   100 % with a real user's history sent along (`--history`: [set](docs/proof/eval-parse-history.md),
   [held-out](docs/proof/eval-parse-heldout-history.md)), the way the app always calls it.
-- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 22 journeys on
+- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 24 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [64 of 64 checks, in 18 s](docs/proof/e2e-live.md).
+  every screen fits and every button can be tapped. [72 of 72 checks, in 16 s](docs/proof/e2e-live.md).
+- **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 72 screens, the three
+  modes, light and dark, phone and computer.
 - Every use case is scored 0–100 on six criteria with evidence: [`docs/USE-CASES.md`](docs/USE-CASES.md).
 
 ## Deploy

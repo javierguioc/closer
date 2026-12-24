@@ -4,6 +4,7 @@ import { splitTags } from '../accounts'
 import { CATEGORY_META, guessCategory } from '../categories'
 import { formatMoney, oneDecimal, parseAmounts } from '../money'
 import { LIABILITY_KINDS, type AccountKind, type ParsedEntry } from '../types'
+import { recurringFacts } from './agent'
 import { AiUnavailable, type AgentAction, type AgentReply, type AiPort, type ChatTurn, type Example, type Snapshot } from './port'
 
 type Acc = Snapshot['accounts'][number]
@@ -133,6 +134,9 @@ export class LocalAi implements AiPort {
         }
       }
     }
+
+    const repeats = recurringFacts(msg, s)
+    if (repeats) return { answer: repeats, actions: [] }
 
     if (s.mode === 'startup' && s.startup) {
       if (EQUITY.test(msg)) return { answer: equity(s), actions: [] }

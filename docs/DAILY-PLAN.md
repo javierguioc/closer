@@ -25,9 +25,9 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 | 5 | Sat Dec 19 | A "For judges: 60 seconds" section at the top of the README: live link, demo link, architecture link, a GIF, CI, license and live-check badges. | CRA |
 | 6 | Sun Dec 20 | End-to-end Playwright tests of the main flows (demo, log, agent confirm, transfer, startup) running in CI. | CRA |
 | 7 | Mon Dec 21 | Log by voice: the browser turns speech into text and Closer's parser does the rest (EN/ES). No new service, no new cost. | USE · INN |
-| 8 | Tue Dec 22 | Subscriptions and recurring expenses detected from history (pure domain code with tests) and a tip: "Netflix, Spotify and the gym add $41 a month; cutting one gets you there 9 days sooner". | USE |
+| 8 | Tue Dec 22 | ✅ Done on Dec 24, as a card on Today you can tick. Subscriptions and recurring expenses detected from history (pure domain code with tests) and a tip: "Netflix, Spotify and the gym add $41 a month; cutting one gets you there 9 days sooner". | USE |
 | 9 | Wed Dec 23 | Amazon Bedrock Guardrails on the agent (denied topics such as personalized investment advice, PII filters), shown on `/architecture`. | INN · CRA |
-| 10 | Thu Dec 24 | Light day: a Lighthouse and axe accessibility pass, with the reports saved in `docs/proof/`. | CRA |
+| 10 | Thu Dec 24 | ✅ axe: 72 live screens, 0 problems after fixing 4 kinds. Light day: a Lighthouse and axe accessibility pass, with the reports saved in `docs/proof/`. | CRA |
 | 11 | Fri Dec 25 | Rest. Optional: fix whatever the audit found. | — |
 | 12 | Sat Dec 26 | Observability: structured logs and CloudWatch metrics for AI latency, tokens and cost per request; the measured cost per active user on `/architecture` and in the article. | INN · CRA |
 | 13 | Sun Dec 27 | ✅ Done early, on Dec 23: import a bank statement (CSV). Read by rules in the browser instead of by Nova, so the file is never uploaded; the user reviews every row, then confirms. | USE |

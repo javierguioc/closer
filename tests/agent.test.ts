@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compoundingNote, educationAnswer, educationOnly, impersonal, withoutDoneClaims, runwayFacts, withoutOwnFigures, withoutPraise, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
+import { compoundingNote, educationAnswer, educationOnly, impersonal, withoutDoneClaims, runwayFacts, withItsProposal, withoutOwnFigures, withoutPraise, investingFacts, readAgentReply, sanitizeActions } from '@/lib/ai/agent'
 import { findAccounts, LocalAi } from '@/lib/ai/local'
 import type { Snapshot } from '@/lib/ai/port'
 
@@ -271,6 +271,27 @@ describe('a proposal is never told as done', () => {
   it('drops "you are doing great" and "great plan" as praise', () => {
     expect(withoutPraise('Great plan! Once you confirm, 200 will be transferred.')).toBe('Once you confirm, 200 will be transferred.')
     expect(withoutPraise("You're doing great with your savings! Confirm to move it.")).toBe('Confirm to move it.')
+  })
+})
+
+describe('an answer never says the money moved when nothing was proposed', () => {
+  // The model's own words, seen live on 2026-12-24.
+  const claim = { answer: "I've added the transfer from your checking to your savings account. Let's keep building that fund!", actions: [] }
+  it('puts the button back when the message is an order', async () => {
+    const rules = await ask('Move 200 from checking to savings')
+    const r = withItsProposal(claim, rules)
+    expect(r.actions).toEqual([{ type: 'transfer', fromAccountId: 'chk', toAccountId: 'sav', amount: 200, note: 'Transfer' }])
+    expect(r.answer).toBe(rules.answer)
+    expect(withItsProposal({ answer: 'Saving is a habit.', actions: [] }, rules).actions).toHaveLength(1)
+  })
+  it('drops the claim when there is nothing to propose, in both languages', () => {
+    const nothing = { answer: 'Tell me the amount.', actions: [] }
+    expect(withItsProposal(claim, nothing)).toEqual({ answer: "Let's keep building that fund!", actions: [] })
+    for (const answer of ['Listo, transferí $200 a tus ahorros.', 'Ya he movido el dinero.', 'Your transfer was already made.', 'I’ve moved it.']) expect(withItsProposal({ answer, actions: [] }, nothing).answer).toBe('Tell me the amount.')
+  })
+  it('leaves an ordinary answer alone', () => {
+    const plain = { answer: 'You spent $495 on food. Your goal is 33% done.', actions: [] }
+    expect(withItsProposal(plain, { answer: 'x', actions: [] })).toBe(plain)
   })
 })
 

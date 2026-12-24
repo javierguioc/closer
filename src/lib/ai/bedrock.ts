@@ -9,7 +9,7 @@ import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type La
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
-import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
+import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, recurringFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
 import { LocalAi } from './local'
 import { relevantMemory, sameWords } from './memory'
 import prototypes from './prototypes.json'
@@ -175,6 +175,8 @@ export class BedrockAi implements AiPort {
   }
 
   async agent(message: string, s: Snapshot, history: ChatTurn[]): Promise<AgentReply> {
+    const repeats = recurringFacts(message, s)
+    if (repeats) return { answer: repeats, actions: [] }
     const { text } = await generateText({
       model: this.model,
       instructions: agentRules(s.lang),

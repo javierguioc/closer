@@ -1,11 +1,11 @@
-# End to end on the live app (2026-12-23)
+# End to end on the live app (2026-12-24)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-22 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+24 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**64 of 64 checks passed**, in 18 s.
+**72 of 72 checks passed**, in 16 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -39,6 +39,14 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | Confirm moves exactly $200, net worth stays | ✅ | Everyday checking −$200, House fund savings +$200 |
 | Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| What repeats every month | computer | It is found in the entries, with nothing to set up | ✅ | $1,318 a month: rent, internet, TV streaming, a music plan |
+| What repeats every month | computer | Ticking two shows the money and the days they cost | ✅ | $29 a month back, $348 a year, 6 days earlier |
+| What repeats every month | computer | Closer AI gives the same total | ✅ | $1,318 a month, as on screen |
+| What repeats every month | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| What repeats every month | phone | It is found in the entries, with nothing to set up | ✅ | $1,318 a month: rent, internet, TV streaming, a music plan |
+| What repeats every month | phone | Ticking two shows the money and the days they cost | ✅ | $29 a month back, $348 a year, 6 days earlier |
+| What repeats every month | phone | Closer AI gives the same total | ✅ | $1,318 a month, as on screen |
+| What repeats every month | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Fixing and undoing | phone | A deleted entry gives its money back, Undo takes it again | ✅ | $9.9 back after Delete, and gone again after Undo |
 | Fixing and undoing | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | A bank statement | computer | What would count twice arrives unticked, with the reason | ✅ | 7 of 10 ticked; a purchase already logged, a card payment and the pay are not |
@@ -57,17 +65,17 @@ expense does to today), not only that a page loads.
 | In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
 | In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en éxito |
 | In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
+| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 184 controls |
 | Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
+| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 184 controls |
 | Every screen of Alex | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 191 controls |
+| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 194 controls |
 | Every screen of the family | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 191 controls |
+| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 194 controls |
 | Every screen of the family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 216 controls |
+| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 221 controls |
 | Every screen of the startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 216 controls |
+| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 221 controls |
 | Every screen of the startup | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | computer | It loads and fits, in both languages | ✅ | 6 controls checked |
 | The architecture page | computer | No errors in the browser | ✅ | console, requests and scripts clean |

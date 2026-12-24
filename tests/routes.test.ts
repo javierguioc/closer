@@ -355,6 +355,7 @@ describe('POST /api/ai/agent', () => {
           ],
           netWorth: { assets: '6200', net: 6_200, cryptoShare: 7 },
           tags: ['work', 3, 'T'.repeat(40)],
+          recurring: [{ note: 'R'.repeat(90), monthly: 12, optional: 'yes', iban: 'XX00' }, { note: 5, monthly: 1 }, null, { note: 'TV', monthly: 'x', optional: true }],
         },
       }),
     )
@@ -392,6 +393,10 @@ describe('POST /api/ai/agent', () => {
       accounts: [{ id: 'a1', name: 'C'.repeat(40), kind: 'checking', balance: 1_200 }],
       netWorth: { assets: 0, debts: 0, net: 6_200, liquid: 0, invested: 0, crypto: 0, cryptoShare: 1 },
       tags: ['work', 'T'.repeat(24)],
+      recurring: [
+        { note: 'R'.repeat(60), monthly: 12, optional: false },
+        { note: 'TV', monthly: 0, optional: true },
+      ],
       mode: 'personal',
     })
   })

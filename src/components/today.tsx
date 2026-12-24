@@ -12,6 +12,7 @@ import { nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
 import { ShareButton } from './share'
+import { RecurringCard } from './recurring'
 import { StartupToday } from './startup'
 import { TipsCard } from './tips'
 import { LogBox } from './log'
@@ -62,6 +63,7 @@ export function Today() {
         <StartupToday />
         <TipsCard />
         <LogBox compact />
+        <RecurringCard />
         {recentCard}
       </div>
     )
@@ -224,6 +226,8 @@ export function Today() {
           </div>
         </div>
       </Card>
+
+      <RecurringCard />
 
       <Card>
         <h2 className="flex items-center gap-2 font-semibold">

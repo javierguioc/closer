@@ -792,7 +792,7 @@ function WhereCard({ rows, total, month, fmt }: { rows: CategoryShare[]; total: 
   return (
     <ChartCard title={c.where} sub={c.whereSub(monthLong.charAt(0).toUpperCase() + monthLong.slice(1))} takeaway={top ? c.whereTake(name(top), pct(top.share)) : undefined}>
       {top ? (
-        <ul role="img" aria-label={c.whereAria(name(top), money(top.amount), pct(top.share), money(total))} className="space-y-2.5">
+        <ul aria-label={c.whereAria(name(top), money(top.amount), pct(top.share), money(total))} className="space-y-2.5">
           {rows.map((r) => (
             <li key={r.category} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-sm">
               <span className="flex min-w-0 items-center gap-2">

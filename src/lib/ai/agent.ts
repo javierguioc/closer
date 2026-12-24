@@ -134,14 +134,19 @@ export const proposes = (actions: AgentAction[]): boolean => actions.some((a) =>
 
 const ASKS_TO_CONFIRM = /\bconfirm(?:ed|ing|s|a|as|ar|arlo|ado|e|es)?\b|\bconf[ií]rma\w*|\blet'?s (?:add|log|record|update|move|transfer)\b/i
 /**
- * An answer that asks for a «yes» must come with the button that gives it. When the model talks about
- * confirming but proposed nothing, the rules' own reading of the message takes its place; when the
- * rules find nothing either, the sentences that ask for a confirmation go.
+ * An answer that asks for a «yes» must come with the button that gives it, and one with no button can
+ * never say the thing was done. When the model talks about confirming, or claims it already moved the
+ * money, but proposed nothing, the rules' own reading of the message takes its place; when the rules
+ * find nothing either, those sentences go. Measured on the live app (2026-12-24): about 1 in 60 answers
+ * to «Move 200 from checking to savings» was «I've added the transfer…» with no action at all. A plain
+ * order to transfer always gets its button, whatever the model said.
  */
 export function withItsProposal<R extends { answer: string; actions: AgentAction[] }>(reply: R, rules: { answer: string; actions: AgentAction[] }): R {
-  if (proposes(reply.actions) || !ASKS_TO_CONFIRM.test(reply.answer)) return reply
+  if (proposes(reply.actions)) return reply
+  const needsButton = (x: string) => ASKS_TO_CONFIRM.test(x) || DONE.test(x)
+  if (!needsButton(reply.answer) && !rules.actions.some((a) => a.type === 'transfer')) return reply
   if (proposes(rules.actions)) return { ...reply, answer: rules.answer, actions: rules.actions }
-  const kept = sentences(reply.answer).filter((x) => !ASKS_TO_CONFIRM.test(x)).join('').trim()
+  const kept = sentences(reply.answer).filter((x) => !needsButton(x)).join('').trim()
   return { ...reply, answer: kept || rules.answer }
 }
 
@@ -202,6 +207,28 @@ export function impersonal(text: string): string {
     .replace(/\bPodrías (?:invertir en|considerar(?: invertir en)?)\s+/g, 'Opciones comunes son ')
 }
 
+const REPEATS =
+  /\b(subscriptions?|recurring (?!revenue)\w+|suscripci[oó]n(es)?|(pagos?|gastos?|cobros?) (recurrentes?|fijos?))\b|\b(pay|pays|paying|bills?|charged?|pago|pagamos|cobran?)\b.*\b(every|each|a|cada|al|todos los) (month|mes|meses)\b/i
+/** «What am I paying every month?» is a sum over the user's own entries, so the app answers it and
+ *  no model does: the total, each payment, and what the biggest one they could cancel costs a year. */
+export function recurringFacts(message: string, s: Snapshot): string | null {
+  if (!s.recurring || !REPEATS.test(message) || parseAmounts(message).length) return null
+  const es = s.lang === 'es'
+  const m = (n: number) => formatMoney(n, s.currency, s.lang)
+  if (!s.recurring.length) {
+    return es
+      ? 'Todavía no veo pagos que se repitan: necesito al menos dos meses del mismo pago. Importa el extracto de tu banco en Actividad y los encuentro.'
+      : 'I don’t see a payment that repeats yet: I need at least two months of it. Import your bank statement in Activity and I’ll find them.'
+  }
+  const total = s.recurring.reduce((sum, r) => sum + r.monthly, 0)
+  const list = s.recurring.slice(0, 6).map((r) => `${r.note} ${m(r.monthly)}`).join(', ')
+  const more = s.recurring.length > 6 ? (es ? ` y ${s.recurring.length - 6} más` : ` and ${s.recurring.length - 6} more`) : ''
+  const cut = s.recurring.find((r) => r.optional)
+  return es
+    ? `Tus pagos que se repiten suman ${m(total)} al mes (${m(total * 12)} al año): ${list}${more}.${cut ? ` Solo ${cut.note} suma ${m(cut.monthly * 12)} al año.` : ''} En Hoy puedes marcar los que cancelarías y ver qué cambia.`
+    : `Your repeating payments add up to ${m(total)} a month (${m(total * 12)} a year): ${list}${more}.${cut ? ` ${cut.note} alone is ${m(cut.monthly * 12)} a year.` : ''} On Today you can tick the ones you’d cancel and see what changes.`
+}
+
 const RUNWAY = /\b(runway|burn\w*|cuts?|cutting|recort\w*|quema\w*|pista)\b/i
 /** A startup's runway question gets its figures from the app, put first: cash, net burn, runway and
  *  the two biggest monthly costs with what a 10 % cut saves, so every amount the CFO quotes is on
@@ -251,7 +278,8 @@ export function withoutPraise(text: string): string {
 }
 
 // Past-tense claims that something already ran: «I've added the transfer», «He movido…».
-const DONE = /\b(I'?ve|I have|I just|has been|have been)\s+(added|moved|transferred|logged|created|updated|made)\b|\b(he|ya) (agregado|movido|transferido|registrado|creado|actualizado|hecho)\b/i
+const DONE =
+  /\b(I['’]?ve|I have|I|has been|have been|was|were)\s+(just |now |already |successfully )?(added|moved|transferred|logged|recorded|created|updated|made)\b|\b(he|ha sido|ya|ya he|se ha) (agregado|movido|transferido|registrado|anotado|creado|actualizado|hecho)\b|(?<!\p{L})(agregu[eé]|mov[ií]|transfer[ií]|registr[eé]|anot[eé]|actualic[eé])(?!\p{L})/iu
 /** While an action waits for the user's tap, the answer never says it already happened. */
 export function withoutDoneClaims(text: string, proposing: boolean, lang: 'en' | 'es'): string {
   if (!proposing) return text
