@@ -110,8 +110,9 @@ minute. One sentence on a cold server could use them all. The bill was cents; th
 Now the category vectors ship with the app, and at most 8 past notes are compared.
 
 **The resource that helped most** was the **Amplify skill of the Agent Toolkit for AWS**. It drove the
-backend setup, the migrations, the local Docker stack and every deploy. A production deploy takes under
-a minute.
+backend setup, the migrations, the local Docker stack and every deploy
+([proof of the install](https://github.com/javierguioc/closer/blob/main/docs/proof/agent-toolkit-install.txt)).
+A production deploy takes under a minute.
 
 ## What I learned, and what I would do differently
 
