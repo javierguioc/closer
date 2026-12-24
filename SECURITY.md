@@ -1,0 +1,27 @@
+# Security
+
+Closer keeps people's money notes, so a weakness here matters.
+
+**Found something?** Please open
+[an issue](https://github.com/javierguioc/closer/issues/new) that says only «security, please contact me»,
+without the details, and I'll answer with a private way to send them.
+Don't test with other people's accounts; the [demo](https://closer.amplify.app/?demo) and an account
+of your own are enough.
+
+## What protects the data
+
+- **Owner-only rows.** Every table has row-level security, and a trigger refuses entries that point at
+  someone else's account ([`migrations/`](migrations)). `npm run check:rls` signs up two test users on a running backend and checks that each sees only its own.
+- **No bank, no real money.** Closer never asks for a bank login and never moves money. A bank's CSV is
+  read in the browser and never uploaded.
+- **The model can only propose.** The server validates every action it returns, and the person confirms.
+- **AI routes are capped** per user, per demo visitor and for the whole demo
+  ([`guard.ts`](src/lib/server/guard.ts)).
+- **Headers.** The page can call only its own origin and the backend, no site can frame it, and each
+  browser permission is tied by a test to the feature that uses it
+  ([`headers.ts`](src/lib/server/headers.ts)).
+- **No keys in the code.** Bedrock is reached with the hosting role; secrets live in Amplify.
+
+## Supported version
+
+The one running at https://closer.amplify.app, which is the `main` branch.

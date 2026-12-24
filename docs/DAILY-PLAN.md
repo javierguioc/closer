@@ -27,7 +27,7 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 | 7 | Mon Dec 21 | Log by voice: the browser turns speech into text and Closer's parser does the rest (EN/ES). No new service, no new cost. | USE · INN |
 | 8 | Tue Dec 22 | ✅ Done on Dec 24, as a card on Today you can tick. Subscriptions and recurring expenses detected from history (pure domain code with tests) and a tip: "Netflix, Spotify and the gym add $41 a month; cutting one gets you there 9 days sooner". | USE |
 | 9 | Wed Dec 23 | Amazon Bedrock Guardrails on the agent (denied topics such as personalized investment advice, PII filters), shown on `/architecture`. | INN · CRA |
-| 10 | Thu Dec 24 | ✅ axe: 72 live screens, 0 problems after fixing 4 kinds. Light day: a Lighthouse and axe accessibility pass, with the reports saved in `docs/proof/`. | CRA |
+| 10 | Thu Dec 24 | ✅ axe: 72 live screens, 0 problems after fixing 4 kinds. Light day: a Lighthouse and axe accessibility pass. Later the same day: the microphone allowed on the live app, the landing split from the app (Lighthouse on a phone 68 → 92–94), two columns on a computer, a slider to try on the landing, and article v2. | CRA |
 | 11 | Fri Dec 25 | Rest. Optional: fix whatever the audit found. | — |
 | 12 | Sat Dec 26 | Observability: structured logs and CloudWatch metrics for AI latency, tokens and cost per request; the measured cost per active user on `/architecture` and in the article. | INN · CRA |
 | 13 | Sun Dec 27 | ✅ Done early, on Dec 23: import a bank statement (CSV). Read by rules in the browser instead of by Nova, so the file is never uploaded; the user reviews every row, then confirms. | USE |
@@ -38,7 +38,7 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 | 18 | Fri Jan 1 | Rest. | — |
 | 19 | Sat Jan 2 | **(you)** Video v2, the final cut: changes from v1's feedback, a thumbnail, the description with chapters. Upload to YouTube as public (`#AWSAmplifyCompetition` first, accurate captions uploaded). | STO |
 | 20 | Sun Jan 3 | **(you)** Publish the article on Builder Center (`#daily-life-enhancement`, live URL, repo, video). The repo links to it. | STO |
-| 21 | Mon Jan 4 | Security pass: dependency audit, headers (CSP), input limits, `SECURITY.md`; each finding fixed or recorded. | CRA |
+| 21 | Mon Jan 4 | (CSP and permissions done early, on Dec 24.) Security pass: dependency audit, input limits, `SECURITY.md`; each finding fixed or recorded. | CRA |
 | 22 | Tue Jan 5 | Mobile and Spanish polish: every screen at 360 px, every string reviewed by a native speaker (you). | CRA · USE |
 | 23 | Wed Jan 6 | Stretch goal, only if days 1–22 are done: a shared family goal (invite a second account; new RLS policies for members), with a live two-user check. | USE · INN |
 | 24 | Thu Jan 7 | Freeze: production deploy, the full live re-check (smoke, RLS, round trip), every use case re-verified, the budget alarm checked. | CRA |

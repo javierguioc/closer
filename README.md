@@ -2,6 +2,8 @@
 
 > **Don’t just track expenses. Get closer.**
 
+[![Closer on a computer: 31.0 % of the way, $125.57 closer today, arriving in June 2028](docs/screenshots/today.jpg)](https://closer.amplify.app/?demo)
+
 [![CI](https://github.com/javierguioc/closer/actions/workflows/ci.yml/badge.svg)](https://github.com/javierguioc/closer/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-10b981)
 ![AWS Amplify Gen 3](https://img.shields.io/badge/AWS-Amplify%20Gen%203-ff9900)
@@ -16,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 259 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [72/72 checks](docs/proof/e2e-live.md) in 24 journeys through the live app, computer and phone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a real microphone) |
+| **Evidence** | 264 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -53,9 +55,13 @@ every day it shows you:
 Built for the AWS **Amplify Your Ideas** competition · category `#daily-life-enhancement` ·
 English (default) and Spanish · light and dark · MIT license.
 
-| Landing | Today | Closer AI | Wealth | Insights |
-|---|---|---|---|---|
-| ![Landing](docs/screenshots/landing.jpg) | ![Today](docs/screenshots/today.jpg) | ![Closer AI](docs/screenshots/agent.jpg) | ![Wealth](docs/screenshots/wealth.jpg) | ![Insights](docs/screenshots/insights.jpg) |
+| The landing: move Alex's date before signing up | Every account, one net worth |
+|---|---|
+| ![Landing](docs/screenshots/landing.jpg) | ![Wealth](docs/screenshots/wealth.jpg) |
+| **Closer AI proposes, you confirm** | **Insights** |
+| ![Closer AI](docs/screenshots/agent.jpg) | ![Insights](docs/screenshots/insights.jpg) |
+
+The screenshots are taken from the live demo by `node scripts/shots.mjs`.
 
 ## Try it
 
@@ -115,10 +121,10 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 259 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 264 unit tests + production build (CI runs the same)
 ```
 
-- **259 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+- **264 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
   the agent (what it understands in English and Spanish, what it refuses), bank statements in the formats banks export, payments that repeat, the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.
@@ -131,12 +137,17 @@ npm run verify         # lint + types + 259 unit tests + production build (CI ru
   [held-out set](docs/proof/eval-parse-heldout.md) written after the fixes (`--heldout`); both score
   100 % with a real user's history sent along (`--history`: [set](docs/proof/eval-parse-history.md),
   [held-out](docs/proof/eval-parse-heldout-history.md)), the way the app always calls it.
-- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 24 journeys on
+- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 25 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [72 of 72 checks, in 16 s](docs/proof/e2e-live.md).
-- **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 72 screens, the three
+  every screen fits and every button can be tapped. [77 of 77 checks, in 21 s](docs/proof/e2e-live.md).
+- **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 80 screens, the three
   modes, light and dark, phone and computer.
+- **Speed**: the landing is a small page of its own; the app, the sign-in and the backend client load after
+  it. Lighthouse on a phone, live: 92–94 for speed (68 before the split) and 100 for accessibility, best
+  practices and SEO.
+- **Headers**: a Content-Security-Policy (this origin and the backend, nothing else), and permissions tied by
+  a test to the features that need them ([`src/lib/server/headers.ts`](src/lib/server/headers.ts)).
 - Every use case is scored 0–100 on six criteria with evidence: [`docs/USE-CASES.md`](docs/USE-CASES.md).
 
 ## Deploy
@@ -161,10 +172,12 @@ Spend is capped per user and per demo visitor each day; see [`docs/DEPLOY.md`](d
 
 ## Privacy
 
+How to report a weakness, and what protects the data: [`SECURITY.md`](SECURITY.md).
+
 Your data is yours: every table is owner-only (row level security). Closer never connects to your
 bank and never moves money: you tell it your balances, and the give-back is a promise you track.
-Closer AI only receives numbers the app computed (totals, categories, account balances, dates),
-never your raw history, and it can only *propose* changes. Its investing answers are general
+Closer AI receives what you type, the totals the app computed, and the names of your accounts and largest
+payments, never your whole history, and it can only *propose* changes. Its investing answers are general
 education, not financial advice. Alex, the demo person, is invented.
 
 ## Docs

@@ -5,7 +5,7 @@
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**77 of 77 checks passed**, in 21 s.
+**77 of 77 checks passed**, in 23 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
