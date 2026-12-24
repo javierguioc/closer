@@ -10,12 +10,12 @@ https://github.com/javierguioc/closer · **Video (under 3 minutes):** https://yo
 
 ## Overview: what I built, why it matters, and the problem it solves
 
-Every budgeting app I tried asked me the same question: *what did you spend?* I answered it for two
-weeks, looked at a pie chart of my past, and stopped. Knowing I spent $412 on food last month didn't
-change what I did that morning. The question I cared about was simpler: **how far am I from the thing
-I'm saving for, and did today get me closer?**
+I'm Javier, a software engineer, and I wanted to manage my money better. Should I travel, buy an
+apartment, or invest? Expense trackers answer a different question: *what did you spend?* Mine was
+simpler: **how close am I to the thing I'm saving for, and did today get me closer?** So I built
+Closer.
 
-That gap has a name. Psychologists call it the **goal-gradient effect**: we push harder the closer we
+There is a name for why that matters, the **goal-gradient effect**: we push harder the closer we
 see ourselves to a goal (Hull, 1932; Kivetz, Urminsky and Zheng, 2006, with coffee-shop loyalty
 cards). Expense trackers hide the goal behind the past. **Closer** puts it first.
 
