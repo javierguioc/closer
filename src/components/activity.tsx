@@ -255,9 +255,11 @@ export function Activity() {
     `shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${focusRing} ${active ? 'border-brand/60 bg-brand/15 text-ink' : 'border-fill/12 bg-fill/5 text-muted hover:text-ink'}`
 
   return (
-    <div className="space-y-4">
-      <LogBox compact />
-      {importing && <StatementImport onClose={() => setImporting(false)} />}
+    <div className="space-y-4 lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-5 lg:space-y-0">
+      <div className="space-y-4 lg:sticky lg:top-4">
+        <LogBox compact />
+        {importing && <StatementImport onClose={() => setImporting(false)} />}
+      </div>
       <Card>
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">{t.activityTitle}</h2>

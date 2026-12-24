@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next'
 
+import { securityHeaders } from './src/lib/server/headers'
+
 // `local run` and every Amplify Gen 3 deployment set these two for the build; inlining them lets
 // browser code create the backend client. Both are safe in a browser: the publishable key only
 // grants `anon` or the signed-in user's role, and row level security guards every table.
@@ -22,13 +24,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/:path*',
-        headers: [
-          { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
-          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
-        ],
+        headers: securityHeaders(process.env.AMPLIFY_BACKEND_URL, process.env.NODE_ENV === 'development'),
       },
     ]
   },

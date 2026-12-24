@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { netWorth } from '@/lib/accounts'
-import { demoData } from '@/lib/demo'
+import { demoData, demoFor } from '@/lib/demo'
 import { forecast } from '@/lib/forecast'
 import {
   addMonths,
@@ -94,8 +94,10 @@ describe('filters', () => {
     expect(o.tags.sort()).toEqual(['freelance', 'work']) // «moving» is only on a transfer
   })
 
-  it('starts tracking at the goal or at an older entry', () => {
-    expect(trackingStart(goal(), [e({ date: '2026-11-01' })])).toBe('2026-10-01')
+  it('starts tracking at the first entry, or at the goal while there is none', () => {
+    expect(trackingStart(goal(), [])).toBe('2026-10-01')
+    // A goal set in October with a first entry in November: October is unknown, not $0.
+    expect(trackingStart(goal(), [e({ date: '2026-11-20' }), e({ date: '2026-11-01' })])).toBe('2026-11-01')
     expect(trackingStart(goal(), [e({ date: '2026-09-15' })])).toBe('2026-09-15')
   })
 })
@@ -137,6 +139,15 @@ describe('spending by month', () => {
     expect(s.average).toBeLessThan(3_600)
     const all = d.entries.filter((x) => x.kind === 'expense').reduce((t, x) => t + x.amount, 0)
     expect(s.months.reduce((t, m) => t + m.amount, 0)).toBeCloseTo(all, 2)
+  })
+})
+
+describe('the family demo', () => {
+  it('compares this month with months that were tracked, not with empty ones', () => {
+    const d = demoFor('family', TODAY)
+    const s = spendingByMonth(d.entries, TODAY, { since: trackingStart(d.goal, d.entries) })
+    expect(s.months.every((m) => m.amount > 0)).toBe(true)
+    expect(s.current.amount / s.byThisDay!).toBeLessThan(1.6)
   })
 })
 

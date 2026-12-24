@@ -1,8 +1,7 @@
 'use client'
-// The building blocks: the glowing progress ring, an animated counter, the flame, cards and buttons.
-import confetti from 'canvas-confetti'
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
-import { useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+// The building blocks: the glowing progress ring, the flame, cards and buttons. The landing uses
+// them too, so they animate with CSS; what needs the animation library lives in `motion-ui.tsx`.
+import { useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 
 export function Card({ children, className = '', label }: { children: ReactNode; className?: string; label?: string }) {
   return (
@@ -33,28 +32,10 @@ export function Button({
   )
 }
 
-/** A number that counts up to its value. */
-export function Counter({ value, format, className = '' }: { value: number; format: (n: number) => string; className?: string }) {
-  const mv = useMotionValue(0)
-  const text = useTransform(mv, (v) => format(v))
-  const [shown, setShown] = useState(format(0))
-  const reduce = useReducedMotion()
-  useEffect(() => {
-    const controls = animate(mv, value, { duration: reduce ? 0 : 1.4, ease: [0.16, 1, 0.3, 1] })
-    const unsub = text.on('change', setShown)
-    return () => {
-      controls.stop()
-      unsub()
-    }
-  }, [mv, text, value, reduce])
-  return <span className={`tabular-nums ${className}`}>{shown}</span>
-}
-
 /** The progress ring: a gradient arc with a glowing head and tick marks every 10 %. Screen
  * readers hear `label` (e.g. «33.4% of the way») instead of the drawing. */
 export function Ring({ ratio, size = 260, label, children }: { ratio: number; size?: number; label: string; children?: ReactNode }) {
   const id = useId().replace(/:/g, '')
-  const reduce = useReducedMotion()
   const stroke = 18
   const r = (size - stroke) / 2 - 6
   const c = 2 * Math.PI * r
@@ -88,7 +69,8 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
             />
           )
         })}
-        <motion.circle
+        <circle
+          className="ring-arc"
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -98,21 +80,9 @@ export function Ring({ ratio, size = 260, label, children }: { ratio: number; si
           fill="none"
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
           strokeDasharray={c}
-          initial={reduce ? false : { strokeDashoffset: c }}
-          animate={{ strokeDashoffset: c * (1 - clamped) }}
-          transition={{ duration: reduce ? 0 : 1.6, ease: [0.16, 1, 0.3, 1] }}
-          style={{ filter: 'drop-shadow(0 0 12px var(--glow))' }}
+          style={{ strokeDashoffset: c * (1 - clamped), '--ring-length': c } as CSSProperties}
         />
-        <motion.circle
-          cx={head.x}
-          cy={head.y}
-          r={stroke / 1.6}
-          fill="var(--ring-head)"
-          filter={`url(#f${id})`}
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: 0.9 }}
-          transition={{ delay: reduce ? 0 : 1.3 }}
-        />
+        <circle className="ring-head" cx={head.x} cy={head.y} r={stroke / 1.6} fill="var(--ring-head)" filter={`url(#f${id})`} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center" aria-hidden>
         {children}
@@ -137,14 +107,6 @@ export function Flame({ size = 28, lit = true }: { size?: number; lit?: boolean 
       />
     </svg>
   )
-}
-
-export function burst(kind: 'milestone' | 'streak') {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const colors = kind === 'milestone' ? ['#f5c451', '#10b981', '#6ee7b7', '#ffffff'] : ['#ff7a3d', '#f5c451', '#ff4d2e']
-  confetti({ particleCount: 140, spread: 90, startVelocity: 45, origin: { y: 0.35 }, colors, scalar: 1.1 })
-  setTimeout(() => confetti({ particleCount: 80, angle: 60, spread: 70, origin: { x: 0, y: 0.6 }, colors }), 220)
-  setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 70, origin: { x: 1, y: 0.6 }, colors }), 380)
 }
 
 export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'bad' | 'gold' }) {

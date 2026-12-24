@@ -4,7 +4,7 @@
 // the card, market moves, and a few labels. Seeded, so the demo looks the same every time; dated
 // relative to today, so it always looks alive, with the same figures on any day.
 import { addDays, isoDay } from './dates'
-import { forecast } from './forecast'
+import { shortcut } from './forecast'
 import { dailyAllowance, everydaySpentOn, FIXED_CATEGORIES, netSeries, progress, streak } from './progress'
 import type { Account, Entry, Goal, QuietDay } from './types'
 
@@ -270,9 +270,19 @@ function startupDemo(today: string, lang: 'en' | 'es'): DemoData {
 
 /** What the landing's example card shows: Alex's own ring, today, streak and arrival year, so the
  * landing, the demo and the video agree. */
-export function demoHeadline(today = isoDay(new Date())): { ratio: number; today: number; streak: number; arrivalYear: string | null } {
+export function demoHeadline(today = isoDay(new Date())) {
   const d = demoData(today)
   const p = progress(d.goal, d.entries, today)
-  const f = forecast(netSeries(d.goal, d.entries, today), p.remaining, today)
-  return { ratio: p.ratio, today: p.today, streak: streak(d.goal, d.entries, d.quiet, today).current, arrivalYear: f.kind === 'eta' ? f.date.slice(0, 4) : null }
+  return { ratio: p.ratio, today: p.today, streak: streak(d.goal, d.entries, d.quiet, today).current }
+}
+
+/** What Alex's arrival becomes by spending `perDay` less every day: the same engine as the app's Shortcuts. */
+export function demoWhatIf(today = isoDay(new Date())): (perDay: number) => { daysEarlier: number; date: string | null } {
+  const d = demoData(today)
+  const { remaining } = progress(d.goal, d.entries, today)
+  const series = netSeries(d.goal, d.entries, today)
+  return (perDay) => {
+    const { after, daysSaved } = shortcut(series, remaining, today, perDay)
+    return { daysEarlier: daysSaved ?? 0, date: after.kind === 'eta' ? after.date : null }
+  }
 }

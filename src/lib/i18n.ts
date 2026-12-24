@@ -5,7 +5,11 @@ const en = {
   tagline: 'Every day, closer to your goal.',
   heroTitle: 'Don’t just track expenses. Get closer.',
   heroBody:
-    'For you, your family or your startup. Pick the goal that matters — your first million, a home, getting out of debt, 18 months of runway — and tell Closer AI what you spend, move and own, in plain words. Every day you get your distance, your streak, tips from your own numbers and the day you arrive.',
+    'Pick one goal: a home, your first million, 18 months of runway. Tell Closer AI what you spend, in plain words, and see every day how much closer you got and the date you arrive.',
+  heroTry: 'Move it: what if Alex spent less?',
+  heroArrives: 'Alex arrives in',
+  heroLess: 'less a day',
+  heroEarlier: '{n} days earlier',
   tryDemo: 'Try it as Alex',
   start: 'Start my journey',
   free: 'Free and open source. Your data is only yours.',
@@ -14,6 +18,10 @@ const en = {
   footerNote: 'Open source under the MIT license. Built for the AWS “Amplify Your Ideas” competition.',
   skipToContent: 'Skip to content',
   nav: { how: 'How it works', aws: 'Built on AWS', faq: 'FAQ', modes: 'For you, family, startups' },
+  shotAlt: {
+    insights: 'Insights on a phone: the projection to a $60,000 goal, reached around June 2028, and spending by month',
+    recurring: 'Today on a phone: rent, internet, TV streaming and a music plan add up to $1,318 a month; without two of them the goal arrives earlier',
+  },
   featuresTitle: 'Everything points to one goal',
   features: [
     { title: 'Closer AI, your money agent', body: 'Say “lunch 14 on my card” or “move 200 to savings”: it proposes, you confirm with one tap. Ask about your net worth or investing basics.' },
@@ -408,7 +416,11 @@ const es: Dict = {
   tagline: 'Cada día, más cerca de tu meta.',
   heroTitle: 'No solo anotes gastos. Acércate.',
   heroBody:
-    'Para ti, tu familia o tu startup. Elige la meta que importa — tu primer millón, una casa, salir de deudas, 18 meses de runway — y cuéntale a Closer AI lo que gastas, mueves y tienes, con tus palabras. Cada día ves tu distancia, tu racha, consejos con tus propios números y el día en que llegas.',
+    'Elige una meta: una casa, tu primer millón, 18 meses de runway. Cuéntale a Closer AI lo que gastas, con tus palabras, y mira cada día cuánto te acercaste y en qué fecha llegas.',
+  heroTry: 'Muévelo: ¿y si Alex gastara menos?',
+  heroArrives: 'Alex llega en',
+  heroLess: 'menos al día',
+  heroEarlier: '{n} días antes',
   tryDemo: 'Pruébalo como Alex',
   start: 'Empezar mi camino',
   free: 'Gratis y de código abierto. Tus datos son sólo tuyos.',
@@ -417,6 +429,10 @@ const es: Dict = {
   footerNote: 'Código abierto con licencia MIT. Hecho para la competencia «Amplify Your Ideas» de AWS.',
   skipToContent: 'Saltar al contenido',
   nav: { how: 'Cómo funciona', aws: 'Hecho en AWS', faq: 'Preguntas', modes: 'Para ti, familia, startups' },
+  shotAlt: {
+    insights: 'Análisis en un celular: la proyección a una meta de $60.000, alrededor de junio de 2028, y el gasto por mes',
+    recurring: 'Hoy en un celular: arriendo, internet, streaming y música suman $1.318 al mes; sin dos de ellos la meta llega antes',
+  },
   featuresTitle: 'Todo apunta a una sola meta',
   features: [
     { title: 'Closer AI, tu agente de plata', body: 'Dile «almuerzo 25 mil con la tarjeta» o «mueve 200 a ahorro»: propone y tú confirmas con un toque. Pregúntale por tu patrimonio o lo básico de invertir.' },

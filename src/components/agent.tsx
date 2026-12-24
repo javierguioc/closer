@@ -193,6 +193,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
 
   return (
     <>
+      {/* On a computer the panel opens to the side, so the numbers it talks about stay in sight. */}
       {/* Docked at the end of the tab bar, in a box as wide as the bar (so it lines up at any zoom)
           that leaves it room: it never covers content. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-lg justify-end px-4 pb-[calc(max(1rem,env(safe-area-inset-bottom))+0.375rem)]">
@@ -225,7 +226,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
             animate={{ y: 0 }}
             exit={{ y: '110%' }}
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] max-w-lg flex-col rounded-t-3xl border border-fill/12 bg-panel shadow-2xl shadow-black/60 sm:bottom-4 sm:rounded-3xl"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] max-w-lg flex-col rounded-t-3xl border border-fill/12 bg-panel shadow-2xl shadow-black/60 sm:bottom-4 sm:rounded-3xl lg:mr-6 lg:w-[27rem] xl:mr-[max(1.5rem,calc((100vw-64rem)/2-6rem))]"
           >
             <header className="flex items-center justify-between gap-2 border-b border-fill/8 px-5 py-3">
               <h2 className="flex items-center gap-2 font-semibold">

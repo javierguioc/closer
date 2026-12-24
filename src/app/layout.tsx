@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Geist, Geist_Mono } from 'next/font/google'
 
 import './globals.css'
+import { BOOT_SCRIPT } from '@/lib/boot'
 import { THEME_SCRIPT } from '@/lib/theme'
 
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, THEME, THEME_LIGHT } from './site'
@@ -54,7 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // script sets `data-theme` before the body paints, so React must not warn about it.
     <html lang="en" data-theme="dark" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${BOOT_SCRIPT}` }} />
       </head>
       <body className="min-h-full">
         <div className="aurora" aria-hidden />

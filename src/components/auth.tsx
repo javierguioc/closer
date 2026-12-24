@@ -25,11 +25,11 @@ export function Auth({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState<string | null>(null)
 
   const submit = async () => {
-    const db = backend()
-    if (!db) return
     setBusy(true)
     setError(null)
     try {
+      const db = await backend()
+      if (!db) return
       const res = signUp
         ? await db.auth.signUp.email({ email, password, name: name || email.split('@')[0] })
         : await db.auth.signIn.email({ email, password })
@@ -49,30 +49,39 @@ export function Auth({ onBack }: { onBack: () => void }) {
   const field = 'w-full rounded-2xl border border-fill/10 bg-fill/5 px-4 py-3 outline-none focus:border-brand'
   return (
     <main className="mx-auto max-w-sm px-5 pt-16">
-      <Card className="space-y-4">
-        <h1 className="text-2xl font-black">{signUp ? t.signUp : t.signIn}</h1>
-        {signUp && <input className={field} placeholder={t.name} aria-label={t.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />}
-        <input className={field} placeholder={t.email} aria-label={t.email} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        <input className={field} placeholder={t.password} aria-label={t.password} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={signUp ? 'new-password' : 'current-password'} />
-        {error && (
-          <p role="alert" className="text-sm text-rose-300">
-            {error}
-          </p>
-        )}
-        <Button className="w-full" onClick={() => void submit()} disabled={busy || !email || password.length < 8}>
-          {busy && <Loader2 size={16} className="animate-spin" aria-hidden />} {signUp ? t.signUp : t.signIn}
-        </Button>
-        <button className="w-full text-sm text-muted hover:text-ink" onClick={() => setSignUp(!signUp)}>
-          {signUp ? t.signIn : t.signUp}
-        </button>
-        <div className="flex justify-between border-t border-fill/10 pt-3 text-sm">
-          <button className="text-muted hover:text-ink" onClick={onBack}>
-            ← {t.back}
+      <Card>
+        {/* A real form: Enter sends it, and password managers recognise it. */}
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
+          <h1 className="text-2xl font-black">{signUp ? t.signUp : t.signIn}</h1>
+          {signUp && <input className={field} placeholder={t.name} aria-label={t.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />}
+          <input className={field} placeholder={t.email} aria-label={t.email} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          <input className={field} placeholder={t.password} aria-label={t.password} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={signUp ? 'new-password' : 'current-password'} />
+          {error && (
+            <p role="alert" className="text-sm text-rose-300">
+              {error}
+            </p>
+          )}
+          <Button type="submit" className="w-full" disabled={busy || !email || password.length < 8}>
+            {busy && <Loader2 size={16} className="animate-spin" aria-hidden />} {signUp ? t.signUp : t.signIn}
+          </Button>
+          <button type="button" className="w-full text-sm text-muted hover:text-ink" onClick={() => setSignUp(!signUp)}>
+            {signUp ? t.signIn : t.signUp}
           </button>
-          <button className="text-brand-2 hover:underline" onClick={() => void startDemo()}>
-            {t.orDemo}
-          </button>
-        </div>
+          <div className="flex justify-between border-t border-fill/10 pt-3 text-sm">
+            <button type="button" className="text-muted hover:text-ink" onClick={onBack}>
+              ← {t.back}
+            </button>
+            <button type="button" className="text-brand-2 hover:underline" onClick={() => void startDemo()}>
+              {t.orDemo}
+            </button>
+          </div>
+        </form>
       </Card>
     </main>
   )

@@ -13,7 +13,8 @@ import { formatMoney, formatPercent } from '@/lib/money'
 import { ACCOUNT_KINDS, LIABILITY_KINDS, type Account, type AccountKind } from '@/lib/types'
 
 import { useCloser } from './closer-context'
-import { Button, Card, Counter, focusRing, Pill } from './ui'
+import { Counter } from './motion-ui'
+import { Button, Card, focusRing, Pill } from './ui'
 
 export const KIND_ICON: Record<AccountKind, LucideIcon> = {
   cash: Wallet,
@@ -61,7 +62,7 @@ export function Wealth() {
     .filter((x) => x.v > 0)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-5 lg:space-y-0">
       <Card label={t.netWorth}>
         <div className="text-sm text-muted">{t.netWorth}</div>
         <div className="mt-1 text-4xl font-black tracking-tight">

@@ -38,9 +38,12 @@ export function filterOptions(accounts: Account[], entries: Entry[]): { accounts
   return { accounts: accounts.filter((a) => used.has(a.id)), tags: allTags(flows) }
 }
 
-/** The first day there is anything to chart: the goal's start or an older entry. */
+/** The first day there is anything to chart: the first entry, or the goal's start while there is
+ * none. Months between the goal and the first entry are unknown, not free: counted as $0 they made
+ * an ordinary month look like «187 % more than usual». */
 export function trackingStart(goal: Goal, entries: Entry[]): string {
-  return entries.reduce((min, e) => (e.date < min ? e.date : min), goal.startDate)
+  if (entries.length === 0) return goal.startDate
+  return entries.reduce((min, e) => (e.date < min ? e.date : min), entries[0].date)
 }
 
 // ---------------------------------------------------------------- months

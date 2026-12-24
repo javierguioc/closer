@@ -20,6 +20,8 @@ const only = option('only')
 const AT_ONCE = 4
 const AI_WAIT = 30_000
 const RECEIPT = fileURLToPath(new URL('../tests/fixtures/receipt.jpg', import.meta.url))
+// «I spent fourteen dollars on lunch and nine dollars on a taxi», said by Amazon Polly.
+const SPOKEN = fileURLToPath(new URL('../tests/fixtures/spoken.wav', import.meta.url))
 
 const DEVICES = {
   computer: { viewport: { width: 1280, height: 900 } },
@@ -118,6 +120,17 @@ const journeys = [
         await page.getByRole('heading', { level: 1 }).waitFor()
         return `${await sound(page, 'landing')} controls checked`
       })
+      await step('Spending less moves Alex’s date before any sign-up', async () => {
+        const slider = page.getByRole('slider', { name: /what if Alex spent less/ })
+        const days = async () => Number((await page.getByText(/\d+ days earlier/).first().innerText()).match(/\d+/)[0])
+        const at15 = await days()
+        expect(at15 === 92, `$15 less a day: ${at15} days`) // the figure the article and the README give
+        await slider.focus()
+        for (let i = 0; i < 10; i++) await slider.press('ArrowRight')
+        const at25 = await days()
+        expect(at25 > at15, `$25 less a day: ${at25} days`)
+        return `$15 less a day: ${at15} days earlier; $25: ${at25}`
+      })
       await step('One tap opens the demo as Alex', async () => {
         await page.getByRole('button', { name: /as Alex/i }).first().click()
         await page.getByRole('img', { name: /of the way:/ }).first().waitFor()
@@ -155,6 +168,45 @@ const journeys = [
         expect(row.category === 'fun', `came back as ${row.category}`)
         expect(/Learned from your/.test(row.row), `no «Learned from»: ${row.row}`)
         return `lunch moved to Fun; dinner came back as Fun, «${row.row.match(/Learned from your «[^»]*»/)[0]}»`
+      })
+    },
+  },
+  {
+    name: 'Logging by voice',
+    devices: ['computer'],
+    // The simulated microphone and Chrome's recognizer serve one page at a time.
+    ownBrowser: true,
+    run: async ({ page, step }) => {
+      // Chrome's simulated microphone plays the recording, but its recognizer listens to the real one
+      // unless it is handed a track: this hands it over. The app's own code runs untouched.
+      await page.context().grantPermissions(['microphone'], { origin: base })
+      await page.addInitScript(() => {
+        const speech = window.webkitSpeechRecognition?.prototype
+        const start = speech?.start
+        if (start) speech.start = function () { void navigator.mediaDevices.getUserMedia({ audio: true }).then((mic) => start.call(this, mic.getAudioTracks()[0])) }
+      })
+      await open(page, '?demo')
+      await step('The browser lets the page use the microphone', async () => {
+        const mic = await page.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => (s.getTracks().forEach((t) => t.stop()), 'allowed'), (e) => e.name))
+        expect(mic === 'allowed', mic)
+        return mic
+      })
+      await step('A spoken sentence becomes two expenses', async () => {
+        let heard = ''
+        // The recording plays in a loop: when listening starts in the middle of it, listen again.
+        for (let i = 0; i < 3 && !/lunch.*taxi/i.test(heard); i++) {
+          await logBox(page).fill('')
+          await page.getByRole('button', { name: 'Say it' }).click()
+          await page.getByRole('button', { name: 'Stop listening' }).waitFor()
+          await page.getByRole('button', { name: 'Stop listening' }).waitFor({ state: 'detached', timeout: 20_000 })
+          heard = await logBox(page).inputValue()
+        }
+        expect(/lunch.*taxi/i.test(heard), `heard «${heard}»`)
+        const rows = await say(page, heard)
+        expect(rows.length === 2, `${rows.length} entries from «${heard}»`)
+        expect(rows[0].category === 'food' && rows[0].row.includes('$14'), JSON.stringify(rows[0]))
+        expect(rows[1].category === 'transport' && rows[1].row.includes('$9'), JSON.stringify(rows[1]))
+        return `heard «${heard}»: $14 in food, $9 in transport`
       })
     },
   },
@@ -437,13 +489,15 @@ const journeys = [
 // ---- Running them ----
 
 const owner = ownerHeaders(base)
-const browser = await chromium.launch({ channel: 'chrome' })
+const launch = () => chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${SPOKEN}`] })
+const browser = await launch()
 const runs = journeys.flatMap((j) => j.devices.map((device) => ({ ...j, device, steps: [] }))).filter((r) => !only || r.name.includes(only))
 const started = Date.now()
 if (shots) mkdirSync(shots, { recursive: true })
 
 async function walk(r) {
-  const context = await browser.newContext({ ...DEVICES[r.device], locale: 'en-US', colorScheme: 'dark', reducedMotion: 'reduce' })
+  const own = r.ownBrowser ? await launch() : null
+  const context = await (own ?? browser).newContext({ ...DEVICES[r.device], locale: 'en-US', colorScheme: 'dark', reducedMotion: 'reduce' })
   context.setDefaultTimeout(15_000)
   if (owner['x-closer-owner']) await context.route(`${base}/api/ai/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...owner } }))
   const page = await context.newPage()
@@ -469,6 +523,7 @@ async function walk(r) {
   }
   r.steps.push({ title: 'No errors in the browser', ok: errors.length === 0, detail: [...new Set(errors)].join(' | ').slice(0, 300) || 'console, requests and scripts clean', ms: 0 })
   await context.close()
+  await own?.close()
   for (const s of r.steps) console.log(`${s.ok ? 'OK  ' : 'FAIL'} ${r.name} (${r.device}) · ${s.title} — ${s.detail}`)
 }
 
@@ -500,7 +555,8 @@ expense does to today), not only that a page loads.
 ${runs.flatMap((r) => r.steps.map((s) => `| ${r.name} | ${r.device} | ${s.title} | ${s.ok ? '✅' : '❌'} | ${cell(s.detail)} |`)).join('\n')}
 
 Not covered: creating an account and signing in (\`npm run check:rls\` checks them and every
-owner-only policy on a test backend), and speaking into a real microphone.
+owner-only policy on a test backend). The voice journey plays a recording into Chrome's simulated
+microphone; nobody speaks in the room.
 `)
   console.log('wrote', out)
 }

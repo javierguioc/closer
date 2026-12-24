@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { netWorth, type NetWorth } from '@/lib/accounts'
+import { MODE_KEY } from '@/lib/boot'
 import { demoFor, isoToday, type DemoPersona } from '@/lib/demo'
 import { addDays } from '@/lib/dates'
 import { forecast, type Forecast } from '@/lib/forecast'
@@ -78,7 +79,6 @@ export function useCloser(): Ctx {
   return ctx
 }
 
-const MODE_KEY = 'closer.mode'
 const LANG_KEY = 'closer.lang'
 
 export function CloserProvider({ children }: { children: ReactNode }) {
@@ -93,8 +93,10 @@ export function CloserProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback(async (s: Store) => {
     chosen.current = true
+    // Read first, then switch: a slow or failed load never shows an empty app.
+    const snapshot = await s.load()
     setStore(s)
-    setData(await s.load())
+    setData(snapshot)
     localStorage.setItem(MODE_KEY, s.mode)
   }, [])
 
@@ -106,7 +108,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
   )
   const startLocal = useCallback(async () => open(localStore()), [open])
   const startCloud = useCallback(async () => {
-    const db = backend()
+    const db = await backend()
     if (!db) return open(localStore())
     await open(new CloudStore(db))
   }, [open])
@@ -128,9 +130,9 @@ export function CloserProvider({ children }: { children: ReactNode }) {
           await open(new MemoryStore('demo', demoFor(persona === 'family' || persona === 'startup' ? persona : 'alex', today, lang)))
         }
         else if (mode === 'local' && !chosen.current) await startLocal()
-        else if (mode === 'cloud' && backend()) {
-          const { data: s } = await backend()!.auth.getSession()
-          if (s?.session && !chosen.current) await startCloud()
+        else if (mode === 'cloud') {
+          const s = await (await backend())?.auth.getSession()
+          if (s?.data?.session && !chosen.current) await startCloud()
         }
       } catch {
         // A session that cannot be restored leaves the landing on screen.

@@ -23,10 +23,13 @@ import {
   Sun,
   Target,
 } from 'lucide-react'
-import { useEffect, useSyncExternalStore, type CSSProperties } from 'react'
+import Image from 'next/image'
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { REPO_URL } from '@/app/site'
-import { demoHeadline } from '@/lib/demo'
+import { isoDay } from '@/lib/dates'
+import { demoHeadline, demoWhatIf } from '@/lib/demo'
+import { formatDay } from '@/lib/i18n'
 import { formatMoney, formatPercent } from '@/lib/money'
 import { nextThemePref, readThemePref, resolveTheme, THEME_KEY, type ThemePref } from '@/lib/theme'
 
@@ -128,12 +131,58 @@ export function Toggles() {
   )
 }
 
-export function Landing({ onStart }: { onStart: () => void }) {
-  const { t, lang, startDemo } = useCloser()
-  // The example card is Alex's own demo, computed, so the landing, the demo and the video agree.
-  const hero = demoHeadline()
+/** Alex's ring, and the one thing to try before signing up for anything: spend less, arrive sooner. */
+function HeroCard({ builtOn }: { builtOn: string }) {
+  const { t, lang } = useCloser()
+  // The server and the first paint use the day the page was rendered; then the visitor's own day.
+  const [day, setDay] = useState(builtOn)
+  useEffect(() => {
+    const id = setTimeout(() => setDay(isoDay(new Date())), 0)
+    return () => clearTimeout(id)
+  }, [])
+  const [less, setLess] = useState(15)
+  // Alex's own demo, computed, so the landing, the demo and the video agree.
+  const hero = useMemo(() => demoHeadline(day), [day])
+  const whatIf = useMemo(() => demoWhatIf(day), [day])
+  const { daysEarlier, date } = whatIf(less)
   const heroPct = formatPercent(hero.ratio, lang)
   const heroToday = formatMoney(hero.today, 'USD', lang)
+  const amount = formatMoney(less, 'USD', lang)
+  return (
+    <div className="glass rounded-[2rem] p-6">
+      <Ring ratio={hero.ratio} size={230} label={`${heroPct} ${t.ofTheWay}, ${heroToday} ${t.closerToday}`}>
+        <div className="text-5xl font-black tracking-tight">{heroPct}</div>
+        <div className="text-sm text-muted">{t.ofTheWay}</div>
+        <div className="mt-2 text-xs font-semibold text-emerald-300">
+          +{heroToday} {t.closerToday}
+        </div>
+      </Ring>
+      <div className="mt-6 flex items-end justify-between gap-4">
+        <div>
+          <div className="text-xs text-muted">{t.heroArrives}</div>
+          <div className="text-2xl font-black tracking-tight tabular-nums">{date ? formatDay(date, lang, { month: 'long', year: 'numeric' }) : '—'}</div>
+        </div>
+        <div className={`pb-1 text-right text-sm font-semibold tabular-nums ${daysEarlier ? 'text-emerald-300' : 'text-muted'}`} aria-live="polite">
+          {t.heroEarlier.replace('{n}', String(daysEarlier))}
+        </div>
+      </div>
+      <div className="mt-4 border-t border-fill/10 pt-4">
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <label htmlFor="hero-less" className="text-muted">
+            {t.heroTry}
+          </label>
+          <span className="shrink-0 whitespace-nowrap tabular-nums">
+            <b>{amount}</b> {t.heroLess}
+          </span>
+        </div>
+        <input id="hero-less" type="range" min={0} max={40} step={1} value={less} onChange={(e) => setLess(Number(e.target.value))} aria-valuetext={`${amount} ${t.heroLess}`} className={`mt-2 h-6 w-full cursor-pointer rounded-md ${focusRing}`} />
+      </div>
+    </div>
+  )
+}
+
+export function Landing({ builtOn, onStart }: { builtOn: string; onStart: () => void }) {
+  const { t, lang, startDemo } = useCloser()
   const link = `rounded-md text-sm text-muted transition hover:text-ink ${focusRing}`
 
   const ctas = (center = false) => (
@@ -200,25 +249,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
           </div>
 
           <div className="rise relative" style={delay(0.15)}>
-            <div className="glass rounded-[2rem] p-6">
-              <Ring ratio={hero.ratio} size={250} label={`${heroPct} ${t.ofTheWay}, ${heroToday} ${t.closerToday}`}>
-                <div className="text-5xl font-black tracking-tight">{heroPct}</div>
-                <div className="text-sm text-muted">{t.ofTheWay}</div>
-                <div className="mt-2 text-xs font-semibold text-emerald-300">+{heroToday} {t.closerToday}</div>
-              </Ring>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-2xl bg-fill/5 p-3">
-                  <div className="text-2xl font-bold">
-                    <span aria-hidden>🔥</span> {hero.streak}
-                  </div>
-                  <div className="text-xs text-muted">{t.streak}</div>
-                </div>
-                <div className="rounded-2xl bg-fill/5 p-3">
-                  <div className="text-2xl font-bold">{hero.arrivalYear ?? '—'}</div>
-                  <div className="text-xs text-muted">{t.arrival}</div>
-                </div>
-              </div>
-            </div>
+            <HeroCard builtOn={builtOn} />
           </div>
         </section>
 
@@ -309,18 +340,38 @@ export function Landing({ onStart }: { onStart: () => void }) {
           <h2 id="features-title" className="text-2xl font-black tracking-tight md:text-3xl">
             {t.featuresTitle}
           </h2>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {t.features.map((f, i) => {
-              const Icon = FEATURE_ICONS[i]
-              return (
-                <li key={f.title} className="rise glass rounded-3xl p-5" style={delay(0.1 + i * 0.06)}>
-                  <Icon className="text-brand-2" size={22} aria-hidden />
-                  <h3 className="mt-3 font-semibold">{f.title}</h3>
-                  <p className="mt-1 text-sm text-muted">{f.body}</p>
-                </li>
-              )
-            })}
-          </ul>
+          <div className="mt-6 grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
+            <ul className="divide-y divide-fill/10">
+              {t.features.map((f, i) => {
+                const Icon = FEATURE_ICONS[i]
+                return (
+                  <li key={f.title} className="flex gap-4 py-4">
+                    <Icon className="mt-0.5 shrink-0 text-brand-2" size={22} aria-hidden />
+                    <div>
+                      <h3 className="font-semibold">{f.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted">{f.body}</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            {/* The app itself, on a phone: Alex's demo. */}
+            <div className="flex items-start justify-center gap-4">
+              {(['insights', 'recurring'] as const).map((shot, i) => (
+                <Image
+                  key={shot}
+                  src={`/shots/${shot}.webp`}
+                  alt={t.shotAlt[shot]}
+                  width={390}
+                  height={780}
+                  sizes="(min-width: 1024px) 220px, 44vw"
+                  loading="lazy"
+                  unoptimized
+                  className={`h-auto w-[calc(50%-0.5rem)] max-w-[220px] rounded-[1.75rem] border border-fill/15 shadow-2xl shadow-black/40 ${i ? 'mt-12' : ''}`}
+                />
+              ))}
+            </div>
+          </div>
         </section>
 
         {/* How it works */}

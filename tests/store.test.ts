@@ -1,7 +1,7 @@
 // The three stores: demo/local in memory, and the cloud one's row mapping against a fake Data API.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { backend, CloudStore, localStore, MemoryStore, type Snapshot } from '@/lib/store'
+import { backend, CloudStore, hasBackend, localStore, MemoryStore, type Snapshot } from '@/lib/store'
 import type { Entry, Goal } from '@/lib/types'
 
 const goal: Goal = {
@@ -390,9 +390,10 @@ describe('backend()', () => {
     vi.unstubAllEnvs()
   })
 
-  it('is null when the build has no backend', () => {
+  it('is null when the build has no backend', async () => {
     vi.stubEnv('AMPLIFY_BACKEND_URL', '')
     vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', '')
-    expect(backend()).toBeNull()
+    expect(await backend()).toBeNull()
+    expect(hasBackend()).toBe(false)
   })
 })

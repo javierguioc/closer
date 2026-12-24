@@ -1,4 +1,5 @@
 import { App } from '@/components/app'
+import { isoDay } from '@/lib/dates'
 
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site'
 
@@ -33,7 +34,8 @@ export default function Page() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <App />
+      {/* The day this page was rendered: the browser starts from it, so both draw the same figures. */}
+      <App builtOn={isoDay(new Date())} />
     </>
   )
 }

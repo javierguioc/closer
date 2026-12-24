@@ -4,7 +4,7 @@ import { readEntries } from '@/lib/ai/bedrock'
 import { LocalAi } from '@/lib/ai/local'
 import { guessCategory } from '@/lib/categories'
 import { addDays, daysBetween } from '@/lib/dates'
-import { demoData, demoHeadline } from '@/lib/demo'
+import { demoData, demoHeadline, demoWhatIf } from '@/lib/demo'
 import { forecast, shortcut } from '@/lib/forecast'
 import { formatMoney, formatPercent, parseAmounts } from '@/lib/money'
 import { dailyAllowance, impact, progress, streak } from '@/lib/progress'
@@ -218,6 +218,14 @@ describe('the demo', () => {
     expect(streak(a.goal, a.entries, a.quiet, '2026-12-14').best).toBeGreaterThan(3)
     // The same figures on any day, so the landing, the live demo and the video agree.
     expect(demoHeadline('2026-12-14')).toEqual(demoHeadline('2027-01-15'))
+  })
+
+  it('answers the landing’s «what if» with the engine the app uses', () => {
+    const whatIf = demoWhatIf('2026-12-14')
+    expect(whatIf(0).daysEarlier).toBe(0)
+    expect(whatIf(15).daysEarlier).toBe(92) // the figure the article and the README give
+    expect(whatIf(40).daysEarlier).toBeGreaterThan(whatIf(15).daysEarlier)
+    expect(whatIf(15).date! < whatIf(0).date!).toBe(true)
   })
 })
 

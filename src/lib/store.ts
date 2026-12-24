@@ -3,8 +3,6 @@
 //   demo  — Alex's invented data, in memory (judges try it with one click; nothing is sent anywhere)
 //   local — this browser only, for trying Closer without an account or offline development
 //   cloud — Amplify Gen 3: Postgres through the Data API, each row owned by its user (RLS)
-import { createClient } from '@aws-amplifygen3/backend-client-js'
-
 import type { Account, Entry, Goal, QuietDay, StartupProfile } from './types'
 
 export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[]; accounts: Account[] }
@@ -103,16 +101,24 @@ export function localStore(): MemoryStore {
 
 // ---- cloud: Amplify Gen 3 ------------------------------------------------------------------
 
-type Backend = ReturnType<typeof createClient>
-let client: Backend | undefined
+type Backend = ReturnType<typeof import('@aws-amplifygen3/backend-client-js').createClient>
+let client: Promise<Backend> | undefined
 
-/** The backend client, or null when this build has no backend (local development). */
-export function backend(): Backend | null {
+/** Whether this build has a backend (local development may not). */
+export const hasBackend = () => Boolean(process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)
+
+/**
+ * The backend client, or null when this build has no backend. Its code loads on the first call:
+ * a visitor who reads the landing or tries the demo never downloads it.
+ */
+export async function backend(): Promise<Backend | null> {
   const url = process.env.AMPLIFY_BACKEND_URL
   const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
   if (!url || !key) return null
   // The session lives in a cookie on this app's own host, so the AI routes can check the user.
-  client ??= createClient(url, key, { auth: { sessionStore: 'cookie' } })
+  client ??= import('@aws-amplifygen3/backend-client-js').then(({ createClient }) => createClient(url, key, { auth: { sessionStore: 'cookie' } }))
+  // A download that failed (no signal) is tried again next time.
+  client.catch(() => (client = undefined))
   return client
 }
 

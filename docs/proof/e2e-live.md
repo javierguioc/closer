@@ -1,20 +1,22 @@
 # End to end on the live app (2026-12-24)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-24 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+25 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**72 of 72 checks passed**, in 16 s.
+**77 of 77 checks passed**, in 21 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
 | A first visit | computer | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
-| A first visit | computer | The landing fits the screen, every control has a name | ✅ | 21 controls checked |
+| A first visit | computer | The landing fits the screen, every control has a name | ✅ | 22 controls checked |
+| A first visit | computer | Spending less moves Alex’s date before any sign-up | ✅ | $15 less a day: 92 days earlier; $25: 138 |
 | A first visit | computer | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. |
 | A first visit | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | A first visit | phone | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
-| A first visit | phone | The landing fits the screen, every control has a name | ✅ | 17 controls checked |
+| A first visit | phone | The landing fits the screen, every control has a name | ✅ | 18 controls checked |
+| A first visit | phone | Spending less moves Alex’s date before any sign-up | ✅ | $15 less a day: 92 days earlier; $25: 138 |
 | A first visit | phone | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. |
 | A first visit | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Alex logs the day | computer | A Spanish sentence becomes two expenses | ✅ | $14 in food, $9.50 in transport |
@@ -25,6 +27,9 @@ expense does to today), not only that a page loads.
 | Alex logs the day | phone | Adding them moves today by exactly what was spent | ✅ | $125.57 − $23.50 = $102.07 closer today |
 | Alex logs the day | phone | A corrected category is remembered | ✅ | lunch moved to Fun; dinner came back as Fun, «Learned from your «lunch at Rosa's»» |
 | Alex logs the day | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Logging by voice | computer | The browser lets the page use the microphone | ✅ | allowed |
+| Logging by voice | computer | A spoken sentence becomes two expenses | ✅ | heard «I spent $14 on lunch and $9 on a taxi»: $14 in food, $9 in transport |
+| Logging by voice | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | A receipt and a shortcut | computer | A receipt photo is read to the cent | ✅ | total $17.50, food |
 | A receipt and a shortcut | computer | Spending less brings the arrival date closer | ✅ | with the keyboard: 76 days earlier, then 134 |
 | A receipt and a shortcut | computer | No errors in the browser | ✅ | console, requests and scripts clean |
@@ -65,17 +70,17 @@ expense does to today), not only that a page loads.
 | In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
 | In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en éxito |
 | In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 184 controls |
+| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 166 controls |
 | Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 184 controls |
+| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 166 controls |
 | Every screen of Alex | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 194 controls |
+| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 174 controls |
 | Every screen of the family | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 194 controls |
+| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 174 controls |
 | Every screen of the family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 221 controls |
+| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
 | Every screen of the startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 221 controls |
+| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
 | Every screen of the startup | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | computer | It loads and fits, in both languages | ✅ | 6 controls checked |
 | The architecture page | computer | No errors in the browser | ✅ | console, requests and scripts clean |
@@ -83,4 +88,5 @@ expense does to today), not only that a page loads.
 | The architecture page | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 
 Not covered: creating an account and signing in (`npm run check:rls` checks them and every
-owner-only policy on a test backend), and speaking into a real microphone.
+owner-only policy on a test backend). The voice journey plays a recording into Chrome's simulated
+microphone; nobody speaks in the room.

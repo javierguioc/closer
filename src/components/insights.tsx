@@ -266,11 +266,11 @@ export function Insights() {
   const filtered = isFiltered(active)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0">
       <RoadCard road={data.road} today={derived.today} fmt={fmt} />
 
-      <section aria-labelledby="insights-spending" className="space-y-4">
-        <div className="space-y-2 px-1 pt-2">
+      <section aria-labelledby="insights-spending" className="space-y-4 lg:order-1 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0">
+        <div className="space-y-2 px-1 pt-2 lg:col-span-2">
           <h2 id="insights-spending" className="text-lg font-bold tracking-tight">
             {c.spending}
           </h2>

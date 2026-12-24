@@ -13,7 +13,8 @@ import { capTable, dilute } from '@/lib/startup'
 import type { CapTableRow, Currency, StartupProfile } from '@/lib/types'
 
 import { useCloser } from './closer-context'
-import { Button, Card, Counter, focusRing, Pill, Ring } from './ui'
+import { Counter } from './motion-ui'
+import { Button, Card, focusRing, Pill, Ring } from './ui'
 
 type Kind = CapTableRow['kind']
 const KINDS: Kind[] = ['founder', 'investor', 'pool', 'other']
