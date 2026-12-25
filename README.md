@@ -186,7 +186,7 @@ education, not financial advice. Alex, the demo person, is invented.
 - [`docs/USE-CASES.md`](docs/USE-CASES.md) — use cases and their 0–100 scorecard
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — local stack, preview, Bedrock, production
 - [`docs/TASKS.md`](docs/TASKS.md) — the roadmap
-- [`docs/ARTICLE.md`](docs/ARTICLE.md) and [`docs/VIDEO-SCRIPT.md`](docs/VIDEO-SCRIPT.md) — the competition write-up and demo script
+- [`docs/ARTICLE.md`](docs/ARTICLE.md) ([en español](docs/ARTICLE.es.md)) and [`docs/VIDEO-SCRIPT.md`](docs/VIDEO-SCRIPT.md) — the competition write-up and demo script
 - [`AGENTS.md`](AGENTS.md) — rules for coding agents working on this repo
 
 ## License
