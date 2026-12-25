@@ -1,8 +1,8 @@
 // The offline adapter: rules instead of models. It runs the tests, local development without an
 // AWS account, and is the safety net when Bedrock is down. It never pretends to read a photo.
-import { splitTags } from '../accounts'
+import { splitTags, tagsByEntry } from '../accounts'
 import { CATEGORY_META, guessCategory } from '../categories'
-import { formatMoney, oneDecimal, parseAmounts } from '../money'
+import { formatMoney, oneDecimal, parseAmounts, SPLIT } from '../money'
 import { LIABILITY_KINDS, type AccountKind, type ParsedEntry } from '../types'
 import { recurringFacts } from './agent'
 import { AiUnavailable, type AgentAction, type AgentReply, type AiPort, type ChatTurn, type Example, type Snapshot } from './port'
@@ -32,8 +32,6 @@ const EQUITY = /\b(equity|cap ?table|dilut|diluci|ownership|participaci[oó]n|so
 const ASKING = /\?\s*$|^(what|how|where|when|why|which|can|should|do|does|is|am|qu[eé]|c[oó]mo|cu[aá]nto|d[oó]nde|cu[aá]ndo|por qu[eé]|deber[ií]a|puedo)\b/i
 
 const INCOME_WORDS = /\b(me pagaron|pago de|salario|sueldo|n[oó]mina|ingreso|gan[eé]|freelance|paid|salary|income|earned|bonus|prima)\b/i
-// A comma splits «almuerzo 25 mil, uber 12k» but not «1,5 millones».
-const SPLIT = /\s*(?:,(?!\d)|;|\n|\by\b|\band\b|\bplus\b|\+)\s*/i
 
 export class LocalAi implements AiPort {
   readonly name = 'local'
@@ -121,11 +119,13 @@ export class LocalAi implements AiPort {
     }
 
     if (amounts.length && !asking) {
-      const { text, tags } = splitTags(stripAccountWords(msg, mentioned))
+      const said = stripAccountWords(msg, mentioned)
+      const { text } = splitTags(said)
       const parsed = await this.parse(text, s.lang, [])
       if (parsed.length) {
         const accountId = mentioned[0]?.id
-        const entries = parsed.map((p) => ({ kind: p.kind === 'income' ? ('income' as const) : ('expense' as const), amount: p.amount, note: p.note, category: p.category, accountId, ...(tags.length ? { tags } : {}) }))
+        const tags = tagsByEntry(said, parsed.map((p) => p.amount))
+        const entries = parsed.map((p, i) => ({ kind: p.kind === 'income' ? ('income' as const) : ('expense' as const), amount: p.amount, note: p.note, category: p.category, accountId, ...(tags[i].length ? { tags: tags[i] } : {}) }))
         const total = entries.reduce((sum, e) => sum + (e.kind === 'income' ? e.amount : -e.amount), 0)
         const where = mentioned[0] ? (es ? ` en ${mentioned[0].name}` : ` on ${mentioned[0].name}`) : ''
         return {

@@ -9,7 +9,7 @@ import { useState } from 'react'
 
 import { signedOpening } from '@/lib/accounts'
 import { isoToday } from '@/lib/demo'
-import { formatMoney, formatPercent } from '@/lib/money'
+import { formatMoney, formatPercent, readAmount } from '@/lib/money'
 import { ACCOUNT_KINDS, LIABILITY_KINDS, type Account, type AccountKind } from '@/lib/types'
 
 import { useCloser } from './closer-context'
@@ -200,16 +200,15 @@ export function Wealth() {
 }
 
 const field = `w-full rounded-xl border border-fill/10 bg-fill/5 px-3 py-2 text-sm outline-none focus:border-brand ${focusRing}`
-const toNumber = (s: string) => Number(s.replace(/[^\d.,-]/g, '').replace(',', '.'))
 
 /** New account, or edit one: name, type and its balance today. */
 function AccountForm({ account, balance = 0, preset, onDone }: { account?: Account; balance?: number; preset?: AccountKind; onDone: () => void }) {
   const { t, lang, goal, saveAccount, deleteAccount, addEntries } = useCloser()
   const [name, setName] = useState(account?.name ?? (preset ? t.accountKinds[preset] : ''))
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? preset ?? 'checking')
-  const [amount, setAmount] = useState(String(Math.abs(balance)))
+  const [amount, setAmount] = useState(String(Math.round(Math.abs(balance) * 100) / 100))
   const [busy, setBusy] = useState(false)
-  const value = toNumber(amount)
+  const value = readAmount(amount)
   const valid = name.trim().length > 0 && Number.isFinite(value) && value >= 0
   const owed = LIABILITY_KINDS.has(kind)
 
@@ -297,7 +296,7 @@ function TransferForm({ onDone }: { onDone: () => void }) {
   const [note, setNote] = useState('')
   const [date, setDate] = useState(isoToday())
   const [busy, setBusy] = useState(false)
-  const value = toNumber(amount)
+  const value = readAmount(amount)
   const valid = from && to && from !== to && Number.isFinite(value) && value > 0
 
   const save = async () => {

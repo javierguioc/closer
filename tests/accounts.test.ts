@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { allTags, balance, effectOn, movesGoal, netWorth, signedOpening, splitTags } from '@/lib/accounts'
+import { allTags, balance, effectOn, movesGoal, netWorth, signedOpening, splitTags, tagsByEntry } from '@/lib/accounts'
 import { demoData } from '@/lib/demo'
 import { progress } from '@/lib/progress'
 import type { Account, Entry } from '@/lib/types'
@@ -63,6 +63,20 @@ describe('accounts and net worth', () => {
     expect(splitTags('almuerzo #viaje y taxi #viaje')).toEqual({ text: 'almuerzo y taxi', tags: ['viaje'] })
     expect(splitTags('no labels here')).toEqual({ text: 'no labels here', tags: [] })
     expect(allTags([e({ tags: ['trip'] }), e({ tags: ['work', 'trip'] })])).toEqual(['trip', 'work'])
+  })
+
+  it.each([
+    ['mercado 85 mil #ana y taxi 18 mil #leo', [85_000, 18_000], [['ana'], ['leo']]],
+    ['groceries 85 #ana taxi 18 #leo', [85, 18], [['ana'], ['leo']]],
+    ['#ana groceries 85, #leo taxi 18', [85, 18], [['ana'], ['leo']]],
+    ['taxi 18 #leo and groceries 85 #ana', [85, 18], [['ana'], ['leo']]], // the AI may answer in another order
+    ['groceries 85 #ana and taxi 18', [85, 18], [['ana'], []]],
+    ['lunch 14 and uber 9 on my card #work', [14, 9], [['work'], ['work']]],
+    ['#trip lunch 14 and uber 9', [14, 9], [['trip'], ['trip']]],
+    ['lunch 14 #ana #work', [14], [['ana', 'work']]],
+    ['lunch 14 and uber 9', [14, 9], [[], []]],
+  ])('gives each entry its own labels: «%s»', (text, amounts, tags) => {
+    expect(tagsByEntry(text, amounts)).toEqual(tags)
   })
 })
 

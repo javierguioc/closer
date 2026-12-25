@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 264 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 292 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -121,10 +121,10 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 264 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 292 unit tests + production build (CI runs the same)
 ```
 
-- **264 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+- **292 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
   the agent (what it understands in English and Spanish, what it refuses), bank statements in the formats banks export, payments that repeat, the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.
@@ -137,6 +137,11 @@ npm run verify         # lint + types + 264 unit tests + production build (CI ru
   [held-out set](docs/proof/eval-parse-heldout.md) written after the fixes (`--heldout`); both score
   100 % with a real user's history sent along (`--history`: [set](docs/proof/eval-parse-history.md),
   [held-out](docs/proof/eval-parse-heldout-history.md)), the way the app always calls it.
+- **A new person's first day** (`npm run e2e:account`, on the local stack): three new accounts are
+  created through the screens, a family in pesos, a traveller in dollars and a founder. Each types
+  amounts the way they write them, signs out and comes back on another device: [21 of 21
+  checks](docs/proof/e2e-account.md). The first run read «1,250.50» as 125,050; the demo had never
+  asked anyone to type an amount.
 - **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 25 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,

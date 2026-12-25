@@ -103,7 +103,7 @@ Eso es cerca de **1 dólar al mes por 100 usuarios activos, 10 por 1.000 y 100 p
 - **Las respuestas sobre inversión son educación, no asesoría.** La app quita cualquier cifra que el modelo invente y lo aclara al final.
 - **Todavía no está hecho:** conexión con bancos, ni una meta familiar compartida entre varias cuentas.
 
-**Pruebas que puedes correr:** 264 pruebas automáticas en cada cambio; 77 comprobaciones en vivo en 25 recorridos; 12 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
+**Pruebas que puedes correr:** 292 pruebas automáticas en cada cambio; 77 comprobaciones en vivo en 25 recorridos; 12 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
 ## Categoría
 

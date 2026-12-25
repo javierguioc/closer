@@ -6,7 +6,7 @@ import { guessCategory } from '@/lib/categories'
 import { addDays, daysBetween } from '@/lib/dates'
 import { demoData, demoHeadline, demoWhatIf } from '@/lib/demo'
 import { forecast, shortcut } from '@/lib/forecast'
-import { formatMoney, formatPercent, parseAmounts } from '@/lib/money'
+import { formatMoney, formatPercent, parseAmounts, readAmount } from '@/lib/money'
 import { dailyAllowance, impact, progress, streak } from '@/lib/progress'
 import type { Entry, Goal } from '@/lib/types'
 
@@ -49,6 +49,36 @@ describe('amounts in words (ported from Jarvis)', () => {
 
   it('finds every amount in a sentence', () => {
     expect(parseAmounts('almuerzo 25 mil y uber 12k').map((a) => a.value)).toEqual([25_000, 12_000])
+  })
+
+  it('keeps the cents of an amount written the American way', () => {
+    expect(parseAmounts('rent 1,250.50 and gym 30').map((a) => a.value)).toEqual([1_250.5, 30])
+  })
+
+  it.each([
+    ['2,500', 2_500],
+    ['2.500', 2_500],
+    ['1,250.50', 1_250.5],
+    ['1.250,50', 1_250.5],
+    ['90.000.000', 90_000_000],
+    ['1,234,567.89', 1_234_567.89],
+    ['1250.5', 1_250.5],
+    ['9,5', 9.5],
+    ['0.125', 0.13],
+    ['$ 750.000', 750_000],
+    ['25 mil', 25_000],
+    ['12k', 12_000],
+    ['1,5 millones', 1_500_000],
+    ['1500 USD', 1_500],
+    ['-40', -40],
+    ['1,250.', 1_250], // halfway through typing «1,250.50»
+    ['', 0],
+  ])('an amount box reads «%s» as %d', (typed, value) => {
+    expect(readAmount(typed)).toBe(value)
+  })
+
+  it('an amount box refuses what is not an amount', () => {
+    for (const typed of ['abc', '12 apples', '1-2', '.']) expect(readAmount(typed)).toBeNaN()
   })
 
   it('formats in both languages', () => {

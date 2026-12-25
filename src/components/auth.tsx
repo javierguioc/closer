@@ -11,6 +11,9 @@ import { Button, Card } from './ui'
 const MESSAGES: Record<string, { en: string; es: string }> = {
   INVALID_EMAIL_OR_PASSWORD: { en: 'Wrong email or password.', es: 'Correo o contraseña incorrectos.' },
   USER_ALREADY_EXISTS: { en: 'That email already has an account. Sign in.', es: 'Ese correo ya tiene cuenta. Entra.' },
+  // What the sign-up answers today for a taken email; the short code is the one it sent before.
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { en: 'That email already has an account. Sign in.', es: 'Ese correo ya tiene cuenta. Entra.' },
+  TOO_MANY: { en: 'Too many tries. Wait a minute and try again.', es: 'Demasiados intentos. Espera un minuto e intenta otra vez.' },
   PASSWORD_TOO_SHORT: { en: 'Use at least 8 characters.', es: 'Usa al menos 8 caracteres.' },
   INVALID_EMAIL: { en: 'That email does not look right.', es: 'Ese correo no parece válido.' },
 }
@@ -34,7 +37,8 @@ export function Auth({ onBack }: { onBack: () => void }) {
         ? await db.auth.signUp.email({ email, password, name: name || email.split('@')[0] })
         : await db.auth.signIn.email({ email, password })
       if (res.error) {
-        const code = String((res.error as { code?: string }).code ?? '')
+        const { code: sent, status } = res.error as { code?: string; status?: number }
+        const code = status === 429 ? 'TOO_MANY' : String(sent ?? '')
         setError(MESSAGES[code]?.[lang] ?? t.errorGeneric)
         return
       }

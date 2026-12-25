@@ -1,5 +1,6 @@
 // Balances, net worth and the share of each kind of asset, from the accounts and the entries that
 // touch them. Pure functions: the screens, the AI agent and the tests read the same numbers.
+import { parseAmounts, SPLIT } from './money'
 import { ACCOUNT_KINDS, LIABILITY_KINDS, type Account, type AccountKind, type Entry } from './types'
 
 /** How one entry changes one account's balance (0 when it does not touch it). */
@@ -72,6 +73,31 @@ export function splitTags(text: string): { text: string; tags: string[] } {
     return sp
   })
   return { text: rest.replace(/\s+/g, ' ').trim(), tags: tags.slice(0, 5) }
+}
+
+/**
+ * The labels of each entry read from one sentence, by its amount. «groceries 85 #ana and taxi 18 #leo»:
+ * each keeps its own. One label at the start or the end of the sentence is for all of them:
+ * «lunch 14 and uber 9 on my card #work».
+ */
+export function tagsByEntry(text: string, amounts: number[]): string[][] {
+  const all = splitTags(text).tags
+  // A label closes its entry even without a comma or an «and»: «groceries 85 #ana taxi 18 #leo».
+  const pieces = text
+    .split(SPLIT)
+    .flatMap((p) => p.split(/(?<=\d.*#[\p{L}\p{N}_-]+)\s+(?=[^#\s])/u))
+    .map((p) => ({ tags: splitTags(p).tags, amount: parseAmounts(p)[0]?.value }))
+    .filter((p) => p.amount !== undefined || p.tags.length)
+  const tagged = pieces.filter((p) => p.tags.length)
+  const shared = tagged.length === 1 && (tagged[0] === pieces.at(-1) || /^\s*#/.test(text))
+  if (amounts.length < 2 || !tagged.length || shared) return amounts.map(() => all)
+  const left = [...pieces]
+  const own = amounts.map((amount) => {
+    const at = left.findIndex((p) => p.amount === amount)
+    return at < 0 ? null : left.splice(at, 1)[0].tags
+  })
+  // An amount the sentence does not show the same way: by its place in it, when the counts agree.
+  return own.map((tags, i) => tags ?? (pieces.length === amounts.length ? pieces[i].tags : all))
 }
 
 /** Every label in use, most used first. */

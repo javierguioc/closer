@@ -1,0 +1,349 @@
+// A brand new person, every time: creates an account through the screens, uses Closer the way that
+// person would, comes back on another device and finds everything there. What the demo cannot prove.
+//   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
+//   npm run e2e:account                            today's flow (they take turns by date)
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, all
+//   npm run e2e:account -- http://localhost:3001 --shots dir --out docs/proof/e2e-account.md
+// Local stack only: it creates accounts, so it refuses any other address. The password is random,
+// never printed, and every account it made is deleted at the end. Exit code 1 if a check fails.
+import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+
+const args = process.argv.slice(2)
+const option = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined)
+const base = (args.find((a) => /^https?:/.test(a)) ?? 'http://localhost:3000').replace(/\/$/, '')
+if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Error('This creates accounts: it only runs against the local stack (npm run local).')
+const out = option('out')
+const shots = option('shots')
+
+const COMPUTER = { viewport: { width: 1280, height: 900 } }
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+
+const password = randomBytes(18).toString('base64url')
+const emails = []
+const steps = []
+
+function expect(ok, message) {
+  if (!ok) throw new Error(message)
+}
+/** Money as it reads on screen, with every kind of space made plain. */
+const plain = (s) => (s ?? '').replace(/\s+/g, ' ').trim()
+const sees = async (page, text) => {
+  await page.waitForFunction((t) => document.body.innerText.replace(/\s+/g, ' ').includes(t), text, { timeout: 8000 }).catch(() => {
+    throw new Error(`«${text}» is not on screen`)
+  })
+  return text
+}
+/** Key by key, like a person: a field that rewrites itself while you type shows here, not with fill(). */
+async function type(page, label, text) {
+  const field = page.getByLabel(label, { exact: true }).last()
+  await field.fill('')
+  await field.pressSequentially(text)
+}
+const tab = (page, name) => page.getByRole('navigation').last().getByRole('button', { name, exact: true }).click()
+const ring = async (page) => plain(await page.getByRole('img', { name: /of the way:|del camino:|months of runway|meses de runway/ }).first().getAttribute('aria-label'))
+
+const WORDS = {
+  en: { start: 'Start my journey', signUp: 'Create account', signIn: 'Sign in', signOut: 'Sign out', name: 'Name', email: 'Email', password: 'Password', next: 'Next', go: /Let's go/, target: 'How much?', saved: 'Already saved', income: 'Monthly income', today: 'Today', activity: 'Activity', insights: 'Insights', wealth: 'Wealth', netWorth: 'Net worth', goal: 'Goal', addAccount: 'Add account', balance: /Balance today|Owed today/, save: 'Save', log: 'What did you spend or earn?', add: /^(Add|Add all)$/, wrong: 'Wrong email or password.', taken: 'That email already has an account. Sign in.' },
+  es: { start: 'Empezar mi camino', signUp: 'Crear cuenta', signIn: 'Entrar', signOut: 'Salir', name: 'Nombre', email: 'Correo', password: 'Contraseña', next: 'Siguiente', go: /Vamos/, target: '¿Cuánto?', saved: 'Ya ahorrado', income: 'Ingreso mensual', today: 'Hoy', activity: 'Actividad', insights: 'Gráficas', wealth: 'Patrimonio', netWorth: 'Patrimonio neto', goal: 'Meta', addAccount: 'Agregar cuenta', balance: /Saldo hoy|Deuda hoy/, save: 'Guardar', log: '¿Qué gastaste o recibiste?', add: /^(Agregar|Agregar todo|Agregar todos)$/, wrong: 'Correo o contraseña incorrectos.', taken: 'Ese correo ya tiene cuenta. Entra.' },
+}
+
+async function toSignIn(page, w, lang) {
+  await page.goto(`${base}/?lang=${lang}`)
+  await page.getByRole('button', { name: w.start }).first().click()
+  await page.getByLabel(w.email, { exact: true }).waitFor()
+}
+const submit = (page, name) => page.locator('form').getByRole('button', { name, exact: true }).and(page.locator('[type=submit]')).click()
+
+async function signUp(page, w, lang, who) {
+  const email = `${who.toLowerCase()}-${Date.now()}@example.com`
+  await toSignIn(page, w, lang)
+  await type(page, w.name, who)
+  await type(page, w.email, email)
+  await type(page, w.password, password)
+  emails.push(email)
+  await submit(page, w.signUp)
+  await page.getByRole('radiogroup').waitFor()
+  return email
+}
+async function signIn(page, w, lang, email, secret) {
+  await toSignIn(page, w, lang)
+  await page.locator('form').getByRole('button', { name: w.signIn, exact: true }).click()
+  await type(page, w.email, email)
+  await type(page, w.password, secret)
+  await submit(page, w.signIn)
+}
+async function log(page, w, words) {
+  const box = page.getByRole('textbox', { name: w.log })
+  await box.fill(words)
+  await box.press('Enter')
+  await page.locator('select[aria-label^="Category:"], select[aria-label^="Categoría:"]').first().waitFor({ timeout: 30_000 })
+  await page.getByRole('button', { name: w.add }).last().click()
+  await page.locator('select[aria-label^="Category:"], select[aria-label^="Categoría:"]').first().waitFor({ state: 'detached' })
+}
+async function addAccount(page, w, name, kind, balance) {
+  await page.getByRole('button', { name: w.addAccount }).first().click()
+  const form = page.getByRole('form', { name: w.addAccount })
+  await form.getByLabel(w.name, { exact: true }).fill(name)
+  await form.getByRole('combobox').selectOption(kind)
+  const amount = form.getByLabel(w.balance)
+  await amount.fill('')
+  await amount.pressSequentially(balance)
+  await form.getByRole('button', { name: w.save }).click()
+  await form.waitFor({ state: 'detached' })
+}
+/** «Net worth» and the balance of every account, as the screen writes them. */
+async function wealth(page, w) {
+  await tab(page, w.wealth)
+  await page.getByRole('region', { name: w.netWorth }).waitFor() // the previous tab has left the screen
+  await page.locator('main li button').first().waitFor()
+  const rows = await page.locator('main li button').evaluateAll((all) => all.map((b) => [b.children[1]?.children[0]?.textContent, b.children[2]?.textContent]))
+  return Object.fromEntries(rows.map(([n, v]) => [n, plain(v)]))
+}
+const same = (seen, wanted) => {
+  for (const [name, value] of Object.entries(wanted)) expect(seen[name] === value, `${name}: ${seen[name]} on screen, ${value} expected`)
+  return Object.entries(wanted).map(([n, v]) => `${n} ${v}`).join(' · ')
+}
+
+const FLOWS = {
+  family: {
+    who: 'Ana and Leo, in Spanish and pesos, writing amounts with dots',
+    run: async ({ device, step }) => {
+      const w = WORDS.es
+      const page = await device(COMPUTER, 'es-CO')
+      let email
+      await step('Creates the account', async () => void (email = await signUp(page, w, 'es', 'Ana')))
+      await step('Sets a family goal: «90.000.000», «12.500.000» saved, «6.000.000» a month', async () => {
+        await page.getByRole('radio', { name: /familia/i }).click()
+        await page.getByRole('button', { name: /casa/i }).click()
+        await type(page, w.target, '90.000.000')
+        await type(page, w.saved, '12.500.000')
+        await type(page, w.income, '6.000.000')
+        await page.getByLabel(/Quiénes son la familia/).fill('Ana, Leo')
+        for (const amount of ['$ 90.000.000', '$ 12.500.000', '$ 6.000.000']) await sees(page, amount)
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        const seen = await ring(page)
+        expect(seen.startsWith('14,1 %') && seen.includes('$ 200.000 más cerca hoy'), `the ring says «${seen}»`)
+        return seen
+      })
+      await step('Logs what each one spent and today moves', async () => {
+        await log(page, w, 'mercado 85 mil #ana y taxi 18 mil #leo')
+        await tab(page, w.today)
+        const seen = await ring(page)
+        expect(seen.includes('$ 97.000 más cerca hoy'), `the ring says «${seen}»`)
+        return seen
+      })
+      await step('Sees who spends what', async () => {
+        await tab(page, w.insights)
+        return `${await sees(page, '$ 85.000 · 83%')}, ${await sees(page, '$ 18.000 · 17%')}`
+      })
+      const balances = { Ahorros: '$ 2.500.000', Efectivo: '$ 120.000', Tarjeta: '−$ 800.000' }
+      await step('Adds three accounts with dots in the amounts', async () => {
+        await tab(page, w.wealth)
+        await addAccount(page, w, 'Ahorros', 'savings', '2.500.000')
+        await addAccount(page, w, 'Efectivo', 'cash', '120.000')
+        await addAccount(page, w, 'Tarjeta', 'credit', '800.000')
+        const seen = same(await wealth(page, w), balances)
+        await sees(page, '$ 1.820.000')
+        return `${seen}; net worth $ 1.820.000`
+      })
+      await step('Signs out; a wrong password is refused in Spanish', async () => {
+        await tab(page, w.goal)
+        await page.getByRole('button', { name: w.signOut, exact: true }).click()
+        await signIn(page, w, 'es', email, `${password}x`)
+        return sees(page, w.wrong)
+      })
+      await step('Leo opens the same account on a phone: everything is there', async () => {
+        const phone = await device(PHONE, 'es-CO')
+        await signIn(phone, w, 'es', email, password)
+        const seen = await ring(phone)
+        expect(seen.includes('$ 97.000 más cerca hoy'), `the ring says «${seen}»`)
+        same(await wealth(phone, w), balances)
+        return seen
+      })
+    },
+  },
+  traveller: {
+    who: 'Maya, in English and dollars, writing amounts with commas and cents',
+    run: async ({ device, step }) => {
+      const w = WORDS.en
+      const page = await device(PHONE, 'en-US')
+      let email
+      await step('Creates the account on a phone', async () => void (email = await signUp(page, w, 'en', 'Maya')))
+      await step('Sets a trip: «5,000», «1,250.50» saved, «3,000» a month', async () => {
+        await page.getByRole('button', { name: /trip of my life/i }).click()
+        await type(page, w.target, '5,000')
+        await type(page, w.saved, '1,250.50')
+        await type(page, w.income, '3,000')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        const seen = await ring(page)
+        // 1,250.50 saved + a day of income (100) over 5,000.
+        expect(seen.startsWith('27.0%') && seen.includes('$100 closer today'), `the ring says «${seen}»`)
+        return seen
+      })
+      await step('Marks a day without spending', async () => {
+        await page.getByRole('button', { name: 'No spending today' }).click()
+        return sees(page, 'Quiet day logged')
+      })
+      await step('Adds two accounts and moves «1,000.25» between them', async () => {
+        await tab(page, w.wealth)
+        await addAccount(page, w, 'Bank', 'checking', '2,500.75')
+        await addAccount(page, w, 'Trip fund', 'savings', '1,000')
+        await page.getByRole('button', { name: 'Transfer', exact: true }).click()
+        const form = page.getByRole('form', { name: 'Transfer' })
+        await form.getByLabel(/^Amount/).pressSequentially('1,000.25')
+        await form.getByRole('button', { name: 'Transfer' }).click()
+        await form.waitFor({ state: 'detached' })
+        const seen = same(await wealth(page, w), { Bank: '$1,501', 'Trip fund': '$2,000' })
+        await sees(page, '$3,501')
+        return `${seen}; net worth still $3,501`
+      })
+      await step('Corrects an expense to «1,234.50»', async () => {
+        await tab(page, w.activity)
+        await log(page, w, 'hostel 20')
+        await page.getByRole('button', { name: /^Edit: hostel/i }).first().click()
+        const form = page.getByRole('form', { name: /^Edit: hostel/i })
+        await form.getByLabel(/^Amount/).fill('')
+        await form.getByLabel(/^Amount/).pressSequentially('1,234.50')
+        await form.getByRole('button', { name: w.save }).click()
+        await form.waitFor({ state: 'detached' })
+        await tab(page, w.today)
+        const seen = await ring(page)
+        expect(seen.includes('$1,135 further today') || seen.includes('$1,134 further today'), `the ring says «${seen}»`)
+        return seen
+      })
+      await step('Reloads: still signed in, nothing lost', async () => {
+        const before = await ring(page)
+        await page.reload()
+        const after = await ring(page)
+        expect(before === after, `«${before}» became «${after}»`)
+        return after
+      })
+      await step('Signs out; the same email cannot open a second account', async () => {
+        await tab(page, w.goal)
+        await page.getByRole('button', { name: w.signOut, exact: true }).click()
+        await toSignIn(page, w, 'en')
+        await type(page, w.email, email)
+        await type(page, w.password, password)
+        await submit(page, w.signUp)
+        return sees(page, w.taken)
+      })
+    },
+  },
+  startup: {
+    who: 'Sam, founder, in English, asking how long the cash lasts',
+    run: async ({ device, step }) => {
+      const w = WORDS.en
+      const page = await device(COMPUTER, 'en-US')
+      let email
+      await step('Creates the account', async () => void (email = await signUp(page, w, 'en', 'Sam')))
+      await step('Sets 18 months of runway with «250,000» in the bank and «12,500» of MRR', async () => {
+        await page.getByRole('radio', { name: /startup/i }).click()
+        await page.getByRole('button', { name: /18 months of runway/i }).click()
+        await type(page, 'Cash in the bank', '250,000')
+        await type(page, 'Monthly recurring revenue (MRR)', '12,500')
+        await sees(page, '$250,000')
+        await sees(page, '$12,500')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        await page.getByRole('navigation').last().waitFor()
+        return ring(page).catch(() => sees(page, 'Runway'))
+      })
+      await step('Logs salaries and servers: the runway answers', async () => {
+        await log(page, w, 'salaries 32,000 and servers 900')
+        await tab(page, w.today)
+        return ring(page)
+      })
+      await step('Comes back on a phone: the company is there', async () => {
+        const before = await ring(page)
+        const phone = await device(PHONE, 'en-US')
+        await signIn(phone, w, 'en', email, password)
+        const after = await ring(phone)
+        expect(before === after, `«${before}» on the computer, «${after}» on the phone`)
+        return after
+      })
+    },
+  },
+}
+
+const names = Object.keys(FLOWS)
+const wanted = option('flow') ?? names[Math.floor(Date.now() / 86_400_000) % names.length]
+const flows = wanted === 'all' ? names : [wanted]
+for (const f of flows) if (!FLOWS[f]) throw new Error(`No flow «${f}»: ${names.join(', ')} or all.`)
+
+if (shots) mkdirSync(shots, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome' })
+const started = Date.now()
+try {
+  for (const flow of flows) {
+    const contexts = []
+    const errors = []
+    let current
+    const device = async (kind, locale) => {
+      const context = await browser.newContext({ ...kind, locale, colorScheme: 'dark', reducedMotion: 'reduce' })
+      context.setDefaultTimeout(20_000)
+      contexts.push(context)
+      current = await context.newPage()
+      current.on('pageerror', (e) => errors.push(e.message))
+      return current
+    }
+    const step = async (title, fn) => {
+      const s = { flow, title, ok: true, detail: '' }
+      steps.push(s)
+      try {
+        s.detail = (await fn()) ?? ''
+      } catch (e) {
+        s.ok = false
+        s.detail = String(e.message ?? e).split('\n').slice(0, 3).join(' ').slice(0, 300)
+        if (shots) await current?.screenshot({ path: join(shots, `${flow}-${steps.length}.png`) }).catch(() => {})
+      }
+      console.log(`${s.ok ? 'OK  ' : 'FAIL'} ${flow} · ${title}${s.detail ? ` — ${s.detail}` : ''}`)
+      // Without an account or a goal there is nothing left to check.
+      if (!s.ok && steps.filter((x) => x.flow === flow).length < 3) throw new Error('stop')
+    }
+    console.log(`\n${flow}: ${FLOWS[flow].who}`)
+    try {
+      await FLOWS[flow].run({ device, step })
+    } catch (e) {
+      if (e.message !== 'stop') throw e
+    }
+    await step('No script errors', async () => expect(errors.length === 0, errors.join(' | '))).catch(() => {})
+    for (const c of contexts) await c.close()
+  }
+} finally {
+  await browser.close()
+  for (const email of emails) {
+    try {
+      execFileSync('aws', ['amplifygen3', 'local', 'backend', 'user', 'delete', '--email', email, '--yes'], { stdio: 'ignore' })
+    } catch {
+      console.log('delete it by hand:', email)
+    }
+  }
+}
+
+const passed = steps.filter((s) => s.ok).length
+const seconds = ((Date.now() - started) / 1000).toFixed(0)
+console.log(`\n${passed}/${steps.length} checks with ${flows.length} new ${flows.length === 1 ? 'person' : 'people'}, ${seconds} s`)
+if (out) {
+  writeFileSync(out, `# A new person's first day (${new Date().toISOString().slice(0, 10)})
+
+\`npm run e2e:account -- --flow=${wanted}\` created ${flows.length} new account${flows.length === 1 ? '' : 's'} through the screens, on the Amplify local
+stack (the same Postgres, sign-in and row-level security that \`deploy\` ships), used Closer as each person
+would, and deleted them at the end. Amounts are typed key by key, the way each one writes them.
+
+**${passed} of ${steps.length} checks passed**, in ${seconds} s.
+
+${flows.map((f) => `## ${FLOWS[f].who}
+
+| Check | Result | What was seen |
+|---|---|---|
+${steps.filter((s) => s.flow === f).map((s) => `| ${s.title} | ${s.ok ? '✅' : '❌'} | ${plain(s.detail).replace(/\|/g, '\\|')} |`).join('\n')}
+`).join('\n')}`)
+  console.log('wrote', out)
+}
+process.exitCode = passed === steps.length ? 0 : 1

@@ -554,8 +554,8 @@ expense does to today), not only that a page loads.
 |---|---|---|---|---|
 ${runs.flatMap((r) => r.steps.map((s) => `| ${r.name} | ${r.device} | ${s.title} | ${s.ok ? '✅' : '❌'} | ${cell(s.detail)} |`)).join('\n')}
 
-Not covered: creating an account and signing in (\`npm run check:rls\` checks them and every
-owner-only policy on a test backend). The voice journey plays a recording into Chrome's simulated
+Not covered here: creating an account and signing in. \`npm run e2e:account\` walks three new people
+through them on the local stack, and \`npm run check:rls\` checks every owner-only policy. The voice journey plays a recording into Chrome's simulated
 microphone; nobody speaks in the room.
 `)
   console.log('wrote', out)

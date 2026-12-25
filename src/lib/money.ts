@@ -3,7 +3,7 @@
 import type { Currency } from './types'
 
 const AMOUNT =
-  /(?<![\w.,])\$?\s?(\d{1,3}(?:[.,]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d+)?)\s*(millones|millón|millon|mil|mill|m|k|lucas|luks)?(?![\w])/giu
+  /(?<![\w.,])\$?\s?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?)\s*(millones|millón|millon|mil|mill|m|k|lucas|luks)?(?![\w])/giu
 
 const MULTIPLIER: Record<string, number> = {
   millones: 1e6,
@@ -17,6 +17,9 @@ const MULTIPLIER: Record<string, number> = {
   luks: 1e3,
 }
 
+// A comma splits «almuerzo 25 mil, uber 12k» but not «1,5 millones».
+export const SPLIT = /\s*(?:,(?!\d)|;|\n|\by\b|\band\b|\bplus\b|\+)\s*/i
+
 export type Amount = { value: number; start: number; end: number }
 
 /** Money-looking amounts in a sentence, in order. A bare number needs no unit to count. */
@@ -25,20 +28,39 @@ export function parseAmounts(text: string): Amount[] {
   for (const m of text.matchAll(AMOUNT)) {
     const raw = m[1]
     const unit = m[2]?.toLowerCase()
-    let value: number
-    if (/^\d{1,3}(?:[.,]\d{3})+$/.test(raw)) {
-      value = Number(raw.replace(/[.,]/g, '')) // thousands separators: 8.105.000 or 8,105,000
-    } else if (/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(raw)) {
-      value = Number(raw.replace(/\./g, '').replace(',', '.')) // 1.250,50
-    } else {
-      value = Number(raw.replace(',', '.'))
-    }
+    let value = readNumber(raw)
     if (unit) value *= MULTIPLIER[unit] ?? 1
     if (!Number.isFinite(value) || value <= 0) continue
     const start = m.index ?? 0
     found.push({ value: Math.round(value * 100) / 100, start, end: start + m[0].length })
   }
   return found
+}
+
+/**
+ * A number the way people write it: «8.105.000», «8,105,000», «1,250.50», «1.250,50», «9.50» or «9,5».
+ * With both signs, the last one is the decimal. With one, exactly three digits after it make it a
+ * thousands separator («2,500» is two thousand five hundred), unless a zero comes first («0.125»).
+ */
+export function readNumber(raw: string): number {
+  const last = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','))
+  if (last < 0) return Number(raw)
+  const sign = raw[last]
+  const repeated = raw.indexOf(sign) !== last
+  const both = raw.includes(sign === '.' ? ',' : '.')
+  const thousands = repeated || (!both && /^[1-9]\d{0,2}[.,]\d{3}$/.test(raw))
+  if (thousands) return Number(raw.replace(/[.,]/g, ''))
+  return Number(`${raw.slice(0, last).replace(/[.,]/g, '')}.${raw.slice(last + 1)}`)
+}
+
+/** What a person typed in an amount box, in either style and with «25 mil» or «12k»: NaN when it is no amount. */
+export function readAmount(text: string): number {
+  const clean = text.replace(/[\s$€]|\b(?:usd|cop|mxn|eur)\b/giu, '').replace('−', '-')
+  if (!clean) return 0
+  const m = /^(-?)(\d[\d.,]*|[.,]\d+)(\p{L}*)$/u.exec(clean)
+  if (!m) return NaN
+  const unit = m[3] ? MULTIPLIER[m[3].toLowerCase()] : 1
+  return unit ? (Math.round(readNumber(m[2]) * unit * 100) / 100) * (m[1] ? -1 : 1) : NaN
 }
 
 const LOCALES: Record<'en' | 'es', string> = { en: 'en-US', es: 'es-CO' }

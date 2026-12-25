@@ -6,6 +6,7 @@ import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { cosineSimilarity, embedMany, generateText, type EmbeddingModel, type LanguageModel } from 'ai'
 
+import { splitTags, tagsByEntry } from '../accounts'
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
@@ -188,6 +189,14 @@ export class BedrockAi implements AiPort {
     const read = readAgentReply(text, s)
     // The rules read the message too, and their proposal stands in when the model's went missing.
     const reply = educationOnly(message, withItsProposal(read, await this.rules.agent(message, s)))
+    // Whose #label is whose is read by the code, never guessed by the model.
+    if (splitTags(message).tags.length) {
+      reply.actions = reply.actions.map((a) => {
+        if (a.type !== 'add_entries') return a
+        const tags = tagsByEntry(message, a.entries.map((e) => e.amount))
+        return { ...a, entries: a.entries.map((e, i) => ({ ...e, tags: tags[i].length ? tags[i] : undefined })) }
+      })
+    }
     reply.answer = withoutInventedMoney(withoutDoneClaims(withoutPraise(reply.answer), reply.actions.length > 0, s.lang), message, reply.actions, s)
     if (isInvestingQuestion(message) && s.mode !== 'startup' && reply.answer) reply.answer = `${investingFacts(s)} ${compoundingNote(s.lang)} ${educationAnswer(reply.answer, s.lang)}`
     const runway = runwayFacts(message, s)

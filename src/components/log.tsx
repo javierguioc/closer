@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Brain, Camera, Check, Loader2, Mic, Send, Square, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { splitTags } from '@/lib/accounts'
+import { splitTags, tagsByEntry } from '@/lib/accounts'
 import { CATEGORY_META } from '@/lib/categories'
 import { isoToday } from '@/lib/demo'
 import { errorMessage } from '@/lib/i18n'
@@ -64,13 +64,14 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     setMoved(null)
     setRemembered([])
     try {
-      const { text: words, tags } = splitTags(text)
+      const { text: words } = splitTags(text)
       const res = await callAi<{ entries: ParsedEntry[]; fallback?: boolean }>('/api/ai/parse', mode, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text: words, lang, examples }),
       })
-      setPending(res.entries.map((e) => ({ ...e, source: 'text', ...(tags.length ? { tags } : {}) })))
+      const tags = tagsByEntry(text, res.entries.map((e) => e.amount))
+      setPending(res.entries.map((e, i) => ({ ...e, source: 'text', ...(tags[i].length ? { tags: tags[i] } : {}) })))
       if (res.entries.length === 0) setNote({ text: t.errors.nothing_found, tone: 'error' })
       else if (res.fallback) setNote({ text: t.aiOffline, tone: 'info' })
     } catch (e) {
@@ -323,7 +324,7 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
                   aria-label={t.note}
                 />
                 {p.tags?.map((x) => (
-                  <span key={x} className="hidden rounded-full bg-fill/8 px-2 py-0.5 text-[11px] text-muted sm:inline">
+                  <span key={x} className="rounded-full bg-fill/8 px-2 py-0.5 text-[11px] text-muted">
                     #{x}
                   </span>
                 ))}

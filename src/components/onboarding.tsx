@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 
 import { isoToday } from '@/lib/demo'
-import { formatMoney, formatPercent } from '@/lib/money'
+import { formatMoney, formatPercent, readAmount } from '@/lib/money'
 import { GOAL_MODES, goalMode, KINDS_BY_MODE, type Currency, type Goal, type GoalKind, type GoalMode } from '@/lib/types'
 
 import { useCloser } from './closer-context'
@@ -226,6 +226,8 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
 }
 
 function Money({ label, value, onChange, hint, className }: { label: string; value: number; onChange: (n: number) => void; hint: string; className: string }) {
+  // While the person types, the box keeps their own words («1,250.50»); the hint shows what was read.
+  const [draft, setDraft] = useState<string | null>(null)
   return (
     <label className="block space-y-1.5">
       <span className="flex justify-between text-sm text-muted">
@@ -234,9 +236,13 @@ function Money({ label, value, onChange, hint, className }: { label: string; val
       <input
         aria-label={label}
         className={className}
-        inputMode="numeric"
-        value={value ? String(value) : ''}
-        onChange={(e) => onChange(Number(e.target.value.replace(/[^\d.]/g, '')) || 0)}
+        inputMode="decimal"
+        value={draft ?? (value ? String(value) : '')}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          onChange(Math.abs(readAmount(e.target.value)) || 0)
+        }}
+        onBlur={() => setDraft(null)}
         placeholder="0"
       />
     </label>

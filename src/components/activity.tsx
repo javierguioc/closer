@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { allTags } from '@/lib/accounts'
 import { CATEGORY_META } from '@/lib/categories'
 import { formatDay } from '@/lib/i18n'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, readAmount } from '@/lib/money'
 import { CATEGORIES, type Category, type Entry, type EntryKind } from '@/lib/types'
 
 import { useCloser } from './closer-context'
@@ -120,7 +120,7 @@ function EntryEditor({ entry, onClose, onDelete }: { entry: Entry; onClose: () =
   const [toAccountId, setToAccountId] = useState(entry.toAccountId ?? '')
   const [tags, setTags] = useState((entry.tags ?? []).join(', '))
   const [busy, setBusy] = useState(false)
-  const value = Number(amount.replace(/[^\d.,]/g, '').replace(',', '.'))
+  const value = Math.abs(readAmount(amount))
   const isTransfer = entry.kind === 'transfer'
   const valid = Number.isFinite(value) && value > 0 && (!isTransfer || (accountId && toAccountId && accountId !== toAccountId))
   const field = `w-full rounded-xl border border-fill/10 bg-fill/5 px-3 py-2 text-sm outline-none focus:border-brand ${focusRing}`
