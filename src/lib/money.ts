@@ -3,7 +3,7 @@
 import type { Currency } from './types'
 
 const AMOUNT =
-  /(?<![\w.,])\$?\s?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?)\s*(millones|millón|millon|mil|mill|m|k|lucas|luks)?(?![\w])/giu
+  /(?<![\w.,])\$?\s?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?)\s*(millones|millón|millon|mil|mill|m|k|lucas|luca|luks|lks|palos|palo)?(?![\p{L}\p{N}_])/giu
 
 const MULTIPLIER: Record<string, number> = {
   millones: 1e6,
@@ -14,7 +14,11 @@ const MULTIPLIER: Record<string, number> = {
   mil: 1e3,
   k: 1e3,
   lucas: 1e3,
+  luca: 1e3,
   luks: 1e3,
+  lks: 1e3,
+  palos: 1e6,
+  palo: 1e6,
 }
 
 // A comma splits «almuerzo 25 mil, uber 12k» but not «1,5 millones».
@@ -35,6 +39,32 @@ export function parseAmounts(text: string): Amount[] {
     found.push({ value: Math.round(value * 100) / 100, start, end: start + m[0].length })
   }
   return found
+}
+
+/** «2 empanadas a 2500 cada una», «2 coffees at 4 each»: how many, times the price of one. */
+const EACH = /(?<![\p{L}\p{N}_.,])(\d{1,3})\s+(?:(?!(?:y|and|plus|mil|k|lucas|pesos|dollars|bucks)\s)\p{L}+\s+){1,4}$/iu
+const EACH_ONE = /^\s*(?:cada\s+un[oa]|c\/u|each|apiece)(?![\p{L}])/iu
+export function eachTotal(text: string): Amount | null {
+  for (const price of parseAmounts(text)) {
+    if (!EACH_ONE.test(text.slice(price.end))) continue
+    const many = EACH.exec(text.slice(0, price.start))
+    if (many) return { value: Math.round(Number(many[1]) * price.value * 100) / 100, start: price.start, end: price.end }
+  }
+  return null
+}
+
+/**
+ * Amounts a model read, held against the ones in the sentence. A model may drop zeros: Nova read the
+ * rent in «arriendo 1.350.000» as 1,350. An amount nobody wrote, that is one of the written ones by
+ * a factor of a thousand or a million, becomes the written one.
+ */
+export function asWritten(amounts: number[], text: string): number[] {
+  const total = eachTotal(text)
+  const said = [...parseAmounts(text).map((a) => a.value), ...(total ? [total.value] : [])]
+  return amounts.map((n) => {
+    if (said.includes(n)) return n
+    return said.find((v) => [1e3, 1e6].some((f) => Math.abs(v - n * f) < 0.005 || Math.abs(v * f - n) < 0.005)) ?? n
+  })
 }
 
 /**

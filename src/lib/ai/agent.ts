@@ -4,6 +4,7 @@
 import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category } from '../types'
 import { formatMoney, parseAmounts } from '../money'
 import { CATEGORY_META } from '../categories'
+import { words } from '../words'
 import type { AgentAction, Snapshot } from './port'
 
 const TABS = new Set(['home', 'log', 'insights', 'wealth', 'goal'])
@@ -178,7 +179,7 @@ export function withoutInventedMoney(answer: string, message: string, actions: A
 /** An investing question gets education only: whatever the model proposed, nothing is moved. A
  *  question («what should we cut?») logs nothing: entries are only for money the user says moved. */
 const INVESTING = /\b(invest\w*|invert\w*|inversi\w*|etfs?|index funds?|fondos? indexados?|stocks?|acciones)\b/i
-const QUESTION = /\?\s*$|^\s*¿|^\s*(how|what|where|when|why|which|should|could|can|do|does|is|are|cómo|qué|dónde|cuándo|cuánto|cuánta|por qué|debo|debería|puedo)\b/i
+const QUESTION = words(/\?\s*$|^\s*¿|^\s*(how|what|where|when|why|which|should|could|can|do|does|is|are|cómo|qué|dónde|cuándo|cuánto|cuánta|por qué|debo|debería|puedo)\b/i)
 /** The user's own numbers, computed here and put first in an investing answer: the model's general
  *  guidance then always sits on top of real figures, never on figures it made up. */
 export function investingFacts(s: Snapshot): string {

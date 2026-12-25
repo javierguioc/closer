@@ -61,8 +61,63 @@ const HELDOUT = [
   ['un corrientazo 15 mil y una gaseosa 4 mil', 'es', [[15000, 'food'], [4000, 'food']]],
   ['regalé 50 mil para la colecta', 'es', [[50000, 'giving']]],
 ]
+
+// The way people really type on a phone, run with --messy: typos, no accents, slang, the amount
+// first or split by words, a question or a plan that is not an expense ([] = nothing to add).
+const MESSY = [
+  ['almorse 18mil', 'es', [[18000, 'food']]],
+  ['uber 12.500 y unas papitas 3.800', 'es', [[12500, 'transport'], [3800, 'food']]],
+  ['me gaste como 40 mil en el d1', 'es', [[40000, 'food']]],
+  ['gané 500 mil vendiendo la bici', 'es', [[500000, 'income', 'income']]],
+  ['recibí 200 mil de mi mamá', 'es', [[200000, 'income', 'income']]],
+  ['vendí el celular viejo en 350 mil', 'es', [[350000, 'income', 'income']]],
+  ['me pagó juan los 80 mil que me debía', 'es', [[80000, 'income', 'income']]],
+  ['cobré 1.200.000 del freelance y pagué 90 mil de luz', 'es', [[1200000, 'income', 'income'], [90000, 'bills']]],
+  ['ps pagué el arriendo 1.350.000', 'es', [[1350000, 'home']]],
+  ['25 lks en polas con los parceros', 'es', [[25000, 'fun']]],
+  ['le puse 50 mil de gasolina a la moto', 'es', [[50000, 'transport']]],
+  ['me regalaron 100 mil de cumpleaños', 'es', [[100000, 'income', 'income']]],
+  ['2 empanadas a 2500 cada una', 'es', [[5000, 'food']]],
+  ['medio millon en el mercado del mes', 'es', [[500000, 'food']]],
+  ['cuanto me falta para la meta?', 'es', []],
+  ['hoy no gasté nada', 'es', []],
+  ['starbuks 6.75', 'en', [[6.75, 'food']]],
+  ['$14.20 chipotle', 'en', [[14.2, 'food']]],
+  ['ubr to the airport 34', 'en', [[34, 'transport']]],
+  ['split dinner w sam, my half was 22', 'en', [[22, 'food']]],
+  ['2 coffees at 4 each', 'en', [[8, 'food']]],
+  ['spent like 60 bucks at target', 'en', [[60, 'shopping']]],
+  ['1,250 rent', 'en', [[1250, 'home']]],
+  ['mom sent me 100', 'en', [[100, 'income', 'income']]],
+  ['sold my old bike for 150', 'en', [[150, 'income', 'income']]],
+  ['refund from amazon 32.99', 'en', [[32.99, 'income', 'income']]],
+  ['gas 45 n snacks 7', 'en', [[45, 'transport'], [7, 'food']]],
+  ['how am I doing?', 'en', []],
+]
+// Written after the fixes that MESSY led to and never used to tune them, run with --messy --heldout.
+const MESSY_HELDOUT = [
+  ['desayune 9 mil', 'es', [[9000, 'food']]],
+  ['me consigno la empresa 2.800.000', 'es', [[2800000, 'income', 'income']]],
+  ['mi papá me mandó 150 mil', 'es', [[150000, 'income', 'income']]],
+  ['pagué la u 3.450.000', 'es', [[3450000, 'education']]],
+  ['3 cervezas a 7 mil cada una', 'es', [[21000, 'fun']]],
+  ['taxii 14 lucas', 'es', [[14000, 'transport']]],
+  ['me devolvieron 60 mil de la chaqueta', 'es', [[60000, 'income', 'income']]],
+  ['le mandé 100 mil a mi hermano', 'es', [[100000, 'giving']]],
+  ['pastillas pal dolor 12 mil', 'es', [[12000, 'health']]],
+  ['agua y luz 160 mil', 'es', [[160000, 'bills']]],
+  ['que me recomiendas para ahorrar?', 'es', []],
+  ['grocries 54.10', 'en', [[54.1, 'food']]],
+  ['my boss paid me 1,900', 'en', [[1900, 'income', 'income']]],
+  ['4 bus tickets at 2.50 each', 'en', [[10, 'transport']]],
+  ['bday present for dad 45', 'en', [[45, 'shopping']]],
+  ['elec bill 71 n wifi 50', 'en', [[71, 'bills'], [50, 'bills']]],
+  ['earned 80 babysitting', 'en', [[80, 'income', 'income']]],
+  ['nothing today', 'en', []],
+]
 const heldout = args.includes('--heldout')
-const RUN = heldout ? HELDOUT : SET
+const messy = args.includes('--messy')
+const RUN = messy ? (heldout ? MESSY_HELDOUT : MESSY) : heldout ? HELDOUT : SET
 
 // --history sends what a real user's app sends: their own past notes and categories (the demo's
 // Alex, plus a few Spanish ones). It checks that the memory, which overrules the model when it
@@ -95,6 +150,11 @@ for (const [text, lang, want] of RUN) {
   if (res.status !== 200) throw new Error(`${res.status} on "${text}": ${JSON.stringify(body)}`)
   if (body.fallback) fallbacks += 1
   const got = [...(body.entries ?? [])]
+  // «2 coffees at 4 each» as two entries of 4 is right too: the same money, in the same category.
+  if (want.length === 1 && got.length > 1 && got.every((e) => e.category === got[0].category && e.kind === got[0].kind)) {
+    const sum = got.reduce((n, e) => n + e.amount, 0)
+    if (Math.abs(sum - want[0][0]) < 0.005) got.splice(0, got.length, { ...got[0], amount: sum })
+  }
   let allOk = got.length === want.length
   const marks = []
   for (const [amount, category, kind = 'expense'] of want) {
@@ -109,8 +169,9 @@ for (const [text, lang, want] of RUN) {
     kindOk += k
     categoryOk += c
     if (!(a && k && c)) allOk = false
-    marks.push(`${amount} ${category}: ${a ? '' : 'amount ✗ '}${a && !k ? `kind ${e.kind} ✗ ` : ''}${a && k && !c ? `category ${e.category} ✗` : ''}${a && k && c ? '✓' : ''}`)
+    marks.push(`${amount} ${category}: ${a ? '' : `amount ✗ (got ${got.map((x) => x.amount).join(', ') || 'nothing'}) `}${a && !k ? `kind ${e.kind} ✗ ` : ''}${a && k && !c ? `category ${e.category} ✗` : ''}${a && k && c ? '✓' : ''}`)
   }
+  if (!want.length) marks.push(got.length ? `nothing to add, got ${got.map((e) => `${e.amount} ${e.note}`).join(', ')} ✗` : 'nothing to add ✓')
   if (allOk) exactSentences += 1
   rows.push({ text, lang, ok: allOk, marks, provider: body.provider })
   console.log(`${allOk ? 'OK  ' : 'MISS'} ${text} — ${marks.join(' · ')}`)
@@ -128,11 +189,11 @@ console.log(`\n${summary.join('\n')}`)
 
 if (out) {
   const day = new Date().toISOString().slice(0, 10)
-  const md = `# Evaluation: words → entries${heldout ? ', held-out set' : ''}${history ? ', with a user’s history' : ''} (${day})
+  const md = `# Evaluation: words → entries${messy ? ', the way people type' : ''}${heldout ? ', held-out set' : ''}${history ? ', with a user’s history' : ''} (${day})
 
-\`node scripts/eval-parse.mjs ${base}${heldout ? ' --heldout' : ''}${history ? ' --history' : ''} --out ${out}\` sent ${RUN.length} labelled sentences (${items} expenses
+\`node scripts/eval-parse.mjs ${base}${messy ? ' --messy' : ''}${heldout ? ' --heldout' : ''}${history ? ' --history' : ''} --out ${out}\` sent ${RUN.length} labelled sentences (${items} expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
-millones*) to ${/localhost/.test(base) ? 'a local server running the same code with the same Bedrock model (the live app\'s demo allowance for the day was used up), at its' : 'the live app\'s'} \`/api/ai/parse\`, the way the demo does, with no past entries to learn
+millones*) to ${/localhost/.test(base) ? 'a local server running the same code with the same Bedrock model (the live app\'s demo allowance for the day was used up), at its' : 'the live app\'s'} \`/api/ai/parse\`, the way the demo does, with ${history ? 'a user’s past entries' : 'no past entries'} to learn
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 

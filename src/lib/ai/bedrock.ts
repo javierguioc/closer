@@ -10,6 +10,8 @@ import { splitTags, tagsByEntry } from '../accounts'
 import { CATEGORY_PROTOTYPES, guessCategory } from '../categories'
 import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
+import { asWritten } from '../money'
+import { mentionsIncome, surelyReceived } from '../words'
 import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, recurringFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
 import { LocalAi } from './local'
 import { relevantMemory, sameWords } from './memory'
@@ -32,11 +34,9 @@ const UNSURE = 0.6
 
 const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (currency units: drop thousands separators but keep cents as decimals — a receipt total "17.50" is 17.5, "$1,234.56" is 1234.56, "45.000" pesos is 45000), "note": string (2-6 words, in the user's language, naming what was bought — "Lunch", "Uber ride" —, never words like cost or payment), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
 Colombian/Latin American money words: "mil" or "k" or "lucas" = ×1000, "millón/millones" = ×1000000, "25 mil" = 25000, "1,5 millones" = 1500000. Only those words multiply: a plain number is the amount as said ("tacos 85 pesos" is 85, "metro 5" is 5).
-Latin American words: "mercado" is groceries (food, even at a store such as Éxito or D1), "droguería" is a pharmacy (health), "tinto" is a coffee and "corrientazo" a set lunch (food), "peaje" is a road toll (transport), "arriendo" is rent (home). A book or a course is education.
-Salary, payment received, freelance, bonus → kind "income", category "income". Money the user gave, donated, tipped, paid or spent is always an "expense" (a donation or a tip is category "giving"). Never invent an amount that is not in the input.`
-
-/** Words that say money came in. Without one, the model's "income" is a misreading («donated 25»). */
-const INCOME_CUES = /\b(me pagaron|me pag[oó]|pago de|salario|sueldo|n[oó]mina|ingreso|gan[eé]|cobr[eé]|recib[ií]|me consignaron|me transfirieron|vend[ií]|venta|reembolso|devoluci[oó]n|freelance|bonus|prima|paid me|got paid|paycheck|salary|wage|income|earned|received|refund|sold|bonus|dividend|interest)\b/i
+Latin American words: "mercado" is groceries (food, even at a store such as Éxito or D1), "droguería" is a pharmacy (health), "tinto" is a coffee and "corrientazo" a set lunch (food), "peaje" is a road toll (transport), "arriendo" is rent (home), "polas" are beers and "rumba" a night out (fun). D1, Ara, Éxito, Olímpica and Oxxo are grocery stores (food). A book or a course is education.
+Salary, payment received, freelance, bonus → kind "income", category "income". Money the user gave, donated, tipped, paid or spent is always an "expense" (a donation or a tip is category "giving"). Never invent an amount that is not in the input, except a count times a price ("3 books at 20 each" is one item of 60).
+People type fast on a phone: read through typos, missing accents and slang ("almorse" is lunch, "ubr" is Uber) and write the note correctly.`
 
 /** The agent's rules: what it may say, and the only actions it may propose (as JSON the app checks). */
 function agentRules(lang: 'en' | 'es'): string {
@@ -105,9 +105,15 @@ export class BedrockAi implements AiPort {
       abortSignal: AbortSignal.timeout(MODEL_MS),
       temperature: 0,
     })
-    const entries = readEntries(out).map((e) =>
-      e.kind === 'income' && !INCOME_CUES.test(text) ? { ...e, kind: 'expense' as const, category: guessCategory(e.note).category } : e,
-    )
+    const read = readEntries(out)
+    // What the sentence itself settles is never left to the model: its amounts, and money that came in.
+    const amounts = asWritten(read.map((e) => e.amount), text)
+    const entries = read.map((e, i): ParsedEntry => {
+      const entry = { ...e, amount: amounts[i] }
+      if (e.kind === 'income' && !mentionsIncome(text)) return { ...entry, kind: 'expense', category: guessCategory(e.note).category }
+      if (e.kind === 'expense' && read.length === 1 && surelyReceived(text)) return { ...entry, kind: 'income', category: 'income' }
+      return entry
+    })
     return this.refine(entries, examples)
   }
 
@@ -189,6 +195,12 @@ export class BedrockAi implements AiPort {
     const read = readAgentReply(text, s)
     // The rules read the message too, and their proposal stands in when the model's went missing.
     const reply = educationOnly(message, withItsProposal(read, await this.rules.agent(message, s)))
+    reply.actions = reply.actions.map((a) => {
+      if (a.type !== 'add_entries') return a
+      const amounts = asWritten(a.entries.map((e) => e.amount), message)
+      const received = a.entries.length === 1 && surelyReceived(message)
+      return { ...a, entries: a.entries.map((e, i) => ({ ...e, amount: amounts[i], ...(received ? { kind: 'income' as const, category: 'income' as const } : {}) })) }
+    })
     // Whose #label is whose is read by the code, never guessed by the model.
     if (splitTags(message).tags.length) {
       reply.actions = reply.actions.map((a) => {

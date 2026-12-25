@@ -63,6 +63,13 @@ describe('the agent, offline (rules)', () => {
     expect((await ask('pay off the card 320')).actions[0]).toMatchObject({ type: 'transfer', fromAccountId: 'chk', toAccountId: 'card', amount: 320 })
   })
 
+  it('money sent to a person is spent, money sent to an account is moved, accents included', async () => {
+    expect((await ask('mandé 50 a mi mamá', es)).actions).toMatchObject([{ type: 'add_entries', entries: [{ kind: 'expense', amount: 50 }] }])
+    expect((await ask('sent 50 to mom')).actions).toMatchObject([{ type: 'add_entries', entries: [{ kind: 'expense', amount: 50 }] }])
+    expect((await ask('pasé 200 de corriente a ahorro', es)).actions).toMatchObject([{ type: 'transfer', fromAccountId: 'chk', toAccountId: 'sav', amount: 200 }])
+    expect((await ask('mandé 200 a ahorro', es)).actions).toMatchObject([{ type: 'transfer', toAccountId: 'sav', amount: 200 }])
+  })
+
   it('updates what an investment is worth now', async () => {
     expect((await ask('My bitcoin is worth 2,400 now')).actions).toEqual([{ type: 'update_balance', accountId: 'btc', balance: 2_400 }])
     expect((await ask('mi bitcoin ahora vale 2.400', es)).actions).toEqual([{ type: 'update_balance', accountId: 'btc', balance: 2_400 }])

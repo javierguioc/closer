@@ -45,7 +45,7 @@ const KEYWORDS: [Category, string[]][] = [
 export function guessCategory(text: string): { category: Category; confidence: number } {
   const t = ` ${text.toLowerCase()} `
   for (const [category, words] of KEYWORDS) {
-    if (words.some((w) => new RegExp(`[^\\p{L}]${escape(w)}[^\\p{L}]`, 'u').test(t))) {
+    if (words.some((w) => new RegExp(`[^\\p{L}]${escape(w)}s?[^\\p{L}]`, 'u').test(t))) {
       return { category, confidence: 0.9 }
     }
   }

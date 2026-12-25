@@ -2,8 +2,9 @@
 // AWS account, and is the safety net when Bedrock is down. It never pretends to read a photo.
 import { splitTags, tagsByEntry } from '../accounts'
 import { CATEGORY_META, guessCategory } from '../categories'
-import { formatMoney, oneDecimal, parseAmounts, SPLIT } from '../money'
+import { eachTotal, formatMoney, oneDecimal, parseAmounts, SPLIT } from '../money'
 import { LIABILITY_KINDS, type AccountKind, type ParsedEntry } from '../types'
+import { soundsLikeIncome, words } from '../words'
 import { recurringFacts } from './agent'
 import { AiUnavailable, type AgentAction, type AgentReply, type AiPort, type ChatTurn, type Example, type Snapshot } from './port'
 
@@ -21,17 +22,16 @@ const KIND_WORDS: [AccountKind, RegExp][] = [
   ['property', /\b(house|home|apartment|apartamento|casa|car|carro|auto|property|propiedad|land|lote)\b/i],
   ['checking', /\b(checking|bank( account)?|banco|cuenta corriente|nequi|daviplata|debit)\b/i],
 ]
-const TRANSFER = /\b(transfer|move|moved|send|sent|put|pay off|transfiere|transfer[ií]|mueve|mov[ií]|pasa|pas[eé]|manda|mand[eé]|abona|abon[eé]|paga la tarjeta|pagu[eé] la tarjeta)\b/i
-const NEW_ACCOUNT = /\b(add|create|new|open|track|agrega|crea|abre|nueva?|registra)\b.*\b(account|cuenta|wallet|card|tarjeta|loan|pr[eé]stamo|cr[eé]dito|fund|fondo|crypto|cripto|bitcoin|savings|ahorro|property|casa|carro)\b/i
-const VALUE_NOW = /\b(is (now )?worth|now (has|have|at|worth)|is at|balance (is|now)|update|set|vale|valen|ahora (tiene|tengo|est[aá]|vale)|qued[oó] en|actualiza|saldo (es|de))\b/i
+const TRANSFER = words(/\b(transfer|move|moved|send|sent|put|pay off|transfiere|transfer[ií]|mueve|mov[ií]|pasa|pas[eé]|manda|mand[eé]|abona|abon[eé]|paga la tarjeta|pagu[eé] la tarjeta)\b/i)
+const SENT = words(/\b(sen[dt]|manda|mand[eé]|env[ií]a|envi[eé])\b/i)
+const NEW_ACCOUNT = words(/\b(add|create|new|open|track|agrega|crea|abre|nueva?|registra)\b.*\b(account|cuenta|wallet|card|tarjeta|loan|pr[eé]stamo|cr[eé]dito|fund|fondo|crypto|cripto|bitcoin|savings|ahorro|property|casa|carro)\b/i)
+const VALUE_NOW = words(/\b(is (now )?worth|now (has|have|at|worth)|is at|balance (is|now)|update|set|vale|valen|ahora (tiene|tengo|est[aá]|vale)|qued[oó] en|actualiza|saldo (es|de))\b/i)
 const NET_WORTH = /\b(net worth|worth|patrimonio|assets?|activos?|how much (do i|i) (have|own)|cu[aá]nto tengo|total|crypto|cripto|accounts?|cuentas?|debts?|deudas?)\b/i
 const INVEST = /\b(invest|investing|investment options?|inver(tir|sión|siones)|d[oó]nde (pongo|invierto|meto)|etf|stocks?|acciones|where should i put|grow my money|hacer crecer)\b/i
 const RUNWAY = /\b(runway|burn|quema|caja|cash|how long|cu[aá]nto (me )?dura|default alive|rentab|profitab)/i
 const UNIT = /\b(cac|ltv|payback|arpu|unit economics|churn|econom[ií]a unitaria|adquisici[oó]n)\b/i
 const EQUITY = /\b(equity|cap ?table|dilut|diluci|ownership|participaci[oó]n|socios|shares|acciones de la empresa)/i
-const ASKING = /\?\s*$|^(what|how|where|when|why|which|can|should|do|does|is|am|qu[eé]|c[oó]mo|cu[aá]nto|d[oó]nde|cu[aá]ndo|por qu[eé]|deber[ií]a|puedo)\b/i
-
-const INCOME_WORDS = /\b(me pagaron|pago de|salario|sueldo|n[oó]mina|ingreso|gan[eé]|freelance|paid|salary|income|earned|bonus|prima)\b/i
+const ASKING = words(/\?\s*$|^(what|how|where|when|why|which|can|should|do|does|is|am|qu[eé]|c[oó]mo|cu[aá]nto|d[oó]nde|cu[aá]ndo|por qu[eé]|deber[ií]a|puedo)\b/i)
 
 export class LocalAi implements AiPort {
   readonly name = 'local'
@@ -41,9 +41,10 @@ export class LocalAi implements AiPort {
     for (const piece of text.split(SPLIT).filter(Boolean)) {
       const amounts = parseAmounts(piece)
       if (amounts.length === 0) continue
-      const amount = amounts[0].value
-      const note = cleanNote(piece.slice(0, amounts[0].start) + ' ' + piece.slice(amounts[0].end))
-      const income = INCOME_WORDS.test(piece)
+      const said = eachTotal(piece) ?? amounts[0]
+      const amount = said.value
+      const note = cleanNote(piece.slice(0, said.start) + ' ' + piece.slice(said.end))
+      const income = soundsLikeIncome(piece)
       const learned = fromExamples(note, examples)
       const general = guessCategory(note || piece)
       const guess = learned ?? general
@@ -81,7 +82,9 @@ export class LocalAi implements AiPort {
     const mentioned = findAccounts(msg, s.accounts)
     const asking = ASKING.test(msg)
 
-    if (TRANSFER.test(msg) && amounts.length && !asking) {
+    // «Sent 50 to mom» names no account of the user's: that money left, it did not move.
+    const sentAway = SENT.test(msg) && mentioned.length === 0
+    if (TRANSFER.test(msg) && amounts.length && !asking && !sentAway) {
       const amount = amounts[0].value
       let from: Acc | undefined = mentioned[0]
       let to: Acc | undefined = mentioned[1]

@@ -37,9 +37,9 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 | 17 | Thu Dec 31 | Light day: article v2 with the real numbers (cost, latency, tests) and fresh screenshots. | STO |
 | 18 | Fri Jan 1 | Rest. | — |
 | 19 | Sat Jan 2 | ✅ Done early, on Dec 24: https://youtu.be/YJ6lNboz3CU. **(you)** Video v2, the final cut: changes from v1's feedback, a thumbnail, the description with chapters. Upload to YouTube as public (`#AWSAmplifyCompetition` first, accurate captions uploaded). | STO |
-| 20 | Sun Jan 3 | **(you)** Publish the article on Builder Center (`#daily-life-enhancement`, live URL, repo, video). The repo links to it. | STO |
+| 20 | Sun Jan 3 | Rest, or feedback from 3 to 5 people who tried the demo goes into the article and its Builder Center draft (saved on Dec 25). | USE · STO |
 | 21 | Mon Jan 4 | (CSP and permissions done early, on Dec 24.) Security pass: dependency audit, input limits, `SECURITY.md`; each finding fixed or recorded. | CRA |
-| 22 | Tue Jan 5 | Mobile and Spanish polish: every screen at 360 px, every string reviewed by a native speaker (you). | CRA · USE |
+| 22 | Tue Jan 5 | **(you)** Publish the article on Builder Center (`#daily-life-enhancement`); the repo links to it. Mobile and Spanish polish: every screen at 360 px, every string reviewed by a native speaker (you). | CRA · USE |
 | 23 | Wed Jan 6 | Stretch goal, only if days 1–22 are done: a shared family goal (invite a second account; new RLS policies for members), with a live two-user check. | USE · INN |
 | 24 | Thu Jan 7 | Freeze: production deploy, the full live re-check (smoke, RLS, round trip), every use case re-verified, the budget alarm checked. | CRA |
 | 25 | Fri Jan 8 | **(you)** Submit the entry on the hackathon page. Afterwards only fixes until Jan 15, and the app stays live through judging (late February). | — |
