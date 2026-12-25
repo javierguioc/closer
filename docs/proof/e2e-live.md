@@ -1,11 +1,11 @@
-# End to end on the live app (2026-12-24)
+# End to end on the live app (2026-12-25)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
 25 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**77 of 77 checks passed**, in 23 s.
+**77 of 77 checks passed**, in 22 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -87,6 +87,6 @@ expense does to today), not only that a page loads.
 | The architecture page | phone | It loads and fits, in both languages | ✅ | 6 controls checked |
 | The architecture page | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 
-Not covered: creating an account and signing in (`npm run check:rls` checks them and every
-owner-only policy on a test backend). The voice journey plays a recording into Chrome's simulated
+Not covered here: creating an account and signing in. `npm run e2e:account` walks three new people
+through them on the local stack, and `npm run check:rls` checks every owner-only policy. The voice journey plays a recording into Chrome's simulated
 microphone; nobody speaks in the room.
