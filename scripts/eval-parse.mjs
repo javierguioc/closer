@@ -138,6 +138,19 @@ const FRESH = [
   ['antibiotics 22', 'en', [[22, 'health']]],
   ['no spending today!', 'en', []],
 ]
+// Sentences with a name in them: the note must keep it, or a correction has nothing to hold on to.
+const NAMES = [
+  ['lunch at Rosa’s diner 14', 'en', 'rosa'],
+  ['dinner at Rosa’s diner 18', 'en', 'rosa'],
+  ['coffee with Ana at Blue Bottle 6', 'en', 'ana'],
+  ['groceries at Trader Joe’s 52', 'en', 'joe'],
+  ['haircut with Marco 25', 'en', 'marco'],
+  ['almuerzo donde doña Rosa 14 mil', 'es', 'rosa'],
+  ['cena en Andrés 90 mil', 'es', 'andr'],
+  ['regalo para Lucía 60 mil', 'es', 'luc'],
+  ['cervezas con Pipe 40 mil', 'es', 'pipe'],
+  ['mercado en el Éxito 180 mil', 'es', 'xito'],
+]
 const heldout = args.includes('--heldout')
 const messy = args.includes('--messy')
 const fresh = args.includes('--fresh')
@@ -201,12 +214,22 @@ for (const [text, lang, want] of RUN) {
   console.log(`${allOk ? 'OK  ' : 'MISS'} ${text} — ${marks.join(' · ')}`)
 }
 
+let namesKept = 0
+for (const [text, lang, name] of args.includes('--names') ? NAMES : []) {
+  const res = await fetch(`${base}/api/ai/parse`, { method: 'POST', headers, body: JSON.stringify({ text, lang, examples: [] }) })
+  const note = (await res.json()).entries?.[0]?.note ?? ''
+  const kept = note.toLowerCase().includes(name)
+  namesKept += kept
+  console.log(`${kept ? 'OK  ' : 'MISS'} ${text} — «${note}»`)
+}
+
 const pct = (n, d) => `${((100 * n) / d).toFixed(1)} %`
 const summary = [
   `sentences fully right: ${exactSentences}/${RUN.length} (${pct(exactSentences, RUN.length)})`,
   `amounts right: ${amountOk}/${items} (${pct(amountOk, items)})`,
   `expense or income right: ${kindOk}/${items} (${pct(kindOk, items)})`,
   `category right: ${categoryOk}/${items} (${pct(categoryOk, items)})`,
+  ...(args.includes('--names') ? [`names kept in the note: ${namesKept}/${NAMES.length}`] : []),
   `answered by: ${health.ai ?? '?'}${fallbacks ? `, ${fallbacks} fell back to the rules engine` : ''}; ${((Date.now() - started) / 1000).toFixed(1)} s in all`,
 ]
 console.log(`\n${summary.join('\n')}`)

@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 317 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 317 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -134,9 +134,14 @@ npm run verify         # lint + types + 317 unit tests + production build (CI ru
 - **The AI measured on the live app** (`node scripts/eval-parse.mjs https://closer.amplify.app`): 25
   labelled sentences, English and Spanish, scored on amount, expense or income, and category
   ([before](docs/proof/eval-parse-before.md) and [after](docs/proof/eval-parse.md) the fixes it led to), and a
-  [held-out set](docs/proof/eval-parse-heldout.md) written after the fixes (`--heldout`); both score
-  100 % with a real user's history sent along (`--history`: [set](docs/proof/eval-parse-history.md),
-  [held-out](docs/proof/eval-parse-heldout-history.md)), the way the app always calls it.
+  [held-out set](docs/proof/eval-parse-heldout.md) written after the fixes (`--heldout`), both
+  also with a real user's history sent along (`--history`: [set](docs/proof/eval-parse-history.md),
+  [held-out](docs/proof/eval-parse-heldout-history.md)), the way the app always calls it. Every amount
+  and every income is right in all of them; what is left is a category or two to argue about.
+- **The way people really type** (`--messy`): slang, typos, missing accents, a price per unit. The
+  first run got 16 of 28: «gané 500 mil» was an expense, because `\b` in JavaScript does not see the
+  end of a word after an accent. Now [28 of 28](docs/proof/eval-parse-messy.md), and
+  [19 of 20](docs/proof/eval-parse-fresh.md) on sentences written after the fixes (`--fresh`).
 - **A new person's first day** (`npm run e2e:account`, on the local stack): three new accounts are
   created through the screens, a family in pesos, a traveller in dollars and a founder. Each types
   amounts the way they write them, signs out and comes back on another device: [21 of 21

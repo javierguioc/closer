@@ -10,7 +10,7 @@ matches, and its category matches the label.
 - amounts right: 42/42 (100.0 %)
 - expense or income right: 42/42 (100.0 %)
 - category right: 41/42 (97.6 %)
-- answered by: bedrock; 16.3 s in all
+- answered by: bedrock; 16.9 s in all
 
 | | Sentence | Result |
 | --- | --- | --- |

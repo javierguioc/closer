@@ -6,11 +6,11 @@ millones*) to the live app's `/api/ai/parse`, the way the demo does, with no pas
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 
-- sentences fully right: 18/20 (90.0 %)
+- sentences fully right: 19/20 (95.0 %)
 - amounts right: 20/20 (100.0 %)
 - expense or income right: 20/20 (100.0 %)
-- category right: 18/20 (90.0 %)
-- answered by: bedrock, 2 fell back to the rules engine; 13.4 s in all
+- category right: 19/20 (95.0 %)
+- answered by: bedrock, 2 fell back to the rules engine; 13.1 s in all
 
 | | Sentence | Result |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ matches, and its category matches the label.
 | ✓ | train tix 27 (en) | 27 transport: ✓ |
 | ✓ | sold some old books 35 (en) | 35 income: ✓ |
 | ✓ | tax refund came in 640 (en) | 640 income: ✓ |
-| ✗ | hulu 9.99 n phone bill 45 (en) | 9.99 fun: category other ✗ · 45 bills: ✓ |
+| ✓ | hulu 9.99 n phone bill 45 (en) | 9.99 fun: ✓ · 45 bills: ✓ |
 | ✓ | 3 t shirts at 15 each (en) | 45 shopping: ✓ |
 | ✓ | antibiotics 22 (en) | 22 health: ✓ |
 | ✓ | no spending today! (en) | nothing to add ✓ |

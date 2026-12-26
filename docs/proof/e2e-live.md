@@ -5,7 +5,7 @@
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**76 of 77 checks passed**, in 22 s.
+**75 of 77 checks passed**, in 21 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ expense does to today), not only that a page loads.
 | A first visit | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Alex logs the day | computer | A Spanish sentence becomes two expenses | ✅ | $14 in food, $9.50 in transport |
 | Alex logs the day | computer | Adding them moves today by exactly what was spent | ✅ | $125.57 − $23.50 = $102.07 closer today |
-| Alex logs the day | computer | A corrected category is remembered | ✅ | lunch moved to Fun; dinner came back as Fun, «Learned from your «Lunch at Rosa's»» |
+| Alex logs the day | computer | A corrected category is remembered | ❌ | came back as food |
 | Alex logs the day | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | Alex logs the day | phone | A Spanish sentence becomes two expenses | ✅ | $14 in food, $9.50 in transport |
 | Alex logs the day | phone | Adding them moves today by exactly what was spent | ✅ | $125.57 − $23.50 = $102.07 closer today |
@@ -68,7 +68,7 @@ expense does to today), not only that a page loads.
 | A startup | computer | The AI CFO answers with those same figures | ✅ | «… = 14.8 months», and what each 10 % cut buys |
 | A startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
-| In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en el éxito |
+| In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en éxito |
 | In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 166 controls |
 | Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |

@@ -1,16 +1,16 @@
-# Evaluation: words → entries, with a user’s history (2026-12-21)
+# Evaluation: words → entries, with a user’s history (2026-12-26)
 
 `node scripts/eval-parse.mjs https://closer.amplify.app --history --out docs/proof/eval-parse-history.md` sent 25 labelled sentences (42 expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
-millones*) to the live app's `/api/ai/parse`, the way the demo does, with no past entries to learn
+millones*) to the live app's `/api/ai/parse`, the way the demo does, with a user’s past entries to learn
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 
-- sentences fully right: 23/25 (92.0 %)
-- amounts right: 41/42 (97.6 %)
-- expense or income right: 41/42 (97.6 %)
-- category right: 40/42 (95.2 %)
-- answered by: bedrock; 18.7 s in all
+- sentences fully right: 24/25 (96.0 %)
+- amounts right: 42/42 (100.0 %)
+- expense or income right: 42/42 (100.0 %)
+- category right: 41/42 (97.6 %)
+- answered by: bedrock; 18.4 s in all
 
 | | Sentence | Result |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ matches, and its category matches the label.
 | ✓ | mercado en el éxito 180 mil (es) | 180000 food: ✓ |
 | ✓ | arriendo 1,2 millones y administración 250 mil (es) | 1200000 home: ✓ · 250000 home: ✓ |
 | ✓ | tinto 3 mil y empanada 2.500 (es) | 3000 food: ✓ · 2500 food: ✓ |
-| ✗ | gasolina 90 mil y peaje 12 mil (es) | 90000 transport: ✓ · 12000 transport: amount ✗  |
+| ✓ | gasolina 90 mil y peaje 12 mil (es) | 90000 transport: ✓ · 12000 transport: ✓ |
 | ✓ | recibo de la luz 95 mil y el internet 80 mil (es) | 95000 bills: ✓ · 80000 bills: ✓ |
 | ✓ | droguería 35 mil (es) | 35000 health: ✓ |
 | ✓ | cine 40 lucas (es) | 40000 fun: ✓ |

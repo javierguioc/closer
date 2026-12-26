@@ -1,8 +1,8 @@
-# Evaluation: words → entries, held-out set, with a user’s history (2026-12-21)
+# Evaluation: words → entries, held-out set, with a user’s history (2026-12-26)
 
 `node scripts/eval-parse.mjs https://closer.amplify.app --heldout --history --out docs/proof/eval-parse-heldout-history.md` sent 15 labelled sentences (20 expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
-millones*) to the live app's `/api/ai/parse`, the way the demo does, with no past entries to learn
+millones*) to the live app's `/api/ai/parse`, the way the demo does, with a user’s past entries to learn
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 
@@ -10,7 +10,7 @@ matches, and its category matches the label.
 - amounts right: 20/20 (100.0 %)
 - expense or income right: 20/20 (100.0 %)
 - category right: 20/20 (100.0 %)
-- answered by: bedrock; 10.8 s in all
+- answered by: bedrock; 11.3 s in all
 
 | | Sentence | Result |
 | --- | --- | --- |
