@@ -170,6 +170,7 @@ const journeys = [
         expect(row.category === 'fun', `came back as ${row.category}`)
         expect(/Learned from your/.test(row.row), `no «Learned from»: ${row.row}`)
         // A day that goes the other way: the line under the ring says what is still yours.
+        await addAll(page)
         await say(page, 'shoes 900')
         await addAll(page)
         await page.locator('[data-cheer="setback"]').getByText(/of the way is still yours/).waitFor({ timeout: 5000 })
