@@ -157,7 +157,7 @@ Transcribe cost another $0.62.
   so at the end.
 - **Not built yet:** bank connections, and a family goal shared across several sign-ins.
 
-**Proof you can run:** 317 automated tests on every push; 77 live checks in 25 journeys; 12 live AI
+**Proof you can run:** more than 300 automated tests on every push; 77 live checks in 25 journeys; 12 live AI
 checks (`npm run smoke:ai`); no WCAG 2.2 AA problem found by axe-core on 80 live screens; and the AI
 evaluation, with its first, bad scores, in [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 

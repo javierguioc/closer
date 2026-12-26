@@ -136,7 +136,9 @@ const journeys = [
         await page.getByRole('img', { name: /of the way:/ }).first().waitFor()
         const label = await ring(page)
         expect(label.startsWith('31.0% of the way') && label.includes('$125.57 closer today'), label)
-        return label
+        const line = await page.locator('[data-cheer]').innerText()
+        expect(/\d/.test(line) && !/undefined|NaN/.test(line), `the line of the day: «${line}»`)
+        return `${label} «${line}»`
       })
     },
   },
@@ -167,6 +169,10 @@ const journeys = [
         const [row] = await say(page, 'dinner at Rosa’s diner 18')
         expect(row.category === 'fun', `came back as ${row.category}`)
         expect(/Learned from your/.test(row.row), `no «Learned from»: ${row.row}`)
+        // A day that goes the other way: the line under the ring says what is still yours.
+        await say(page, 'shoes 900')
+        await addAll(page)
+        await page.locator('[data-cheer="setback"]').getByText(/of the way is still yours/).waitFor({ timeout: 5000 })
         return `lunch moved to Fun; dinner came back as Fun, «${row.row.match(/Learned from your «[^»]*»/)[0]}»`
       })
     },

@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { CalendarCheck, HeartHandshake, Lightbulb, Sparkles, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { dailyCheer } from '@/lib/cheer'
 import { SETTLED_DAYS, shortcut } from '@/lib/forecast'
 import { formatDay } from '@/lib/i18n'
 import { formatMoney, formatPercent } from '@/lib/money'
@@ -46,6 +47,7 @@ export function Today() {
   const nextStreak = nextStreakMilestone(s.current)
   const todayLogged = entries.some((e) => e.date === derived.today)
   const pct = formatPercent(p.ratio, lang)
+  const cheer = dailyCheer({ goal, entries, today: derived.today, lang, progress: p, series: derived.series, streak: s, forecast: f })
 
   const closeTip = () => {
     setTipOpen(false)
@@ -100,6 +102,10 @@ export function Today() {
               </Pill>
             </motion.div>
           </Ring>
+          {/* The line of the day: it changes with the date and with what today did to the goal. */}
+          <motion.p key={cheer.id} data-cheer={cheer.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mx-auto mt-1 mb-3 max-w-sm text-center text-[15px] leading-snug font-semibold text-balance text-ink/90">
+            {cheer.text}
+          </motion.p>
           <div className="mt-2 grid grid-cols-2 gap-3 text-center">
             <div>
               <Counter value={p.saved} format={(n) => m(n, true)} className="text-xl font-bold" />

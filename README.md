@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 317 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 300+ automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -50,6 +50,7 @@ every day it shows you:
 - 🔥 **your streak** (rent and bills never break it), ⚡ **shortcuts** («spend $15 less a day → arrive 92 days earlier»), and
   🏷️ **labels** (`#work`, `#trip`) with filters by account, label and type
 - 💛 **your impact** — at every 10 % milestone, a give-back pledge to a cause you choose
+- 💬 **the line of the day** — one sentence, new every day, built from your own numbers; a bad day says what is still yours
 - 📣 **share your progress** — a card with your %, streak and arrival month, never your money
 
 Built for the AWS **Amplify Your Ideas** competition · category `#daily-life-enhancement` ·
@@ -100,6 +101,7 @@ Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        
 | Piece | Where |
 |---|---|
 | Progress, streak, milestones, give-back | [`src/lib/progress.ts`](src/lib/progress.ts) |
+| The line of the day | [`src/lib/cheer.ts`](src/lib/cheer.ts) |
 | Accounts, balances, transfers, value updates, net worth, labels | [`src/lib/accounts.ts`](src/lib/accounts.ts) |
 | Startup vital signs: burn, revenue, runway, zero-cash date, CAC, ARPU, LTV, payback, cap table and dilution | [`src/lib/startup.ts`](src/lib/startup.ts) |
 | Today's tips for a person, a household or a startup | [`src/lib/tips.ts`](src/lib/tips.ts) |
@@ -121,10 +123,10 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 317 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 300+ unit tests + production build (CI runs the same)
 ```
 
-- **317 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+- **300+ tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
   the agent (what it understands in English and Spanish, what it refuses), bank statements in the formats banks export, payments that repeat, the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.
