@@ -58,7 +58,7 @@ export function eachTotal(text: string): Amount | null {
 /**
  * Amounts a model read, held against the ones in the sentence. A model may drop zeros: Nova read the
  * rent in «arriendo 1.350.000» as 1,350. An amount nobody wrote, that is one of the written ones by
- * a factor of a thousand or a million, becomes the written one. So does a smaller one when the
+ * some zeros, becomes the written one. So does a smaller one when the
  * sentence has a single amount: in «my half was 22» the model halved again.
  */
 export function asWritten(amounts: number[], text: string): number[] {
@@ -68,7 +68,7 @@ export function asWritten(amounts: number[], text: string): number[] {
   if (halved) return said
   return amounts.map((n) => {
     if (said.includes(n)) return n
-    return said.find((v) => [1e3, 1e6].some((f) => Math.abs(v - n * f) < 0.005 || Math.abs(v * f - n) < 0.005)) ?? n
+    return said.find((v) => [10, 100, 1e3, 1e4, 1e5, 1e6].some((f) => Math.abs(v - n * f) < 0.005 || Math.abs(v * f - n) < 0.005)) ?? n
   })
 }
 

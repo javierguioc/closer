@@ -14,7 +14,7 @@ import { asWritten } from '../money'
 import { mentionsIncome, surelyReceived } from '../words'
 import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, recurringFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
 import { LocalAi } from './local'
-import { relevantMemory, sameWords } from './memory'
+import { relevantMemory, samePlace, sameWords } from './memory'
 import prototypes from './prototypes.json'
 import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
 
@@ -171,6 +171,8 @@ export class BedrockAi implements AiPort {
         const score = cosineSimilarity(v, p)
         if (score > proto.score) proto = { category: protoKeys[j], score }
       })
+      const taught = samePlace(notes[i], examples)
+      if (taught) return { category: taught.category, confidence: 0.95, memory: true, from: taught.note }
       // The user's own history first (it learns from corrections): a near-identical past note
       // decides, and so does one clearly closer than any category. Titan v2 scores
       // «corrientazo donde doña rosa» 0.55 against «almuerzo donde doña rosa» and 0.15 against food.
@@ -248,7 +250,7 @@ export class BedrockAi implements AiPort {
       // Without embeddings the LLM's categories stand, except where the user's own words settle it:
       // a correction is never forgotten because the embedding model is busy.
       for (const entry of expenses) {
-        const past = sameWords(entry.note, examples)
+        const past = samePlace(entry.note, examples) ?? sameWords(entry.note, examples)
         if (!past || past.category === entry.category) continue
         Object.assign(entry, { category: past.category, learnedFrom: past.note, confidence: Math.max(entry.confidence, 0.8) })
       }

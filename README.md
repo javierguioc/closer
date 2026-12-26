@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 292 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 317 automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 100 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -121,10 +121,10 @@ Built with the **Agent Toolkit for AWS** and its `aws-amplify` skill ([proof](do
 ## Quality
 
 ```bash
-npm run verify         # lint + types + 292 unit tests + production build (CI runs the same)
+npm run verify         # lint + types + 317 unit tests + production build (CI runs the same)
 ```
 
-- **292 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
+- **317 tests**: money words, progress, streak, forecast, accounts and net worth, chart series,
   the agent (what it understands in English and Spanish, what it refuses), bank statements in the formats banks export, payments that repeat, the Bedrock adapter
   against mock models (no network), every API route (auth, caps, validation, fallbacks) and the
   stores.

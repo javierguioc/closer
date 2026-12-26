@@ -50,6 +50,7 @@ describe('amounts as written', () => {
   it('puts back the zeros a model dropped, and only those', () => {
     expect(asWritten([1350], 'ps pagué el arriendo 1.350.000')).toEqual([1_350_000])
     expect(asWritten([85_000], 'tacos 85 pesos')).toEqual([85])
+    expect(asWritten([1250, 380], 'uber 12.500 y unas papitas 3.800')).toEqual([12_500, 3800])
     expect(asWritten([12, 12_000], 'uber 12 y almuerzo 12.000')).toEqual([12, 12_000])
     expect(asWritten([60], 'three books at 20')).toEqual([60])
     expect(asWritten([11], 'split dinner w sam, my half was 22')).toEqual([22])

@@ -29,7 +29,7 @@ const KEYWORDS: [Category, string[]][] = [
   ['transport', ['uber', 'didi', 'taxi', 'bus', 'transmilenio', 'metro', 'gasolina', 'peaje', 'parqueadero', 'parking', 'gas', 'fuel', 'cabify', 'indriver', 'sitp', 'vuelo', 'flight', 'avion', 'avión']],
   ['home', ['arriendo', 'renta', 'rent', 'administracion', 'administración', 'hipoteca', 'mortgage', 'muebles', 'furniture', 'aseo', 'cleaning']],
   ['shopping', ['ropa', 'zapatos', 'tenis', 'camisa', 'amazon', 'mercadolibre', 'falabella', 'clothes', 'shoes', 'regalo', 'gift', 'celular', 'phone']],
-  ['fun', ['cine', 'netflix', 'spotify', 'concierto', 'fiesta', 'cerveza', 'bar', 'trago', 'rumba', 'movie', 'beer', 'party', 'game', 'juego', 'disney', 'hbo', 'youtube']],
+  ['fun', ['cine', 'netflix', 'spotify', 'hulu', 'crunchyroll', 'deezer', 'twitch', 'streaming', 'concierto', 'fiesta', 'cerveza', 'bar', 'trago', 'rumba', 'movie', 'beer', 'party', 'game', 'juego', 'disney', 'hbo', 'youtube']],
   ['health', ['farmacia', 'droguería', 'drogueria', 'medicina', 'médico', 'medico', 'eps', 'gimnasio', 'gym', 'pharmacy', 'doctor', 'dentista', 'dentist']],
   ['bills', ['luz', 'agua', 'internet', 'claro', 'movistar', 'tigo', 'plan', 'factura', 'servicios', 'electricity', 'water', 'bill', 'celular plan', 'seguro', 'insurance']],
   ['education', ['curso', 'libro', 'universidad', 'colegio', 'matricula', 'matrícula', 'platzi', 'udemy', 'course', 'book', 'tuition', 'school']],

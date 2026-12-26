@@ -1,16 +1,16 @@
-# Evaluation: words → entries, held-out set (2026-12-19)
+# Evaluation: words → entries, held-out set (2026-12-26)
 
-`node scripts/eval-parse.mjs http://localhost:3100 --heldout --out docs/proof/eval-parse-heldout.md` sent 15 labelled sentences (20 expenses
+`node scripts/eval-parse.mjs https://closer.amplify.app --heldout --out docs/proof/eval-parse-heldout.md` sent 15 labelled sentences (20 expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
-millones*) to a local server running the same code with the same Bedrock model (the live app's demo allowance for the day was used up), at its `/api/ai/parse`, the way the demo does, with no past entries to learn
-from. These sentences were written after the fixes, to see whether they generalize. An entry counts as right when its amount matches to the cent, its kind (expense or income)
+millones*) to the live app's `/api/ai/parse`, the way the demo does, with no past entries to learn
+from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 
 - sentences fully right: 14/15 (93.3 %)
 - amounts right: 20/20 (100.0 %)
 - expense or income right: 20/20 (100.0 %)
 - category right: 19/20 (95.0 %)
-- answered by: bedrock; 13.3 s in all
+- answered by: bedrock; 9.2 s in all
 
 | | Sentence | Result |
 | --- | --- | --- |

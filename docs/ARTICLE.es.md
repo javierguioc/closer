@@ -50,7 +50,8 @@ Entonces medí también todo lo demás, y cada vez que miré en un lugar nuevo e
 
 | Qué revisé | Qué encontró | Después del arreglo |
 | --- | --- | --- |
-| 25 frases etiquetadas, en inglés y español, enviadas a la app en vivo | Categorías correctas el 83 % de las veces: «doné 25» era un ingreso, «tacos 85 pesos» eran 8.500 | 100 %, y 95 % en 15 frases que nunca había visto |
+| 25 frases etiquetadas, en inglés y español, enviadas a la app en vivo | Categorías correctas el 83 % de las veces: «doné 25» era un ingreso, «tacos 85 pesos» eran 8.500 | 98 %, y 95 % en 15 frases que nunca había visto |
+| Otras 28, escritas como escribe la gente: jerga, errores y tildes | 16 bien: «gané 500 mil» era un **gasto**, porque `\b` en una expresión regular de JavaScript no ve el final de una palabra después de una tilde | 28 de 28, y 19 de 20 nuevas |
 | «Almuerzo 14 y uber 9 con mi tarjeta», una y otra vez | El botón Confirmar salió 3 de cada 8 veces: el modelo cerraba su JSON con `]` en vez de `}` | 40 de 40 |
 | «Pasa 200 de corriente a ahorros», 60 veces | Cerca de 1 respuesta de cada 60 decía *«Ya agregué la transferencia»* y no proponía nada | 240 de 240 |
 | Una frase hablada en un Chrome real | La voz **nunca había funcionado** en la app en vivo | Oye, separa y guarda los dos gastos |
@@ -103,7 +104,7 @@ Eso es cerca de **1 dólar al mes por 100 usuarios activos, 10 por 1.000 y 100 p
 - **Las respuestas sobre inversión son educación, no asesoría.** La app quita cualquier cifra que el modelo invente y lo aclara al final.
 - **Todavía no está hecho:** conexión con bancos, ni una meta familiar compartida entre varias cuentas.
 
-**Pruebas que puedes correr:** 292 pruebas automáticas en cada cambio; 77 comprobaciones en vivo en 25 recorridos; 12 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
+**Pruebas que puedes correr:** 317 pruebas automáticas en cada cambio; 77 comprobaciones en vivo en 25 recorridos; 12 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
 ## Categoría
 

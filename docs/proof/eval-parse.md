@@ -1,4 +1,4 @@
-# Evaluation: words → entries (2026-12-19)
+# Evaluation: words → entries (2026-12-26)
 
 `node scripts/eval-parse.mjs https://closer.amplify.app --out docs/proof/eval-parse.md` sent 25 labelled sentences (42 expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
@@ -6,11 +6,11 @@ millones*) to the live app's `/api/ai/parse`, the way the demo does, with no pas
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
 matches, and its category matches the label.
 
-- sentences fully right: 25/25 (100.0 %)
+- sentences fully right: 24/25 (96.0 %)
 - amounts right: 42/42 (100.0 %)
 - expense or income right: 42/42 (100.0 %)
-- category right: 42/42 (100.0 %)
-- answered by: bedrock; 22.0 s in all
+- category right: 41/42 (97.6 %)
+- answered by: bedrock; 16.3 s in all
 
 | | Sentence | Result |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ matches, and its category matches the label.
 | ✓ | rent 1450 (en) | 1450 home: ✓ |
 | ✓ | electricity bill 84 and internet 55 (en) | 84 bills: ✓ · 55 bills: ✓ |
 | ✓ | pharmacy 23.40 and a doctor visit 60 (en) | 23.4 health: ✓ · 60 health: ✓ |
-| ✓ | two movie tickets 28 and popcorn 9 (en) | 28 fun: ✓ · 9 food: ✓ |
+| ✗ | two movie tickets 28 and popcorn 9 (en) | 28 fun: ✓ · 9 food: category fun ✗ |
 | ✓ | new sneakers 120 (en) | 120 shopping: ✓ |
 | ✓ | online course 49 and a book 18 (en) | 49 education: ✓ · 18 education: ✓ |
 | ✓ | donated 25 to the food bank (en) | 25 giving: ✓ |

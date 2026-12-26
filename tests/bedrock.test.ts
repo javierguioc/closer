@@ -233,8 +233,8 @@ describe('BedrockAi.categorize', () => {
     // Titan v2's real shape: cos(note, memory) ≈ 0.55, cos(note, food) ≈ 0.15, the rest is noise.
     const note = add(add(cat('food', 0.15), axis(FREE_A, 0.55)), axis(FREE_B, 0.82))
     const memory = axis(FREE_A)
-    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ 'corrientazo donde doña rosa': note, 'almuerzo donde doña rosa': memory }) })
-    const [c] = await ai.categorize(['corrientazo donde doña rosa'], [{ note: 'almuerzo donde doña rosa', category: 'fun' }])
+    const ai = new BedrockAi({ model: llm('[]'), embedder: embedder({ 'sancocho donde doña rosa': note, 'bandeja donde doña rosa': memory }) })
+    const [c] = await ai.categorize(['sancocho donde doña rosa'], [{ note: 'bandeja donde doña rosa', category: 'fun' }])
     expect(c.category).toBe('fun')
     expect(c.confidence).toBeCloseTo(0.6) // max(0.6, 0.55)
   })

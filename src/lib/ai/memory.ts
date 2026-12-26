@@ -42,6 +42,22 @@ export function relevantMemory(notes: string[], examples: Example[], max = MEMOR
   return [...near, ...taught].slice(0, max)
 }
 
+/**
+ * The latest correction about the same place or person: the user filed «Lunch at Rosa’s» as fun, so
+ * «dinner at Rosa’s» is fun too. Both must be the same kind of thing («uber with Ana» learns nothing
+ * from «lunch with Ana»), and share a word that is not the thing itself. The embeddings used to
+ * decide this alone, and it hung on the note's exact words.
+ */
+export function samePlace(note: string, examples: Example[]): Example | null {
+  const kind = guessCategory(note)
+  if (kind.confidence < 0.6) return null
+  const names = new Set([...wordsOf(note)].filter((w) => guessCategory(w).confidence < 0.6))
+  return examples.find((ex) => {
+    const general = guessCategory(ex.note)
+    return general.category === kind.category && ex.category !== general.category && shared(wordsOf(ex.note), names) > 0
+  }) ?? null
+}
+
 /** Without embeddings: the latest past note that shares more than half of its words with this one. */
 export function sameWords(note: string, examples: Example[]): Example | null {
   const words = wordsOf(note)

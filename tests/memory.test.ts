@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { knownVectors } from '@/lib/ai/bedrock'
-import { MEMORY_MAX, relevantMemory, sameWords, wordsOf } from '@/lib/ai/memory'
+import { MEMORY_MAX, relevantMemory, samePlace, sameWords, wordsOf } from '@/lib/ai/memory'
 import { CATEGORY_PROTOTYPES } from '@/lib/categories'
 import { demoFor } from '@/lib/demo'
 
@@ -31,6 +31,16 @@ describe('which past notes are compared', () => {
       const past = demoFor(persona).entries.filter((e) => e.kind === 'expense' && e.note).reverse().slice(0, 60).map((e) => ({ note: e.note, category: e.category }))
       for (const words of ['lunch', 'coffee with Ana', 'cloud hosting']) expect(relevantMemory([words], past).length).toBeLessThanOrEqual(5)
     }
+  })
+
+  it('a correction holds for the same place, however the note is worded', () => {
+    const rosa = { note: 'Lunch at Rosa’s', category: 'fun' as const }
+    const usual = { note: 'Lunch at the corner place', category: 'food' as const }
+    expect(samePlace('dinner at Rosa’s', [usual, rosa])).toBe(rosa)
+    expect(samePlace('dinner at Rosa’s diner', [usual, rosa])).toBe(rosa)
+    expect(samePlace('dinner at Mario’s', [usual, rosa])).toBeNull()
+    expect(samePlace('uber to Rosa’s', [usual, rosa])).toBeNull()
+    expect(samePlace('lunch', [usual, rosa])).toBeNull()
   })
 
   it('without embeddings, more than half of the words must match', () => {

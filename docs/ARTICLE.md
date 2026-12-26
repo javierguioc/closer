@@ -79,7 +79,8 @@ So I measured everything else too, and each time I looked somewhere new, I found
 
 | What I checked | What it found | After the fix |
 | --- | --- | --- |
-| 25 labelled sentences, English and Spanish, sent to the live app | Categories right 83 % of the time: "donated 25" was income, "tacos 85 pesos" was 8,500 | 100 %, and 95 % on 15 sentences it had never seen |
+| 25 labelled sentences, English and Spanish, sent to the live app | Categories right 83 % of the time: "donated 25" was income, "tacos 85 pesos" was 8,500 | 98 %, and 95 % on 15 sentences it had never seen |
+| 28 more, typed the way people type: slang, typos, accents | 16 right: "gané 500 mil" (I earned 500,000) was an **expense**, because `\b` in a JavaScript regex does not see the end of a word after an accent | 28 out of 28, and 19 of 20 new ones |
 | "Lunch 14 and uber 9 on my card", again and again | The Confirm button came 3 times out of 8: the model closed its JSON with `]` instead of `}` | 40 out of 40 |
 | "Move 200 from checking to savings", 60 times | About 1 answer in 60 said *"I've added the transfer"* and proposed nothing | 240 out of 240 |
 | A sentence spoken into a real Chrome | Voice had **never worked** on the live app | It hears, splits and files both expenses |
@@ -156,7 +157,7 @@ Transcribe cost another $0.62.
   so at the end.
 - **Not built yet:** bank connections, and a family goal shared across several sign-ins.
 
-**Proof you can run:** 292 automated tests on every push; 77 live checks in 25 journeys; 12 live AI
+**Proof you can run:** 317 automated tests on every push; 77 live checks in 25 journeys; 12 live AI
 checks (`npm run smoke:ai`); no WCAG 2.2 AA problem found by axe-core on 80 live screens; and the AI
 evaluation, with its first, bad scores, in [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
