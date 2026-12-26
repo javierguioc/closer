@@ -65,15 +65,20 @@ export function LogBox({ compact = false, initialText = '', onAdded }: { compact
     setRemembered([])
     try {
       const { text: words } = splitTags(text)
-      const res = await callAi<{ entries: ParsedEntry[]; fallback?: boolean }>('/api/ai/parse', mode, {
+      const res = await callAi<{ entries: ParsedEntry[]; fallback?: boolean; here?: boolean }>('/api/ai/parse', mode, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text: words, lang, examples }),
+      }).catch(async (e: unknown) => {
+        // No connection: the same rules the server falls back to, run in the browser.
+        if (codeOf(e) !== 'network') throw e
+        const { LocalAi } = await import('@/lib/ai/local')
+        return { entries: await new LocalAi().parse(words, lang, examples), here: true, fallback: true }
       })
       const tags = tagsByEntry(text, res.entries.map((e) => e.amount))
       setPending(res.entries.map((e, i) => ({ ...e, source: 'text', ...(tags[i].length ? { tags: tags[i] } : {}) })))
       if (res.entries.length === 0) setNote({ text: t.errors.nothing_found, tone: 'error' })
-      else if (res.fallback) setNote({ text: t.aiOffline, tone: 'info' })
+      else if (res.fallback) setNote({ text: res.here ? t.offline.reader : t.aiOffline, tone: 'info' })
     } catch (e) {
       setNote({ text: errorMessage(t, codeOf(e), 'text'), tone: 'error' })
     } finally {

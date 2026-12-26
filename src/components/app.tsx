@@ -6,6 +6,7 @@
 import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 
+import { keepOffline } from '@/lib/offline'
 import { hasBackend } from '@/lib/store'
 
 import { Landing } from './landing'
@@ -15,6 +16,9 @@ import { Opening } from './opening'
 const loadMain = () => import('./main')
 const Main = dynamic(() => loadMain().then((m) => m.Main), { ssr: false, loading: Opening })
 const Auth = dynamic(() => import('./auth').then((m) => m.Auth), { ssr: false, loading: Opening })
+
+/** Every part of the app that downloads later, so none is missing without a connection. */
+const loadEverything = () => Promise.all([loadMain().then((m) => m.loadTabs()), import('./auth'), import('@/lib/ai/local')])
 
 // A link into the demo or a saved session needs the app at once: ask for it before React starts.
 if (typeof document !== 'undefined' && document.documentElement.dataset.boot) void loadMain()
@@ -37,6 +41,12 @@ function Shell({ builtOn }: { builtOn: string }) {
     const id = setTimeout(() => void loadMain().catch(() => {}), 2500)
     return () => clearTimeout(id)
   }, [])
+
+  useEffect(() => {
+    // Once the first screen is quiet, keep Closer on this device; the whole app, when it is in use.
+    const id = setTimeout(() => void keepOffline(mode ? loadEverything : undefined), 4000)
+    return () => clearTimeout(id)
+  }, [mode])
 
   useEffect(() => {
     // The landing was hidden while a session came back (BOOT_SCRIPT); from here React decides.

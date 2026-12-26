@@ -61,6 +61,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'The browser loads Closer from AWS Amplify Hosting: server-rendered Next.js 16 with React 19, cached at the edge.',
       'Sign-in is email and password, from Amplify Gen 3 auth; the session cookie is checked on the server.',
       'Goals, accounts, entries and quiet days go through the Amplify Data API into Postgres. Row-level security lets each person read and write only their own rows; a trigger refuses an entry that points at someone else’s account.',
+      'With no connection the app still opens: a service worker keeps its files, and each change waits in a queue on the device. Writes carry their own id, so one whose answer was lost is sent again and saved once.',
       'Every AI request hits a Next.js route that first admits the caller (signed-in user or demo) under a daily cap, and validates the body.',
       'The route calls one AiPort. In production it is the Bedrock adapter: Amazon Nova Lite turns plain words and receipt photos into entries, proposes each one’s category and powers the Closer AI agent; Amazon Titan Text Embeddings v2 re-checks that category against the user’s own past corrections and keeps theirs when it is closer.',
       'If the model fails, the local-rules adapter answers instead, so the user always gets a result. The agent only proposes actions; the server validates them and nothing runs until the user taps Confirm.',
@@ -91,7 +92,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       },
       {
         name: 'Adapters',
-        where: 'src/lib/ai/bedrock.ts · ai/local.ts · store.ts (CloudStore, MemoryStore)',
+        where: 'src/lib/ai/bedrock.ts · ai/local.ts · store.ts (CloudStore, MemoryStore) · sync.ts (SyncedStore)',
         body: 'Bedrock and local rules implement AiPort; the Amplify Data API and an in-memory store implement Store. Swapping one is configuration (AI_PROVIDER), not a rewrite.',
       },
       {
@@ -147,7 +148,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '300+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 27 journeys on the live app, computer and phone: 85 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 29 journeys on the live app, computer and phone: 95 checks on the figures on screen, one of them spoken into the microphone.',
       'A live smoke run against Bedrock: 12 checks, from receipts to the startup CFO.',
       'WCAG AA contrast in light and dark, keyboard focus everywhere, English and Spanish.',
       'MIT licensed; the README runs it locally with no AWS account (local AI rules).',
@@ -202,6 +203,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'El navegador carga Closer desde AWS Amplify Hosting: Next.js 16 con React 19 armado en el servidor y en caché en el borde.',
       'El inicio de sesión es con correo y contraseña, de Amplify Gen 3; la cookie de sesión se revisa en el servidor.',
       'Metas, cuentas, movimientos y días tranquilos van por la Data API de Amplify a Postgres. La seguridad por filas deja a cada persona leer y escribir sólo sus filas; un trigger rechaza un movimiento que apunte a la cuenta de otro.',
+      'Sin conexión la app también abre: un service worker guarda sus archivos y cada cambio espera en una cola del dispositivo. Cada escritura lleva su propio id: si la respuesta se perdió, se envía de nuevo y se guarda una sola vez.',
       'Cada petición de IA llega a una ruta de Next.js que primero admite a quien llama (usuario o demo) con un tope diario y valida el cuerpo.',
       'La ruta llama a un AiPort. En producción es el adaptador de Bedrock: Amazon Nova Lite convierte palabras y fotos de recibos en movimientos, propone la categoría de cada uno y mueve al agente Closer AI; Amazon Titan Text Embeddings v2 revisa esa categoría contra las correcciones pasadas del usuario y se queda con la suya cuando está más cerca.',
       'Si el modelo falla, responde el adaptador de reglas locales, así que siempre hay respuesta. El agente sólo propone acciones; el servidor las valida y nada corre hasta que el usuario toca Confirmar.',
@@ -232,7 +234,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       },
       {
         name: 'Adaptadores',
-        where: 'src/lib/ai/bedrock.ts · ai/local.ts · store.ts (CloudStore, MemoryStore)',
+        where: 'src/lib/ai/bedrock.ts · ai/local.ts · store.ts (CloudStore, MemoryStore) · sync.ts (SyncedStore)',
         body: 'Bedrock y las reglas locales implementan AiPort; la Data API de Amplify y un store en memoria implementan Store. Cambiar uno es configuración (AI_PROVIDER), no reescribir.',
       },
       {
@@ -288,7 +290,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 300 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 27 recorridos en la app en vivo, en computador y celular: 85 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Un Chrome real hace 29 recorridos en la app en vivo, en computador y celular: 95 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
       'Una corrida en vivo contra Bedrock: 12 chequeos, de los recibos al CFO de la startup.',
       'Contraste WCAG AA en claro y oscuro, foco de teclado en todo, inglés y español.',
       'Licencia MIT; el README lo corre en local sin cuenta de AWS (reglas de IA locales).',

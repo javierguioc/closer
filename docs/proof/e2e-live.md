@@ -1,11 +1,11 @@
 # End to end on the live app (2026-12-26)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-27 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+29 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**85 of 85 checks passed**, in 23 s.
+**95 of 95 checks passed**, in 31 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -90,6 +90,16 @@ expense does to today), not only that a page loads.
 | Every screen of the startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
 | Every screen of the startup | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Without a connection | computer | After one visit, Closer opens with the network cut | ✅ | the page was loaded again with no network: 31.0% of the way: Down payment for my first home |
+| Without a connection | computer | It still reads a sentence and moves the goal | ✅ | «lunch 14 and uber 9.50»: food and transport, $102.07 closer today |
+| Without a connection | computer | Every tab opens and Closer AI answers with its rules | ✅ | five tabs; «You kept the last one: $25.» |
+| Without a connection | computer | Back online, the notice goes away by itself | ✅ | nothing to press |
+| Without a connection | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Without a connection | phone | After one visit, Closer opens with the network cut | ✅ | the page was loaded again with no network: 31.0% of the way: Down payment for my first home |
+| Without a connection | phone | It still reads a sentence and moves the goal | ✅ | «lunch 14 and uber 9.50»: food and transport, $102.07 closer today |
+| Without a connection | phone | Every tab opens and Closer AI answers with its rules | ✅ | five tabs; «You kept the last one: $25.» |
+| Without a connection | phone | Back online, the notice goes away by itself | ✅ | nothing to press |
+| Without a connection | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | computer | It loads and fits, in both languages | ✅ | 6 controls checked |
 | The architecture page | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | phone | It loads and fits, in both languages | ✅ | 6 controls checked |

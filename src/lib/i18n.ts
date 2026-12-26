@@ -277,6 +277,21 @@ const en = {
   orDemo: 'or try the demo',
   errorGeneric: 'Something went wrong. Try again.',
   retry: 'Try again',
+  offline: {
+    title: 'No connection.',
+    here: 'Closer keeps working.',
+    cloud: 'Closer keeps working and saves your changes when it is back.',
+    waitingOne: '1 change is safe here and will be saved when it is back.',
+    waiting: '{n} changes are safe here and will be saved when it is back.',
+    syncedOne: 'You are back online: 1 change saved.',
+    synced: 'You are back online: {n} changes saved.',
+    signIn: 'Your session ended. Sign in again to keep saving.',
+    refusedOne: '1 change could not be saved. Check your latest entries.',
+    refused: '{n} changes could not be saved. Check your latest entries.',
+    signOut: 'Signing out needs a connection. Nothing you logged is lost.',
+    reader: 'No connection: I read it with the simple rules. Check it before adding.',
+    receipt: 'Reading a receipt needs a connection. Type the total instead.',
+  },
   aiOffline: 'The AI is resting; I used the simple reader.',
   errors: {
     too_many: 'You reached today’s AI limit. Try again tomorrow.',
@@ -710,6 +725,21 @@ const es: Dict = {
   orDemo: 'o prueba el demo',
   errorGeneric: 'Algo salió mal. Intenta otra vez.',
   retry: 'Reintentar',
+  offline: {
+    title: 'Sin conexión.',
+    here: 'Closer sigue funcionando.',
+    cloud: 'Closer sigue funcionando y guarda tus cambios cuando vuelva.',
+    waitingOne: '1 cambio está a salvo aquí y se guardará cuando vuelva.',
+    waiting: '{n} cambios están a salvo aquí y se guardarán cuando vuelva.',
+    syncedOne: 'Volvió la conexión: 1 cambio guardado.',
+    synced: 'Volvió la conexión: {n} cambios guardados.',
+    signIn: 'Tu sesión terminó. Entra otra vez para seguir guardando.',
+    refusedOne: '1 cambio no se pudo guardar. Revisa tus últimos movimientos.',
+    refused: '{n} cambios no se pudieron guardar. Revisa tus últimos movimientos.',
+    signOut: 'Salir necesita conexión. Nada de lo que registraste se pierde.',
+    reader: 'Sin conexión: lo leí con las reglas simples. Revísalo antes de agregar.',
+    receipt: 'Leer un recibo necesita conexión. Escribe el total.',
+  },
   aiOffline: 'La IA está descansando; usé el lector simple.',
   errors: {
     too_many: 'Llegaste al límite de IA de hoy. Intenta de nuevo mañana.',
@@ -871,6 +901,7 @@ export const DICTS: Record<Lang, Dict> = { en, es }
 export function errorMessage(t: Dict, code: string, context: 'text' | 'photo' | 'agent' = 'text'): string {
   // Only receipts fail outright when Bedrock is down; text and the agent fall back to the rules.
   if (code === 'ai_offline') return context === 'photo' ? t.errors.receipt_offline : t.errorGeneric
+  if (code === 'network' && context === 'photo') return t.offline.receipt
   if (code in t.errors) return t.errors[code as ErrorCode]
   return t.errorGeneric
 }

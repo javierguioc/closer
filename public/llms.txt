@@ -57,6 +57,9 @@ daily-life-enhancement. Live at https://closer.amplify.app
 - The deal of the week: one small cut worked out from the user's own usual week (food, transport, shopping
   or fun). The user accepts it, Closer follows it for seven days, says whether it was kept, missed or
   cannot be told, and adapts the next one.
+- Works without a connection: after one visit the app opens with no network, reads plain sentences with
+  local rules, and queues what is logged on the device until it can be saved. Receipt photos and the
+  Amazon Bedrock answers need a connection.
 - Shortcut simulator: "spend $X less per day, arrive N days earlier".
 - Give-back pledge: at every 10% milestone, a share you promise to a cause you choose. Closer never
   moves money and never connects to a bank.

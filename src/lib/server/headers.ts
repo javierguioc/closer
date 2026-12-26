@@ -14,7 +14,7 @@ function contentSecurityPolicy(backendUrl: string | undefined, dev: boolean): st
     `img-src 'self' data: blob:`,
     `font-src 'self'`,
     `connect-src 'self'${backend}${dev ? ' ws:' : ''}`,
-    // The confetti draws in a worker made from a blob.
+    // The service worker (public/sw.js); the confetti draws in a worker made from a blob.
     `worker-src 'self' blob:`,
     `object-src 'none'`,
     `base-uri 'self'`,

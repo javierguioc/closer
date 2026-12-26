@@ -13,6 +13,7 @@ import { DICTS, type Dict, type Lang } from '@/lib/i18n'
 import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress } from '@/lib/progress'
 import { recurring, type Recurring } from '@/lib/recurring'
 import { backend, CloudStore, emptySnapshot, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
+import { openCloud, SyncedStore, type SyncState } from '@/lib/sync'
 import { startupMetrics, type StartupMetrics } from '@/lib/startup'
 import { dailyTips, type Tip } from '@/lib/tips'
 import { goalMode, type Account, type Category, type Entry, type Goal, type GoalMode } from '@/lib/types'
@@ -62,6 +63,14 @@ type Ctx = {
   startLocal: () => Promise<void>
   startCloud: () => Promise<void>
   exit: () => void
+  /** Ends the session. False, with nothing changed, when there is no connection to end it with. */
+  signOut: () => Promise<boolean>
+  /** No connection right now (or nobody answers). */
+  offline: boolean
+  /** What waits to reach the cloud, and why. */
+  sync: SyncState
+  /** Changes that had been waiting and just reached the cloud (0 most of the time). */
+  synced: number
   saveGoal: (g: Goal) => Promise<void>
   addEntries: (e: Omit<Entry, 'id'>[]) => Promise<Entry[]>
   deleteEntry: (id: string) => Promise<void>
@@ -86,6 +95,9 @@ export function useCloser(): Ctx {
 }
 
 const LANG_KEY = 'closer.lang'
+const IN_SYNC: SyncState = { pending: 0, waiting: null, refused: 0 }
+/** How often a waiting change is tried again while the page is open. */
+const TRY_AGAIN = 15_000
 
 export function CloserProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>('en')
@@ -93,6 +105,9 @@ export function CloserProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Snapshot>(emptySnapshot)
   const [ready, setReady] = useState(false)
   const [celebrate, setCelebrate] = useState<Ctx['celebrate']>(null)
+  const [online, setOnline] = useState(true)
+  const [sync, setSync] = useState<SyncState>(IN_SYNC)
+  const [synced, setSynced] = useState(0)
   const today = isoToday()
   // Set once the user opens a session themselves, so restoring the saved one never overrides it.
   const chosen = useRef(false)
@@ -116,7 +131,9 @@ export function CloserProvider({ children }: { children: ReactNode }) {
   const startCloud = useCallback(async () => {
     const db = await backend()
     if (!db) return open(localStore())
-    await open(new CloudStore(db))
+    const s = await openCloud(new CloudStore(db), db.auth, setSync)
+    if (!s) throw new Error('sign_in')
+    await open(s)
   }, [open])
 
   useEffect(() => {
@@ -137,8 +154,10 @@ export function CloserProvider({ children }: { children: ReactNode }) {
         }
         else if (mode === 'local' && !chosen.current) await startLocal()
         else if (mode === 'cloud') {
-          const s = await (await backend())?.auth.getSession()
-          if (s?.data?.session && !chosen.current) await startCloud()
+          const db = await backend()
+          // With no connection this opens the copy this device keeps.
+          const s = db && (await openCloud(new CloudStore(db), db.auth, setSync))
+          if (s && !chosen.current) await open(s)
         }
       } catch {
         // A session that cannot be restored leaves the landing on screen.
@@ -147,7 +166,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       }
     }
     void go()
-  }, [open, startCloud, startLocal, today])
+  }, [open, startLocal, today])
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l)
@@ -164,6 +183,63 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     setStore(null)
     setData(emptySnapshot())
   }, [])
+
+  useEffect(() => {
+    const heard = () => setOnline(navigator.onLine)
+    heard()
+    window.addEventListener('online', heard)
+    window.addEventListener('offline', heard)
+    return () => {
+      window.removeEventListener('online', heard)
+      window.removeEventListener('offline', heard)
+    }
+  }, [])
+
+  const waits = sync.waiting === 'offline' || sync.pending > 0
+  useEffect(() => {
+    // Changes that wait go out when the connection is back, when the page is looked at again, and
+    // every few seconds meanwhile: «online» only says there is a network, not that it works.
+    if (!(store instanceof SyncedStore) || !waits || !online) return
+    let on = true
+    const send = async () => {
+      if (document.visibilityState === 'hidden') return
+      const before = store.state.pending
+      const next = await store.retry().catch(() => null)
+      if (!on || !next) return
+      setData(next)
+      if (before > 0 && store.state.pending === 0) setSynced(before)
+    }
+    void send()
+    const id = setInterval(() => void send(), TRY_AGAIN)
+    const seen = () => void send()
+    document.addEventListener('visibilitychange', seen)
+    return () => {
+      on = false
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', seen)
+    }
+  }, [store, waits, online])
+
+  useEffect(() => {
+    if (!synced) return
+    const id = setTimeout(() => setSynced(0), 6000)
+    return () => clearTimeout(id)
+  }, [synced])
+
+  const signOut = useCallback(async () => {
+    if (store instanceof SyncedStore) {
+      // What waits goes out first. With no connection the session cannot be ended either: stay in,
+      // rather than say «signed out» on a phone that still is.
+      if (store.state.pending > 0 || store.state.waiting) await store.retry().catch(() => {})
+      if (!navigator.onLine || store.state.waiting === 'offline') return false
+      // From here this browser's session cookie is gone, whatever the server answers.
+      await (await backend())?.auth.signOut()
+      store.forget()
+      setSync(IN_SYNC)
+    }
+    exit()
+    return true
+  }, [store, exit])
 
   const derived = useMemo<Derived | null>(() => {
     const goal = data.goal
@@ -241,6 +317,10 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     startLocal,
     startCloud,
     exit,
+    signOut,
+    offline: !online || sync.waiting === 'offline',
+    sync,
+    synced,
     saveGoal: (g) => mutate(async (s) => void (await s.saveGoal(g))),
     addEntries: async (e) => {
       let added: Entry[] = []
@@ -297,13 +377,16 @@ function modeDerived(
   return { wealth, mode, startup, runwayRatio, tips }
 }
 
-/** Fetch an AI route, sending the demo flag when in the demo. */
+/** An answer that takes longer than this is not coming: the connection is there but does not work. */
+const AI_WAIT = 30_000
+
+/** Fetch an AI route, sending the demo flag when in the demo. Throws `network` without a connection. */
 export async function callAi<T>(path: string, mode: Mode | null, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers)
   if (mode === 'demo') headers.set('x-closer-demo', '1')
   let res: Response
   try {
-    res = await fetch(path, { ...init, headers, credentials: 'same-origin' })
+    res = await fetch(path, { ...init, headers, credentials: 'same-origin', signal: AbortSignal.timeout(AI_WAIT) })
   } catch {
     throw new Error('network')
   }

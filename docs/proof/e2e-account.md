@@ -1,10 +1,10 @@
 # A new person's first day (2026-12-26)
 
-`npm run e2e:account -- --flow=all` created 4 new accounts through the screens, on the Amplify local
+`npm run e2e:account -- --flow=all` created 5 new accounts through the screens, on the Amplify local
 stack (the same Postgres, sign-in and row-level security that `deploy` ships), used Closer as each person
 would, and deleted them at the end. Amounts are typed key by key, the way each one writes them.
 
-**28 of 28 checks passed**, in 85 s.
+**37 of 37 checks passed**, in 79 s.
 
 ## Ana and Leo, in Spanish and pesos, writing amounts with dots
 
@@ -40,6 +40,20 @@ would, and deleted them at the end. Amounts are typed key by key, the way each o
 | Sets 18 months of runway with «250,000» in the bank and «12,500» of MRR | ✅ | Runway |
 | Logs salaries and servers: the runway answers | ✅ | 10.7 months of runway, goal 18. Net burn: $20,400/mo. |
 | Comes back on a phone: the company is there | ✅ | 10.7 months of runway, goal 18. Net burn: $20,400/mo. |
+| No script errors | ✅ |  |
+
+## Nora, in English, who logs her day in the subway, with no signal
+
+| Check | Result | What was seen |
+|---|---|---|
+| Creates the account, a goal and an account to pay from | ✅ | 22.0% of the way: The trip of my life. $100 closer today. |
+| Loses the signal and logs «lunch 14» and «taxi 9» | ✅ | 21.5% of the way: The trip of my life. $77 closer today. |
+| Closes the page and opens it again, still with no signal | ✅ | 21.5% of the way: The trip of my life. $77 closer today. Bank $477 |
+| Cannot sign out without a connection, so nothing is lost | ✅ | Signing out needs a connection. |
+| Meanwhile her computer knows nothing of it | ✅ | 22.0% of the way: The trip of my life. $100 closer today. |
+| The signal is back: it saves both by itself | ✅ | You are back online: 2 changes saved. |
+| Her computer shows them, once each | ✅ | 21.5% of the way: The trip of my life. $77 closer today. One lunch, one taxi. |
+| Signs out: this phone keeps nothing of hers | ✅ | no copy and no queue left in the browser |
 | No script errors | ✅ |  |
 
 ## Rosa, in English, who brings her bank statement and accepts a deal of the week

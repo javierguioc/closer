@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: securityHeaders(process.env.AMPLIFY_BACKEND_URL, process.env.NODE_ENV === 'development'),
       },
+      // The browser must always see the newest service worker, never a stored one.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
     ]
   },
 }

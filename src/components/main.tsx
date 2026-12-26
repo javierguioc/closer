@@ -2,11 +2,9 @@
 // The app itself, once there is a session: the five tabs, with Closer AI docked beside them. It is
 // a separate download from the landing, and the tabs behind the first one load right after it.
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { ChartColumn, Compass, Landmark, PenLine, Target } from 'lucide-react'
+import { ChartColumn, CloudCheck, CloudOff, Compass, Landmark, PenLine, Target, WifiOff } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
-
-import { backend } from '@/lib/store'
 
 import { Activity } from './activity'
 import { Agent, type AgentTab } from './agent'
@@ -26,21 +24,50 @@ const Wealth = dynamic(() => loadWealth().then((m) => m.Wealth), { ssr: false })
 const EquityCard = dynamic(() => loadStartup().then((m) => m.EquityCard), { ssr: false })
 const StartupSettings = dynamic(() => loadStartup().then((m) => m.StartupSettings), { ssr: false })
 
+/** The tabs that download after the first screen. */
+export const loadTabs = () => Promise.allSettled([loadInsights(), loadWealth(), loadStartup()])
+
 /** «user»: transforms and layout animations stop when the OS asks for reduced motion. */
 export function Main() {
   const { goal } = useCloser()
   useEffect(() => {
     // The first screen is up: fetch the other tabs so they open at once.
-    const id = setTimeout(() => void Promise.allSettled([loadInsights(), loadWealth(), loadStartup()]), 600)
+    const id = setTimeout(() => void loadTabs(), 600)
     return () => clearTimeout(id)
   }, [])
   return <MotionConfig reducedMotion="user">{goal ? <Screens /> : <Onboarding />}</MotionConfig>
 }
 
+/** Says when there is no connection, what waits because of it, and when it got through. */
+function Connection() {
+  const { t, mode, offline, sync, synced } = useCloser()
+  const many = (one: string, more: string, n: number) => (n === 1 ? one : more.replace('{n}', String(n)))
+  const waiting = sync.pending > 0 ? many(t.offline.waitingOne, t.offline.waiting, sync.pending) : ''
+  const text = offline
+    ? `${t.offline.title} ${waiting || (mode === 'cloud' ? t.offline.cloud : t.offline.here)}`
+    : sync.waiting === 'signin'
+      ? `${t.offline.signIn} ${waiting}`
+      : synced > 0
+        ? many(t.offline.syncedOne, t.offline.synced, synced)
+        : ''
+  const Icon = offline ? WifiOff : sync.waiting ? CloudOff : CloudCheck
+  return (
+    <div aria-live="polite" data-connection={offline ? 'offline' : sync.waiting ?? (synced ? 'synced' : 'ok')}>
+      {text && (
+        <p className={`mb-4 flex items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-sm ${synced > 0 && !offline ? 'border-brand/30 bg-brand/10' : 'border-fill/15 bg-fill/8'}`}>
+          <Icon size={18} className={`shrink-0 ${synced > 0 && !offline ? 'text-brand' : 'text-muted'}`} aria-hidden />
+          <span>{text.trim()}</span>
+        </p>
+      )}
+      {sync.refused > 0 && <p className="mb-4 rounded-2xl border border-rose-300/30 px-4 py-2.5 text-sm text-rose-300">{many(t.offline.refusedOne, t.offline.refused, sync.refused)}</p>}
+    </div>
+  )
+}
+
 type Tab = AgentTab
 
 function Screens() {
-  const { t, mode, exit, celebrate, clearCelebrate, goal } = useCloser()
+  const { t, mode, exit, signOut, celebrate, clearCelebrate, goal } = useCloser()
   const [tab, setTab] = useState<Tab>(() => {
     // A shared link can open a tab: /?demo&tab=insights
     const wanted = new URLSearchParams(window.location.search).get('tab')
@@ -67,10 +94,7 @@ function Screens() {
     { id: 'goal', icon: Target, label: t.tabs.goal },
   ]
 
-  const signOut = async () => {
-    if (mode === 'cloud') await (await backend())?.auth.signOut()
-    exit()
-  }
+  const [stuck, setStuck] = useState(false)
 
   return (
     // The bottom padding clears the fixed tab bar (≈ 6 rem) plus the phone's home indicator.
@@ -87,6 +111,8 @@ function Screens() {
         <Logo />
         <Toggles />
       </header>
+
+      <Connection />
 
       <main id="main">
         <h1 className="sr-only">
@@ -113,10 +139,15 @@ function Screens() {
               <div className="mx-auto max-w-lg space-y-4">
                 <Onboarding initial={goal} onDone={() => go('home')} />
                 {goal?.mode === 'startup' && <StartupSettings key={goal.id} />}
-                <Card className="flex justify-center">
-                  <Button variant="ghost" onClick={() => void signOut()}>
+                <Card className="flex flex-col items-center gap-2">
+                  <Button variant="ghost" onClick={() => void signOut().catch(() => false).then((out) => setStuck(!out))}>
                     {mode === 'demo' ? t.exitDemo : t.signOut}
                   </Button>
+                  {stuck && (
+                    <p role="alert" className="text-center text-xs text-rose-300">
+                      {t.offline.signOut}
+                    </p>
+                  )}
                 </Card>
               </div>
             )}

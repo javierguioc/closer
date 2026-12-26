@@ -97,6 +97,15 @@ async function sound(page, where) {
   return found.controls
 }
 
+/** Waits until this device keeps the app: the worker stores the page last, once its files are in. */
+async function kept(page) {
+  for (let i = 0; i < 60; i++) {
+    if (await page.evaluate(async () => Boolean(navigator.serviceWorker?.controller) && Boolean(await caches.match('/', { cacheName: 'closer-pages-v1' })))) return
+    await page.waitForTimeout(500)
+  }
+  throw new Error('this device kept nothing for offline use')
+}
+
 const open = async (page, query) => {
   await page.goto(`${base}/${query}`)
   await page.getByRole('navigation').last().waitFor()
@@ -518,6 +527,47 @@ const journeys = [
     },
   ]),
   {
+    name: 'Without a connection',
+    devices: ['computer', 'phone'],
+    offline: true,
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      const network = (on) => page.context().setOffline(!on)
+      await step('After one visit, Closer opens with the network cut', async () => {
+        await kept(page)
+        await network(false)
+        await page.reload()
+        await page.getByRole('navigation').last().waitFor()
+        await page.getByText('No connection. Closer keeps working.').waitFor()
+        return `the page was loaded again with no network: ${(await ring(page)).split('.').slice(0, 2).join('.')}`
+      })
+      await step('It still reads a sentence and moves the goal', async () => {
+        const rows = await say(page, 'lunch 14 and uber 9.50')
+        expect(rows.map((r) => r.category).join() === 'food,transport', JSON.stringify(rows))
+        await page.getByText('I read it with the simple rules').waitFor()
+        await addAll(page)
+        const seen = await ring(page)
+        expect(seen.includes('$102.07 closer today'), seen)
+        return '«lunch 14 and uber 9.50»: food and transport, $102.07 closer today'
+      })
+      await step('Every tab opens and Closer AI answers with its rules', async () => {
+        for (const name of ['Activity', 'Insights', 'Wealth', 'Goal', 'Today']) {
+          await tab(page, name)
+          await sound(page, `${name} without a connection`)
+        }
+        await ask(page, 'How is my deal going?')
+        const answer = page.getByRole('dialog').getByText(/usual week of food/)
+        await answer.waitFor()
+        return `five tabs; «${(await answer.innerText()).split('.')[0]}.»`
+      })
+      await step('Back online, the notice goes away by itself', async () => {
+        await network(true)
+        await page.getByText('No connection. Closer keeps working.').waitFor({ state: 'detached' })
+        return 'nothing to press'
+      })
+    },
+  },
+  {
     name: 'The architecture page',
     devices: ['computer', 'phone'],
     run: async ({ page, step }) => {
@@ -550,8 +600,10 @@ async function walk(r) {
   if (owner['x-closer-owner']) await context.route(`${base}/api/ai/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...owner } }))
   const page = await context.newPage()
   const errors = []
+  // With the network cut on purpose, the browser notes each request that did not leave.
+  const cut = (text) => r.offline && text.includes('ERR_INTERNET_DISCONNECTED')
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('console', (m) => m.type() === 'error' && !cut(m.text()) && errors.push(m.text()))
   page.on('response', (res) => res.url().startsWith(base) && res.status() >= 400 && errors.push(`${res.status()} ${new URL(res.url()).pathname}`))
   const step = async (title, fn) => {
     const t = Date.now()

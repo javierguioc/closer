@@ -44,7 +44,7 @@ export function Auth({ onBack }: { onBack: () => void }) {
       }
       await startCloud()
     } catch {
-      setError(t.errorGeneric)
+      setError(navigator.onLine ? t.errorGeneric : t.errors.network)
     } finally {
       setBusy(false)
     }

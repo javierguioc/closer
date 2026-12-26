@@ -131,6 +131,12 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: q, snapshot, history }),
+      }).catch(async (e: unknown) => {
+        // No connection: the rules answer from the same numbers, here in the browser.
+        if (!(e instanceof Error) || e.message !== 'network') throw e
+        const { LocalAi } = await import('@/lib/ai/local')
+        const { by, ...reply } = await new LocalAi().agent(q, snapshot, history)
+        return { ...reply, provider: by ?? 'local' }
       })
       setMsgs((all) => [...all, { role: 'agent', text: res.answer, by: res.provider === 'bedrock' || res.provider === 'local' || res.provider === 'app' ? res.provider : undefined, actions: res.actions.map((action) => ({ action, state: 'open' as const })) }])
     } catch (e) {

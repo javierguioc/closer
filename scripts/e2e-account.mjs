@@ -2,7 +2,10 @@
 // person would, comes back on another device and finds everything there. What the demo cannot prove.
 //   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
 //   npm run e2e:account                            today's flow (they take turns by date)
-//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, all
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, all
+//   The commuter loses the connection: that needs the built app, since `next dev` keeps nothing offline
+//   (npm run build with the local backend's two variables, then npm start instead of the dev server:
+//   the local backend only answers to port 3000).
 //   npm run e2e:account -- http://localhost:3001 --shots dir --out docs/proof/e2e-account.md
 // Local stack only: it creates accounts, so it refuses any other address. The password is random,
 // never printed, and every account it made is deleted at the end. Exit code 1 if a check fails.
@@ -266,6 +269,83 @@ const FLOWS = {
         const after = await ring(phone)
         expect(before === after, `«${before}» on the computer, «${after}» on the phone`)
         return after
+      })
+    },
+  },
+  commuter: {
+    who: 'Nora, in English, who logs her day in the subway, with no signal',
+    run: async ({ device, step }) => {
+      const w = WORDS.en
+      const page = await device(PHONE, 'en-US')
+      const network = (on) => page.context().setOffline(!on)
+      let email
+      await step('Creates the account, a goal and an account to pay from', async () => {
+        email = await signUp(page, w, 'en', 'Nora')
+        await page.getByRole('button', { name: /trip of my life/i }).click()
+        await type(page, w.target, '5,000')
+        await type(page, w.saved, '1,000')
+        await type(page, w.income, '3,000')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        await tab(page, w.wealth)
+        await addAccount(page, w, 'Bank', 'checking', '500')
+        await tab(page, w.today)
+        const kept = () => page.evaluate(async () => Boolean(navigator.serviceWorker?.controller) && Boolean(await caches.match('/', { cacheName: 'closer-pages-v1' })))
+        for (let i = 0; !(await kept()); i++) {
+          expect(i < 60, 'nothing was kept for offline use: is this the built app?')
+          await page.waitForTimeout(500)
+        }
+        return ring(page)
+      })
+      await step('Loses the signal and logs «lunch 14» and «taxi 9»', async () => {
+        await network(false)
+        await log(page, w, 'lunch 14')
+        await sees(page, '1 change is safe here')
+        await log(page, w, 'taxi 9')
+        await sees(page, '2 changes are safe here')
+        const seen = await ring(page)
+        expect(seen.includes('$77 closer today'), `the ring says «${seen}»`)
+        return seen
+      })
+      await step('Closes the page and opens it again, still with no signal', async () => {
+        await page.reload()
+        const seen = await ring(page)
+        expect(seen.includes('$77 closer today'), `the ring says «${seen}»`)
+        await sees(page, '2 changes are safe here')
+        const bank = same(await wealth(page, w), { Bank: '$477' })
+        return `${seen} ${bank}`
+      })
+      await step('Cannot sign out without a connection, so nothing is lost', async () => {
+        await tab(page, w.goal)
+        await page.getByRole('button', { name: w.signOut, exact: true }).click()
+        return sees(page, 'Signing out needs a connection.')
+      })
+      const computer = await device(COMPUTER, 'en-US')
+      await step('Meanwhile her computer knows nothing of it', async () => {
+        await signIn(computer, w, 'en', email, password)
+        const seen = await ring(computer)
+        expect(seen.includes('$100 closer today'), `the ring says «${seen}»`)
+        return seen
+      })
+      await step('The signal is back: it saves both by itself', async () => {
+        await network(true)
+        return sees(page, 'You are back online: 2 changes saved.')
+      })
+      await step('Her computer shows them, once each', async () => {
+        await computer.reload()
+        const seen = await ring(computer)
+        expect(seen.includes('$77 closer today'), `the ring says «${seen}»`)
+        await tab(computer, w.activity)
+        const lunches = await computer.getByRole('button', { name: /^Edit: lunch/i }).count()
+        expect(lunches === 1, `${lunches} lunches`)
+        return `${seen} One lunch, one taxi.`
+      })
+      await step('Signs out: this phone keeps nothing of hers', async () => {
+        await page.getByRole('button', { name: w.signOut, exact: true }).click()
+        await page.getByRole('button', { name: w.start }).first().waitFor()
+        const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('closer.cloud')))
+        expect(left.length === 0, left.join(', '))
+        return 'no copy and no queue left in the browser'
       })
     },
   },

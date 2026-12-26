@@ -2,18 +2,24 @@
 // Where the user's goal and entries live. One interface, three places:
 //   demo  — Alex's invented data, in memory (judges try it with one click; nothing is sent anywhere)
 //   local — this browser only, for trying Closer without an account or offline development
-//   cloud — Amplify Gen 3: Postgres through the Data API, each row owned by its user (RLS)
+//   cloud — Amplify Gen 3: Postgres through the Data API, each row owned by its user (RLS);
+//           the app reaches it through SyncedStore (sync.ts), which also works without a connection
 import type { Account, Deal, Entry, Goal, QuietDay, StartupProfile } from './types'
 
 export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[]; accounts: Account[]; deals: Deal[] }
 
 export const emptySnapshot = (): Snapshot => ({ goal: null, entries: [], quiet: [], accounts: [], deals: [] })
 
+/** An entry to add; one that brings its own id is added once, however many times it is sent. */
+export type NewEntry = Omit<Entry, 'id'> & { id?: string }
+/** A deal to start, with or without its own id. */
+export type NewDeal = Omit<Deal, 'id'> & { id?: string }
+
 export interface Store {
   readonly mode: 'demo' | 'local' | 'cloud'
   load(): Promise<Snapshot>
   saveGoal(goal: Goal): Promise<Goal>
-  addEntries(entries: Omit<Entry, 'id'>[]): Promise<Entry[]>
+  addEntries(entries: NewEntry[]): Promise<Entry[]>
   deleteEntry(id: string): Promise<void>
   /** Undoes an import: every entry it added, at once. */
   deleteEntries(ids: string[]): Promise<void>
@@ -22,11 +28,11 @@ export interface Store {
   saveAccount(account: Account): Promise<Account>
   deleteAccount(id: string): Promise<void>
   /** Starts a deal of the week; a second one on the same day takes its place. */
-  saveDeal(deal: Omit<Deal, 'id'>): Promise<void>
+  saveDeal(deal: NewDeal): Promise<void>
   deleteDeal(id: string): Promise<void>
 }
 
-const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).toString()
+export const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).toString()
 
 export class MemoryStore implements Store {
   constructor(
@@ -42,9 +48,10 @@ export class MemoryStore implements Store {
     this.save()
     return this.data.goal
   }
-  async addEntries(entries: Omit<Entry, 'id'>[]) {
-    const added = entries.map((e) => ({ ...e, id: uid() }))
-    this.data.entries.push(...added)
+  async addEntries(entries: NewEntry[]) {
+    const added = entries.map((e) => ({ ...e, id: e.id ?? uid() }))
+    const here = new Set(this.data.entries.map((e) => e.id))
+    this.data.entries.push(...added.filter((e) => !here.has(e.id)))
     this.save()
     return added
   }
@@ -83,8 +90,8 @@ export class MemoryStore implements Store {
     )
     this.save()
   }
-  async saveDeal(deal: Omit<Deal, 'id'>) {
-    this.data.deals = [...this.data.deals.filter((d) => d.start !== deal.start), { ...deal, id: uid() }]
+  async saveDeal(deal: NewDeal) {
+    this.data.deals = [...this.data.deals.filter((d) => d.start !== deal.start), { ...deal, id: deal.id ?? uid() }]
     this.save()
   }
   async deleteDeal(id: string) {
@@ -229,7 +236,7 @@ function withoutSource<T extends { source: unknown }>(row: T): Omit<T, 'source'>
   return copy as Omit<T, 'source'>
 }
 
-const toEntry = (e: Omit<Entry, 'id'>) => ({
+const toEntry = (e: NewEntry) => ({
   day: e.date,
   kind: e.kind,
   amount: e.amount,
@@ -241,6 +248,26 @@ const toEntry = (e: Omit<Entry, 'id'>) => ({
   tags: e.tags ?? [],
 })
 
+/** What the Data API answered instead of saving. `retry`: nobody refused it, so it can be sent again. */
+export class CloudError extends Error {
+  constructor(
+    code: string,
+    readonly retry: boolean,
+  ) {
+    super(code)
+  }
+}
+
+type Answer = { error: { code?: string } | null; status?: number }
+
+/** No answer (0), a session to renew (401), too many requests or a server that is down: try later. */
+function failed(res: Answer, fallback: string): CloudError {
+  const s = res.status
+  return new CloudError(res.error?.code || fallback, s === 0 || s === 401 || s === 408 || s === 429 || (s ?? 0) >= 500)
+}
+
+// Every write can be sent twice with the same result (an id chosen here, an upsert, a delete), so a
+// change whose answer was lost with the connection is simply sent again.
 export class CloudStore implements Store {
   readonly mode = 'cloud' as const
   constructor(private readonly db: Backend) {}
@@ -253,7 +280,7 @@ export class CloudStore implements Store {
       this.db.from('accounts').select('id, name, kind, opening_balance').order('created_at').limit(200),
       this.db.from('deals').select('id, start_day, category, usual, week_limit').order('start_day', { ascending: false }).limit(60),
     ])
-    for (const r of [g, e, q, a, d]) if (r.error) throw new Error(r.error.code ?? 'load_failed')
+    for (const r of [g, e, q, a, d]) if (r.error) throw failed(r, 'load_failed')
     return {
       goal: g.data?.[0] ? fromGoal(g.data[0] as GoalRow) : null,
       entries: (e.data as EntryRow[]).map(fromEntry),
@@ -266,28 +293,30 @@ export class CloudStore implements Store {
   async saveGoal(goal: Goal): Promise<Goal> {
     const row = toGoal(goal)
     const res = goal.id
-      ? await this.db.from('goals').update(row).eq('id', goal.id).select()
+      ? await this.db.from('goals').upsert({ id: goal.id, ...row }, { onConflict: 'id' }).select()
       : await this.db.from('goals').insert(row).select()
-    if (res.error || !res.data?.[0]) throw new Error(res.error?.code ?? 'save_failed')
+    if (res.error || !res.data?.[0]) throw failed(res, 'save_failed')
     return fromGoal(res.data[0] as GoalRow)
   }
 
-  async addEntries(entries: Omit<Entry, 'id'>[]): Promise<Entry[]> {
-    const res = await this.db.from('entries').insert(entries.map(toEntry)).select(ENTRY_COLUMNS)
-    if (res.error) throw new Error(res.error.code ?? 'save_failed')
-    return (res.data as EntryRow[]).map(fromEntry)
+  async addEntries(entries: NewEntry[]): Promise<Entry[]> {
+    const added = entries.map((e) => ({ ...e, id: e.id ?? uid() }))
+    const rows = added.map((e) => ({ id: e.id, ...toEntry(e) }))
+    const res = await this.db.from('entries').upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
+    if (res.error) throw failed(res, 'save_failed')
+    return added
   }
 
   async deleteEntry(id: string) {
     const res = await this.db.from('entries').delete().eq('id', id)
-    if (res.error) throw new Error(res.error.code ?? 'delete_failed')
+    if (res.error) throw failed(res, 'delete_failed')
   }
 
   async deleteEntries(ids: string[]) {
     // The ids travel in the address of the request, so a long import goes in parts.
     for (let i = 0; i < ids.length; i += 100) {
       const res = await this.db.from('entries').delete().in('id', ids.slice(i, i + 100))
-      if (res.error) throw new Error(res.error.code ?? 'delete_failed')
+      if (res.error) throw failed(res, 'delete_failed')
     }
   }
 
@@ -296,37 +325,37 @@ export class CloudStore implements Store {
       .from('entries')
       .update(withoutSource(toEntry(entry)))
       .eq('id', entry.id)
-    if (res.error) throw new Error(res.error.code ?? 'update_failed')
+    if (res.error) throw failed(res, 'update_failed')
   }
 
   async addQuiet(date: string) {
     const res = await this.db.from('quiet_days').upsert({ day: date }, { onConflict: 'owner_id,day' })
-    if (res.error) throw new Error(res.error.code ?? 'save_failed')
+    if (res.error) throw failed(res, 'save_failed')
   }
 
   async saveAccount(account: Account): Promise<Account> {
     const row = { name: account.name, kind: account.kind, opening_balance: account.openingBalance }
     const res = account.id
-      ? await this.db.from('accounts').update(row).eq('id', account.id).select('id, name, kind, opening_balance')
+      ? await this.db.from('accounts').upsert({ id: account.id, ...row }, { onConflict: 'id' }).select('id, name, kind, opening_balance')
       : await this.db.from('accounts').insert(row).select('id, name, kind, opening_balance')
-    if (res.error || !res.data?.[0]) throw new Error(res.error?.code ?? 'save_failed')
+    if (res.error || !res.data?.[0]) throw failed(res, 'save_failed')
     return fromAccount(res.data[0] as AccountRow)
   }
 
   async deleteAccount(id: string) {
     // The foreign keys set the entries' account to null: they stay and keep counting for the goal.
     const res = await this.db.from('accounts').delete().eq('id', id)
-    if (res.error) throw new Error(res.error.code ?? 'delete_failed')
+    if (res.error) throw failed(res, 'delete_failed')
   }
 
-  async saveDeal(deal: Omit<Deal, 'id'>) {
-    const row = { start_day: deal.start, category: deal.category, usual: deal.usual, week_limit: deal.limit }
+  async saveDeal(deal: NewDeal) {
+    const row = { ...(deal.id ? { id: deal.id } : {}), start_day: deal.start, category: deal.category, usual: deal.usual, week_limit: deal.limit }
     const res = await this.db.from('deals').upsert(row, { onConflict: 'owner_id,start_day' })
-    if (res.error) throw new Error(res.error.code ?? 'save_failed')
+    if (res.error) throw failed(res, 'save_failed')
   }
 
   async deleteDeal(id: string) {
     const res = await this.db.from('deals').delete().eq('id', id)
-    if (res.error) throw new Error(res.error.code ?? 'delete_failed')
+    if (res.error) throw failed(res, 'delete_failed')
   }
 }

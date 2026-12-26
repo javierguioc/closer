@@ -255,31 +255,32 @@ describe('CloudStore', () => {
     ])
   })
 
-  it('saveGoal updates a goal with an id, by id, never sending the id in the row', async () => {
-    const { store, calls } = fakeDb({ 'goals:update': { data: [{ ...goalRow, title: 'Bigger' }] } })
+  it('saveGoal sends a goal with an id as an upsert, so sending it twice changes nothing', async () => {
+    const { store, calls } = fakeDb({ 'goals:upsert': { data: [{ ...goalRow, title: 'Bigger' }] } })
     const saved = await store.saveGoal({ ...goal, id: 'g-1', title: 'Bigger', targetDate: '2030-01-01' })
     expect(saved.title).toBe('Bigger')
     const [op, row] = calls[0].ops[0] as [string, Record<string, unknown>]
-    expect(op).toBe('update')
-    expect(row).not.toHaveProperty('id')
+    expect(op).toBe('upsert')
+    expect(row.id).toBe('g-1')
     expect(row.target_date).toBe('2030-01-01')
-    expect(calls[0].ops.slice(1)).toEqual([['eq', 'id', 'g-1'], ['select']])
+    expect(calls[0].ops[0][2]).toEqual({ onConflict: 'id' })
+    expect(calls[0].ops.slice(1)).toEqual([['select']])
   })
 
   it('saveGoal throws when nothing comes back or on an error', async () => {
     await expect(fakeDb({ 'goals:insert': { data: [] } }).store.saveGoal(goal)).rejects.toThrow('save_failed')
-    await expect(fakeDb({ 'goals:update': { error: { code: 'PGRST301' } } }).store.saveGoal({ ...goal, id: 'g' })).rejects.toThrow('PGRST301')
+    await expect(fakeDb({ 'goals:upsert': { error: { code: 'PGRST301' } } }).store.saveGoal({ ...goal, id: 'g' })).rejects.toThrow('PGRST301')
   })
 
-  it('addEntries sends day instead of date and maps the rows back', async () => {
-    const { store, calls } = fakeDb({ 'entries:insert': { data: [entryRow] } })
-    const added = await store.addEntries([entry({ date: '2026-12-03', amount: 25_000.5, note: 'almuerzo', source: 'text' })])
-    expect(added).toEqual([{ id: 'e-1', date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }])
-    expect(calls[0].ops[0]).toEqual([
-      'insert',
-      [{ day: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text', account_id: null, to_account_id: null, tags: [] }],
-    ])
-    await expect(fakeDb({ 'entries:insert': { error: { code: '23514' } } }).store.addEntries([entry()])).rejects.toThrow('23514')
+  it('addEntries sends day instead of date, with an id of its own, once however often it is sent', async () => {
+    const { store, calls } = fakeDb({})
+    const added = await store.addEntries([entry({ date: '2026-12-03', amount: 25_000.5, note: 'almuerzo', source: 'text' }), { ...entry(), id: 'e-2' }])
+    expect(added[1].id).toBe('e-2')
+    expect(added[0].id).toMatch(/^[0-9a-f-]{36}$/)
+    expect(added.slice(0, 1)).toEqual([{ id: added[0].id, date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }])
+    expect((calls[0].ops[0][1] as unknown[]).slice(0, 1)).toEqual([{ id: added[0].id, day: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text', account_id: null, to_account_id: null, tags: [] }])
+    expect([calls[0].ops[0][0], calls[0].ops[0][2]]).toEqual(['upsert', { onConflict: 'id', ignoreDuplicates: true }])
+    await expect(fakeDb({ 'entries:upsert': { error: { code: '23514' } } }).store.addEntries([entry()])).rejects.toThrow('23514')
   })
 
   it('updateEntry and deleteEntry target the row by id', async () => {
@@ -374,7 +375,7 @@ describe('CloudStore accounts', () => {
   })
 
   it('addEntries sends the destination only for transfers, and the labels', async () => {
-    const { store, calls } = fakeDb({ 'entries:insert': { data: [] } })
+    const { store, calls } = fakeDb({})
     await store.addEntries([
       entry({ kind: 'transfer', category: 'transfer', accountId: 'a-1', toAccountId: 'a-2' }),
       entry({ accountId: 'a-1', toAccountId: 'a-2', tags: ['work'] }),
@@ -384,14 +385,14 @@ describe('CloudStore accounts', () => {
     expect(rows[1]).toMatchObject({ kind: 'expense', account_id: 'a-1', to_account_id: null, tags: ['work'] })
   })
 
-  it('saveAccount inserts without an id and updates by id; deleteAccount deletes by id', async () => {
+  it('saveAccount inserts without an id and upserts with one; deleteAccount deletes by id', async () => {
     const row = { id: 'a-1', name: 'Card', kind: 'credit', opening_balance: -400 }
     const ins = fakeDb({ 'accounts:insert': { data: [row] } })
     expect(await ins.store.saveAccount({ id: '', name: 'Card', kind: 'credit', openingBalance: -400 })).toEqual({ id: 'a-1', name: 'Card', kind: 'credit', openingBalance: -400 })
     expect(ins.calls[0].ops[0]).toEqual(['insert', { name: 'Card', kind: 'credit', opening_balance: -400 }])
-    const upd = fakeDb({ 'accounts:update': { data: [row] } })
+    const upd = fakeDb({ 'accounts:upsert': { data: [row] } })
     await upd.store.saveAccount({ id: 'a-1', name: 'Card', kind: 'credit', openingBalance: -400 })
-    expect(upd.calls[0].ops.slice(0, 2)).toEqual([['update', { name: 'Card', kind: 'credit', opening_balance: -400 }], ['eq', 'id', 'a-1']])
+    expect(upd.calls[0].ops[0]).toEqual(['upsert', { id: 'a-1', name: 'Card', kind: 'credit', opening_balance: -400 }, { onConflict: 'id' }])
     const del = fakeDb({})
     await del.store.deleteAccount('a-1')
     expect(del.calls[0]).toEqual({ table: 'accounts', ops: [['delete'], ['eq', 'id', 'a-1']] })

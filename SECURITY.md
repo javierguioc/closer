@@ -12,6 +12,9 @@ of your own are enough.
 
 - **Owner-only rows.** Every table has row-level security, and a trigger refuses entries that point at
   someone else's account ([`migrations/`](migrations)). `npm run check:rls` signs up two test users on a running backend and checks that each sees only its own.
+- **On your device.** To work without a connection, the browser keeps a copy of your own data and the changes
+  that wait ([`sync.ts`](src/lib/sync.ts)). Signing out deletes both, the service worker never stores money data,
+  and changes are only sent with the session of the person who made them.
 - **No bank, no real money.** Closer never asks for a bank login and never moves money. A bank's CSV is
   read in the browser and never uploaded.
 - **The model can only propose.** The server validates every action it returns, and the person confirms.
