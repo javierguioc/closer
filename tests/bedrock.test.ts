@@ -87,7 +87,7 @@ describe('BedrockAi.parse', () => {
     const out = await ai.parse('almuerzo 25 mil y uber 12k', 'es', [])
     expect(out).toEqual([
       { amount: 25_000, note: 'almuerzo', kind: 'expense', category: 'food', confidence: 0.95 },
-      { amount: 12_000, note: 'uber', kind: 'expense', category: 'other', confidence: 0.99 },
+      { amount: 12_000, note: 'uber', kind: 'expense', category: 'transport', confidence: 0.99 },
     ])
   })
 

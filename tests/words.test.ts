@@ -52,6 +52,9 @@ describe('amounts as written', () => {
     expect(asWritten([85_000], 'tacos 85 pesos')).toEqual([85])
     expect(asWritten([12, 12_000], 'uber 12 y almuerzo 12.000')).toEqual([12, 12_000])
     expect(asWritten([60], 'three books at 20')).toEqual([60])
+    expect(asWritten([11], 'split dinner w sam, my half was 22')).toEqual([22])
+    expect(asWritten([20_000], 'la mitad de 40 mil del taxi')).toEqual([20_000])
+    expect(asWritten([20], 'split 40 with sam')).toEqual([20])
   })
   it('multiplies a price per unit', () => {
     expect(eachTotal('2 empanadas a 2500 cada una')?.value).toBe(5000)
@@ -74,6 +77,10 @@ describe('both engines', () => {
   })
   it('Bedrock: the rent keeps its zeros', async () => {
     expect(await modelSays({ amount: 1350, note: 'Arriendo', category: 'home' }).parse('ps pagué el arriendo 1.350.000', 'es', [])).toMatchObject([{ kind: 'expense', category: 'home', amount: 1_350_000 }])
+  })
+  it('Bedrock: a word the app knows answers when the model says «other»', async () => {
+    expect(await modelSays({ amount: 15.99, note: 'Netflix' }).parse('netflix 15.99', 'en', [])).toMatchObject([{ category: 'fun' }])
+    expect(await modelSays({ amount: 9, note: 'Something' }).parse('something 9', 'en', [])).toMatchObject([{ category: 'other' }])
   })
   it('the rules', async () => {
     const ai = new LocalAi()

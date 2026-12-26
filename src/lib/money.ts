@@ -43,6 +43,8 @@ export function parseAmounts(text: string): Amount[] {
 
 /** «2 empanadas a 2500 cada una», «2 coffees at 4 each»: how many, times the price of one. */
 const EACH = /(?<![\p{L}\p{N}_.,])(\d{1,3})\s+(?:(?!(?:y|and|plus|mil|k|lucas|pesos|dollars|bucks)\s)\p{L}+\s+){1,4}$/iu
+/** «La mitad de 40 mil» is 20: here the model is right to divide. */
+const PART_OF = /mitad de|half of|entre (?:dos|tres|cuatro|\d)|split\s+\$?\d|\d\s*%/i
 const EACH_ONE = /^\s*(?:cada\s+un[oa]|c\/u|each|apiece)(?![\p{L}])/iu
 export function eachTotal(text: string): Amount | null {
   for (const price of parseAmounts(text)) {
@@ -56,11 +58,14 @@ export function eachTotal(text: string): Amount | null {
 /**
  * Amounts a model read, held against the ones in the sentence. A model may drop zeros: Nova read the
  * rent in «arriendo 1.350.000» as 1,350. An amount nobody wrote, that is one of the written ones by
- * a factor of a thousand or a million, becomes the written one.
+ * a factor of a thousand or a million, becomes the written one. So does a smaller one when the
+ * sentence has a single amount: in «my half was 22» the model halved again.
  */
 export function asWritten(amounts: number[], text: string): number[] {
   const total = eachTotal(text)
   const said = [...parseAmounts(text).map((a) => a.value), ...(total ? [total.value] : [])]
+  const halved = amounts.length === 1 && said.length === 1 && amounts[0] < said[0] && !PART_OF.test(text)
+  if (halved) return said
   return amounts.map((n) => {
     if (said.includes(n)) return n
     return said.find((v) => [1e3, 1e6].some((f) => Math.abs(v - n * f) < 0.005 || Math.abs(v * f - n) < 0.005)) ?? n

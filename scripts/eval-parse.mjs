@@ -115,9 +115,33 @@ const MESSY_HELDOUT = [
   ['earned 80 babysitting', 'en', [[80, 'income', 'income']]],
   ['nothing today', 'en', []],
 ]
+// A third set, written once every fix was in and before its first run: the honest score (--fresh).
+const FRESH = [
+  ['me comi una hamburguesa 28 mil', 'es', [[28000, 'food']]],
+  ['llené el tanque 120.000', 'es', [[120000, 'transport']]],
+  ['me entró la quincena 1.900.000', 'es', [[1900000, 'income', 'income']]],
+  ['cobré el arriendo del apto 1.100.000', 'es', [[1100000, 'income', 'income']]],
+  ['5 pasajes a 3.200 cada uno', 'es', [[16000, 'transport']]],
+  ['corte de pelo 30 lucas', 'es', [[30000, 'other']]],
+  ['la muela me salió en 250 mil', 'es', [[250000, 'health']]],
+  ['audifonos nuevos 180mil', 'es', [[180000, 'shopping']]],
+  ['recarga del cel 20 mil', 'es', [[20000, 'bills']]],
+  ['envié 80 mil a mi abuela', 'es', [[80000, 'giving']]],
+  ['arrendo 950 mil y mercdo 210 mil', 'es', [[950000, 'home'], [210000, 'food']]],
+  ['ya casi llego?', 'es', []],
+  ['grabbed tacos w the guys 18.40', 'en', [[18.4, 'food']]],
+  ['train tix 27', 'en', [[27, 'transport']]],
+  ['sold some old books 35', 'en', [[35, 'income', 'income']]],
+  ['tax refund came in 640', 'en', [[640, 'income', 'income']]],
+  ['hulu 9.99 n phone bill 45', 'en', [[9.99, 'fun'], [45, 'bills']]],
+  ['3 t shirts at 15 each', 'en', [[45, 'shopping']]],
+  ['antibiotics 22', 'en', [[22, 'health']]],
+  ['no spending today!', 'en', []],
+]
 const heldout = args.includes('--heldout')
 const messy = args.includes('--messy')
-const RUN = messy ? (heldout ? MESSY_HELDOUT : MESSY) : heldout ? HELDOUT : SET
+const fresh = args.includes('--fresh')
+const RUN = fresh ? FRESH : messy ? (heldout ? MESSY_HELDOUT : MESSY) : heldout ? HELDOUT : SET
 
 // --history sends what a real user's app sends: their own past notes and categories (the demo's
 // Alex, plus a few Spanish ones). It checks that the memory, which overrules the model when it
@@ -189,9 +213,9 @@ console.log(`\n${summary.join('\n')}`)
 
 if (out) {
   const day = new Date().toISOString().slice(0, 10)
-  const md = `# Evaluation: words → entries${messy ? ', the way people type' : ''}${heldout ? ', held-out set' : ''}${history ? ', with a user’s history' : ''} (${day})
+  const md = `# Evaluation: words → entries${messy || fresh ? ', the way people type' : ''}${heldout || fresh ? ', held-out set' : ''}${history ? ', with a user’s history' : ''} (${day})
 
-\`node scripts/eval-parse.mjs ${base}${messy ? ' --messy' : ''}${heldout ? ' --heldout' : ''}${history ? ' --history' : ''} --out ${out}\` sent ${RUN.length} labelled sentences (${items} expenses
+\`node scripts/eval-parse.mjs ${base}${fresh ? ' --fresh' : ''}${messy ? ' --messy' : ''}${heldout ? ' --heldout' : ''}${history ? ' --history' : ''} --out ${out}\` sent ${RUN.length} labelled sentences (${items} expenses
 and incomes, English and Spanish, with money words such as *25 mil*, *12k*, *40 lucas* and *1,5
 millones*) to ${/localhost/.test(base) ? 'a local server running the same code with the same Bedrock model (the live app\'s demo allowance for the day was used up), at its' : 'the live app\'s'} \`/api/ai/parse\`, the way the demo does, with ${history ? 'a user’s past entries' : 'no past entries'} to learn
 from. An entry counts as right when its amount matches to the cent, its kind (expense or income)
