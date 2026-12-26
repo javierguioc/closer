@@ -43,11 +43,12 @@ try {
   const entry = await a.from('entries').insert({ day: today, kind: 'expense', amount: 12.5, category: 'food', note: 'lunch', source: 'manual' }).select()
   const quiet = await a.from('quiet_days').upsert({ day: today }, { onConflict: 'owner_id,day' }).select()
   const account = await a.from('accounts').insert({ name: 'Only A', kind: 'checking', opening_balance: 100 }).select()
-  for (const [name, r] of [['goals', goal], ['entries', entry], ['quiet_days', quiet], ['accounts', account]]) {
+  const deal = await a.from('deals').insert({ start_day: today, category: 'food', usual: 100, week_limit: 80 }).select()
+  for (const [name, r] of [['goals', goal], ['entries', entry], ['quiet_days', quiet], ['accounts', account], ['deals', deal]]) {
     if (r.error) throw new Error(`insert ${name}: ${r.error.code} ${r.error.message}`)
   }
 
-  for (const table of ['goals', 'entries', 'quiet_days', 'accounts']) {
+  for (const table of ['goals', 'entries', 'quiet_days', 'accounts', 'deals']) {
     const own = (await a.from(table).select('*')).data?.length ?? 0
     const other = (await b.from(table).select('*')).data?.length ?? 0
     const nobody = (await anon.from(table).select('*')).data?.length ?? 0
@@ -68,6 +69,11 @@ try {
   const bad = await a.from('entries').insert({ day: today, kind: 'expense', amount: -5, category: 'food' }).select()
   ok &&= Boolean(bad.error)
   console.log('negative amount', bad.error ? 'refused OK' : 'FAIL')
+
+  const easy = await a.from('deals').insert({ start_day: '2020-01-01', category: 'food', usual: 100, week_limit: 100 }).select()
+  const rent = await a.from('deals').insert({ start_day: '2020-01-01', category: 'home', usual: 100, week_limit: 80 }).select()
+  ok &&= Boolean(easy.error) && Boolean(rent.error)
+  console.log('deal with no cut, deal on rent', easy.error && rent.error ? 'refused OK' : 'FAIL')
 
   // B cannot point its own entry at A's account, nor see A's account through a transfer.
   const own = await b.from('accounts').insert({ name: 'B', kind: 'cash', opening_balance: 0 }).select()
@@ -91,6 +97,7 @@ try {
   await a.from('accounts').delete().eq('id', account.data[0].id)
   await a.from('goals').delete().eq('id', goal.data[0].id)
   await a.from('quiet_days').delete().eq('day', today)
+  await a.from('deals').delete().eq('id', deal.data[0].id)
 } finally {
   if (local) {
     for (const email of emails) {

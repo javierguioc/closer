@@ -1,11 +1,11 @@
 // What the agent may propose, checked before the user ever sees it: accounts must be the user's
 // own, amounts finite and sane, categories and kinds from the list. Anything else is dropped, so
 // a confused (or manipulated) model can at worst propose nothing.
-import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category } from '../types'
+import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category, type DealCategory } from '../types'
 import { formatMoney, parseAmounts } from '../money'
 import { CATEGORY_META } from '../categories'
 import { words } from '../words'
-import type { AgentAction, Snapshot } from './port'
+import type { AgentAction, AgentReply, Snapshot } from './port'
 
 const TABS = new Set(['home', 'log', 'insights', 'wealth', 'goal'])
 const KINDS = new Set<string>(ACCOUNT_KINDS)
@@ -228,6 +228,46 @@ export function recurringFacts(message: string, s: Snapshot): string | null {
   return es
     ? `Tus pagos que se repiten suman ${m(total)} al mes (${m(total * 12)} al año): ${list}${more}.${cut ? ` Solo ${cut.note} suma ${m(cut.monthly * 12)} al año.` : ''} En Hoy puedes marcar los que cancelarías y ver qué cambia.`
     : `Your repeating payments add up to ${m(total)} a month (${m(total * 12)} a year): ${list}${more}.${cut ? ` ${cut.note} alone is ${m(cut.monthly * 12)} a year.` : ''} On Today you can tick the ones you’d cancel and see what changes.`
+}
+
+const DEAL = /\b(deals?|challenge|tratos?|reto|desaf[ií]o)\b|\bspend(ing)? less\b|\bgast(ar|e|o|amos|emos) menos\b/i
+const DEAL_WORDS: [DealCategory, RegExp][] = [
+  ['food', /\b(food|eating|meals?|lunch(es)?|restaurants?|groceries|comidas?|comer|almuerzos?|restaurantes?|mercado)\b/i],
+  ['transport', /\b(transport|rides?|uber|taxis?|gas|transportes?|gasolina)\b/i],
+  ['shopping', /\b(shopping|clothes|compras|ropa)\b/i],
+  ['fun', /\b(fun|going out|entertainment|diversi[oó]n|salidas?|rumba)\b/i],
+]
+/** «Give me a deal for this week», «how is my deal going?»: the app's rules set every figure of a deal
+ *  and read its result from the entries, so they answer, and no model does. The user confirms it. */
+export function dealReply(message: string, s: Snapshot): AgentReply | null {
+  if (!s.deal || s.mode === 'startup' || !DEAL.test(message) || parseAmounts(message).length) return null
+  const es = s.lang === 'es'
+  const m = (n: number) => formatMoney(n, s.currency, s.lang)
+  const name = (c: DealCategory) => CATEGORY_META[c][s.lang].toLowerCase()
+  const { active, last, offers } = s.deal
+  if (active) {
+    const where = es ? `Llevas ${m(active.spent)} de ${m(active.limit)} en ${name(active.category)}.` : `You’re at ${m(active.spent)} of ${m(active.limit)} in ${name(active.category)}.`
+    const rest = active.left < 0
+      ? es ? `Te pasaste por ${m(-active.left)}; el próximo trato pedirá menos.` : `That’s ${m(-active.left)} past the deal; the next one will ask for less.`
+      : es ? `Te quedan ${m(active.left)} y ${active.daysLeft} ${active.daysLeft === 1 ? 'día' : 'días'}, contando hoy.` : `You have ${m(active.left)} and ${active.daysLeft} ${active.daysLeft === 1 ? 'day' : 'days'} left, today included.`
+    return { answer: `${where} ${rest}`, actions: [], by: 'app' }
+  }
+  const before = !last || last.state === 'unclear' ? ''
+    : last.state === 'kept' ? (es ? `Cumpliste el último: ${m(last.spent)} de ${m(last.limit)} en ${name(last.category)}. ` : `You kept the last one: ${m(last.spent)} of ${m(last.limit)} in ${name(last.category)}. `)
+    : es ? `El último no se dio: ${m(last.spent)} de ${m(last.limit)} en ${name(last.category)}. ` : `The last one didn’t work out: ${m(last.spent)} of ${m(last.limit)} in ${name(last.category)}. `
+  const asked = DEAL_WORDS.find(([, words]) => words.test(message))?.[0]
+  const offer = offers.find((o) => o.category === asked) ?? offers[0]
+  if (!offer) {
+    return { answer: `${before}${es ? 'Todavía no puedo proponerte uno: necesito dos semanas de movimientos para saber cuánto gastas en una semana normal.' : 'I can’t offer you one yet: I need two weeks of entries to know what a usual week looks like.'}`, actions: [], by: 'app' }
+  }
+  const sooner = offer.sooner > 1 ? (es ? ` Con todas las semanas así, llegas ${offer.sooner} días antes.` : ` Every week like that, and you arrive ${offer.sooner} days earlier.`) : ''
+  return {
+    answer: es
+      ? `${before}Una semana normal de ${name(offer.category)} te cuesta ${m(offer.usual)}. El trato: que esta no pase de ${m(offer.limit)}.${sooner} Yo la sigo y te digo cómo vas.`
+      : `${before}A usual week of ${name(offer.category)} costs you ${m(offer.usual)}. The deal: keep this one to ${m(offer.limit)}.${sooner} I’ll follow it and tell you how it goes.`,
+    actions: [{ type: 'start_deal', category: offer.category, usual: offer.usual, limit: offer.limit }],
+    by: 'app',
+  }
 }
 
 const RUNWAY = /\b(runway|burn\w*|cuts?|cutting|recort\w*|quema\w*|pista)\b/i

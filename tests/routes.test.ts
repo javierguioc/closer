@@ -355,6 +355,11 @@ describe('POST /api/ai/agent', () => {
           ],
           netWorth: { assets: '6200', net: 6_200, cryptoShare: 7 },
           tags: ['work', 3, 'T'.repeat(40)],
+          deal: {
+            active: { category: 'rent', limit: 1 },
+            last: { category: 'food', limit: 90, spent: 80, state: 'kept', note: 'dropped' },
+            offers: [{ category: 'fun', usual: 44, limit: 34, sooner: 'x', url: 'dropped' }, { category: 'food', usual: 10, limit: 20 }, { category: 'home', usual: 9, limit: 1 }, null],
+          },
           recurring: [{ note: 'R'.repeat(90), monthly: 12, optional: 'yes', iban: 'XX00' }, { note: 5, monthly: 1 }, null, { note: 'TV', monthly: 'x', optional: true }],
         },
       }),
@@ -393,6 +398,7 @@ describe('POST /api/ai/agent', () => {
       accounts: [{ id: 'a1', name: 'C'.repeat(40), kind: 'checking', balance: 1_200 }],
       netWorth: { assets: 0, debts: 0, net: 6_200, liquid: 0, invested: 0, crypto: 0, cryptoShare: 1 },
       tags: ['work', 'T'.repeat(24)],
+      deal: { last: { category: 'food', limit: 90, spent: 80, state: 'kept' }, offers: [{ category: 'fun', usual: 44, limit: 34, sooner: 0 }] },
       recurring: [
         { note: 'R'.repeat(60), monthly: 12, optional: false },
         { note: 'TV', monthly: 0, optional: true },
@@ -435,6 +441,12 @@ describe('POST /api/ai/agent', () => {
     expect((agentSpy.mock.calls[1][1] as Snapshot).members).toEqual(['Ana', 'Leo'])
     await agent(json({ message: 'hi', snapshot: { ...snapshot, mode: 'galaxy' } }))
     expect((agentSpy.mock.calls[2][1] as Snapshot).mode).toBe('personal')
+  })
+
+  it('says when Closer worked the answer out and no model was asked', async () => {
+    useAi({ name: 'bedrock', agent: vi.fn().mockResolvedValue({ answer: 'You kept it.', actions: [], by: 'app' }) })
+    const { agent } = await routes()
+    expect(await (await agent(json({ message: 'my deal?', snapshot }))).json()).toEqual({ answer: 'You kept it.', actions: [], provider: 'app' })
   })
 
   it('falls back to the local agent when the provider throws', async () => {

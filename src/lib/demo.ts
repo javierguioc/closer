@@ -4,16 +4,17 @@
 // the card, market moves, and a few labels. Seeded, so the demo looks the same every time; dated
 // relative to today, so it always looks alive, with the same figures on any day.
 import { addDays, isoDay } from './dates'
+import { dealOffers } from './deal'
 import { shortcut } from './forecast'
 import { dailyAllowance, everydaySpentOn, FIXED_CATEGORIES, netSeries, progress, streak } from './progress'
-import type { Account, Entry, Goal, QuietDay } from './types'
+import type { Account, Deal, Entry, Goal, QuietDay } from './types'
 
 const DAYS = 74
 
 export function demoData(
   today = isoDay(new Date()),
   lang: 'en' | 'es' = 'en',
-): { goal: Goal; entries: Entry[]; quiet: QuietDay[]; accounts: Account[] } {
+): { goal: Goal; entries: Entry[]; quiet: QuietDay[]; accounts: Account[]; deals: Deal[] } {
   const goal: Goal = {
     id: 'demo-goal',
     kind: 'home',
@@ -113,7 +114,12 @@ export function demoData(
   for (let m = 0; m * 30 + 1 < DAYS; m++) {
     real.push({ id: `demo-pay-${m}`, date: addDays(goal.startDate, m * 30 + 1), note: es ? 'Nómina' : 'Paycheck', amount: 4_800, category: 'adjustment', kind: 'adjustment', source: 'demo', accountId: 'acc-checking' })
   }
-  return { goal, entries: real.sort((a, b) => a.date.localeCompare(b.date)), quiet, accounts }
+  // The deal Alex accepted ten days ago, exactly as Closer would have offered it that day: it ended kept,
+  // so whoever opens the demo sees how one ends and can accept the next.
+  const start = addDays(today, -10)
+  const offer = dealOffers(real.filter((e) => e.date < start), start).find((o) => o.category === 'transport')
+  const deals: Deal[] = offer ? [{ id: 'demo-deal', start, ...offer }] : []
+  return { goal, entries: real.sort((a, b) => a.date.localeCompare(b.date)), quiet, accounts, deals }
 }
 
 // Alex speaks the user's language: the same invented month, in Spanish.
@@ -265,7 +271,7 @@ function startupDemo(today: string, lang: 'en' | 'es'): DemoData {
     // MRR lands in the operating account; it is the goal's monthly income, so a value update here.
     if (i % 30 === 0) push(date, es ? 'Ingresos recurrentes (MRR)' : 'Recurring revenue (MRR)', 26_400, 'adjustment', 'adjustment', 'acc-op')
   }
-  return { goal, entries, quiet: [], accounts }
+  return { goal, entries, quiet: [], accounts, deals: [] }
 }
 
 /** What the landing's example card shows: Alex's own ring, today, streak and arrival year, so the

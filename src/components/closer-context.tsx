@@ -7,6 +7,7 @@ import { netWorth, type NetWorth } from '@/lib/accounts'
 import { MODE_KEY } from '@/lib/boot'
 import { demoFor, isoToday, type DemoPersona } from '@/lib/demo'
 import { addDays } from '@/lib/dates'
+import { dealBoard, type DealBoard, type DealOffer } from '@/lib/deal'
 import { forecast, type Forecast } from '@/lib/forecast'
 import { DICTS, type Dict, type Lang } from '@/lib/i18n'
 import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress } from '@/lib/progress'
@@ -41,6 +42,8 @@ type Derived = {
   tips: Tip[]
   /** Payments that repeat, found in the entries, the biggest per month first. */
   recurring: Recurring[]
+  /** The deal of the week: the one running, how the last ended, the next to offer (null for a startup). */
+  deal: DealBoard | null
 }
 
 type Ctx = {
@@ -67,6 +70,9 @@ type Ctx = {
   markQuiet: () => Promise<void>
   saveAccount: (a: Account) => Promise<Account | null>
   deleteAccount: (id: string) => Promise<void>
+  /** Starts a deal of the week today. */
+  startDeal: (offer: DealOffer) => Promise<void>
+  dropDeal: (id: string) => Promise<void>
   celebrate: { kind: 'milestone' | 'streak'; value: number } | null
   clearCelebrate: () => void
 }
@@ -183,6 +189,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
         big: [...recent].sort((a, b) => b.amount - a.amount).slice(0, 3).map((e) => ({ note: e.note, amount: e.amount })),
       },
       recurring: recurring(data.entries, today),
+      deal: goalMode(goal) === 'startup' ? null : dealBoard({ deals: data.deals, entries: data.entries, quiet: data.quiet, today, series, remaining: p.remaining }),
       ...modeDerived(goal, data, today, p, series, lang),
     }
   }, [data, today, lang])
@@ -250,6 +257,8 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       return saved
     },
     deleteAccount: (id) => mutate((s) => s.deleteAccount(id)),
+    startDeal: (offer) => mutate((s) => s.saveDeal({ start: today, category: offer.category, usual: offer.usual, limit: offer.limit })),
+    dropDeal: (id) => mutate((s) => s.deleteDeal(id)),
     celebrate,
     clearCelebrate: () => setCelebrate(null),
   }

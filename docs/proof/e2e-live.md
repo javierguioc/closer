@@ -1,11 +1,11 @@
 # End to end on the live app (2026-12-26)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-25 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+27 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**77 of 77 checks passed**, in 22 s.
+**85 of 85 checks passed**, in 23 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -44,6 +44,14 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | Confirm moves exactly $200, net worth stays | ✅ | Everyday checking −$200, House fund savings +$200 |
 | Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| The deal of the week | computer | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
+| The deal of the week | computer | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |
+| The deal of the week | computer | Closer AI reads the same deal | ✅ | «You’re at $38.53 of $90 in food. You have $51.47 and 7 days left, today included.» |
+| The deal of the week | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| The deal of the week | phone | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
+| The deal of the week | phone | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |
+| The deal of the week | phone | Closer AI reads the same deal | ✅ | «You’re at $38.53 of $90 in food. You have $51.47 and 7 days left, today included.» |
+| The deal of the week | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | What repeats every month | computer | It is found in the entries, with nothing to set up | ✅ | $1,318 a month: rent, internet, TV streaming, a music plan |
 | What repeats every month | computer | Ticking two shows the money and the days they cost | ✅ | $29 a month back, $348 a year, 6 days earlier |
 | What repeats every month | computer | Closer AI gives the same total | ✅ | $1,318 a month, as on screen |
@@ -68,15 +76,15 @@ expense does to today), not only that a page loads.
 | A startup | computer | The AI CFO answers with those same figures | ✅ | «… = 14.8 months», and what each 10 % cut buys |
 | A startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
-| In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en el éxito |
+| In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en el Éxito |
 | In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 166 controls |
+| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 169 controls |
 | Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 166 controls |
+| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 169 controls |
 | Every screen of Alex | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 174 controls |
+| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 177 controls |
 | Every screen of the family | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 174 controls |
+| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 177 controls |
 | Every screen of the family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
 | Every screen of the startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |

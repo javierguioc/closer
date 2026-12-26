@@ -151,6 +151,13 @@ export type Account = {
 /** A day with no spending that the user marked on purpose: it keeps the streak alive. */
 export type QuietDay = { date: string }
 
+/** The everyday categories a deal of the week can be about. */
+export type DealCategory = 'food' | 'transport' | 'shopping' | 'fun'
+
+/** «The deal of the week» the user accepted: up to `limit` in one category, for seven days from
+ * `start`, against a usual week of `usual`. Whether it was kept is read from the entries. */
+export type Deal = { id: string; start: string; category: DealCategory; usual: number; limit: number }
+
 /** What the AI reads back from words or a photo, before the user confirms it. */
 export type ParsedEntry = {
   amount: number

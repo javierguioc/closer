@@ -27,13 +27,13 @@ const entry = (over: Partial<Entry> = {}): Omit<Entry, 'id'> => ({
   ...over,
 })
 
-const empty = (): Snapshot => ({ goal: null, entries: [], quiet: [], accounts: [] })
+const empty = (): Snapshot => ({ goal: null, entries: [], quiet: [], accounts: [], deals: [] })
 
 // ---- memory ----------------------------------------------------------------------------------
 
 describe('MemoryStore', () => {
   it('load returns a copy: changing it does not change the store', async () => {
-    const store = new MemoryStore('demo', { goal: { ...goal, id: 'g' }, entries: [], quiet: [], accounts: [] })
+    const store = new MemoryStore('demo', { goal: { ...goal, id: 'g' }, entries: [], quiet: [], accounts: [], deals: [] })
     const a = await store.load()
     a.goal!.title = 'changed'
     a.entries.push({ ...entry(), id: 'x' })
@@ -200,6 +200,7 @@ describe('CloudStore', () => {
       entries: [{ id: 'e-1', date: '2026-12-03', kind: 'expense', amount: 25_000.5, category: 'food', note: 'almuerzo', source: 'text' }],
       quiet: [{ date: '2026-12-04' }],
       accounts: [],
+      deals: [],
     })
     expect(calls.find((c) => c.table === 'goals')!.ops).toEqual([
       ['select', '*'],
@@ -210,7 +211,7 @@ describe('CloudStore', () => {
 
   it('load with no goal yet gives null', async () => {
     const { store } = fakeDb({ 'goals:select': { data: [] } })
-    expect(await store.load()).toEqual({ goal: null, entries: [], quiet: [], accounts: [] })
+    expect(await store.load()).toEqual({ goal: null, entries: [], quiet: [], accounts: [], deals: [] })
   })
 
   it('load keeps a target date and a cause', async () => {
@@ -306,7 +307,7 @@ describe('CloudStore', () => {
       [['delete'], ['in', 'id', ids.slice(100)]],
     ])
     await expect(fakeDb({ 'entries:delete': { error: {} } }).store.deleteEntries(['x'])).rejects.toThrow('delete_failed')
-    const memory = new MemoryStore('demo', { goal: null, entries: [], quiet: [], accounts: [] })
+    const memory = new MemoryStore('demo', { goal: null, entries: [], quiet: [], accounts: [], deals: [] })
     const [a, b, c] = await memory.addEntries([entry(), entry(), entry()])
     await memory.deleteEntries([a.id, c.id])
     expect((await memory.load()).entries.map((e) => e.id)).toEqual([b.id])
@@ -317,6 +318,35 @@ describe('CloudStore', () => {
     await store.addQuiet('2026-12-04')
     expect(calls[0]).toEqual({ table: 'quiet_days', ops: [['upsert', { day: '2026-12-04' }, { onConflict: 'owner_id,day' }]] })
     await expect(fakeDb({ 'quiet_days:upsert': { error: { code: '23505' } } }).store.addQuiet('2026-12-04')).rejects.toThrow('23505')
+  })
+})
+
+describe('deals of the week', () => {
+  const deal = { start: '2026-12-20', category: 'food' as const, usual: 117, limit: 90 }
+
+  it('the cloud keeps one deal per start day, in its own column names, and reads amounts as numbers', async () => {
+    const { store, calls } = fakeDb({ 'deals:select': { data: [{ id: 'd-1', start_day: '2026-12-20', category: 'food', usual: '117.00', week_limit: '90.00' }] } })
+    expect((await store.load()).deals).toEqual([{ id: 'd-1', ...deal }])
+    calls.length = 0
+    await store.saveDeal(deal)
+    await store.deleteDeal('d-1')
+    expect(calls).toEqual([
+      { table: 'deals', ops: [['upsert', { start_day: '2026-12-20', category: 'food', usual: 117, week_limit: 90 }, { onConflict: 'owner_id,start_day' }]] },
+      { table: 'deals', ops: [['delete'], ['eq', 'id', 'd-1']] },
+    ])
+    await expect(fakeDb({ 'deals:upsert': { error: { code: '23514' } } }).store.saveDeal(deal)).rejects.toThrow('23514')
+    await expect(fakeDb({ 'deals:delete': { error: {} } }).store.deleteDeal('x')).rejects.toThrow('delete_failed')
+  })
+
+  it('in this browser, a second deal on the same day takes the place of the first', async () => {
+    const store = new MemoryStore('local', empty())
+    await store.saveDeal(deal)
+    await store.saveDeal({ ...deal, category: 'fun' })
+    await store.saveDeal({ ...deal, start: '2026-12-27' })
+    const { deals } = await store.load()
+    expect(deals.map((d) => [d.start, d.category])).toEqual([['2026-12-20', 'fun'], ['2026-12-27', 'food']])
+    await store.deleteDeal(deals[0].id)
+    expect((await store.load()).deals).toHaveLength(1)
   })
 })
 

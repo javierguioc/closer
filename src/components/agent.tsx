@@ -4,7 +4,7 @@
 // account, update a value — that the user confirms with one tap. The model never touches the data:
 // the server validates each proposal and only the user's tap runs it.
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeftRight, Check, Loader2, Plus, RefreshCw, Send, Sparkles, X } from 'lucide-react'
+import { ArrowLeftRight, Check, Handshake, Loader2, Plus, RefreshCw, Send, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { allTags, signedOpening } from '@/lib/accounts'
@@ -21,13 +21,13 @@ export type AgentTab = Extract<AgentAction, { type: 'open' }>['tab']
 
 type Msg =
   | { role: 'user'; text: string }
-  | { role: 'agent'; text: string; by?: 'bedrock' | 'local'; actions: { action: AgentAction; state: 'open' | 'done' | 'skipped' | 'failed' }[] }
+  | { role: 'agent'; text: string; by?: 'bedrock' | 'local' | 'app'; actions: { action: AgentAction; state: 'open' | 'done' | 'skipped' | 'failed' }[] }
   | { role: 'error'; text: string; retry: string }
 
 const SEEN_KEY = 'closer.agent.seen'
 
 export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
-  const { t, lang, goal, derived, entries, accounts, mode, addEntries, saveAccount } = useCloser()
+  const { t, lang, goal, derived, entries, accounts, mode, addEntries, saveAccount, startDeal } = useCloser()
   // A shared link can open the agent: /?demo&agent
   const [open, setOpen] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('agent'))
   const [msgs, setMsgs] = useState<Msg[]>([])
@@ -74,6 +74,13 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
       accounts: w.accounts.map((r) => ({ id: r.account.id, name: r.account.name, kind: r.account.kind, balance: r.balance })),
       netWorth: { assets: w.assets, debts: w.debts, net: w.net, liquid: w.liquid, invested: w.invested, crypto: w.crypto, cryptoShare: Math.round(w.cryptoShare * 1000) / 1000 },
       recurring: derived.recurring.slice(0, 12).map((r) => ({ note: r.note, monthly: r.monthly, optional: r.optional })),
+      deal: derived.deal
+        ? {
+            active: derived.deal.active ? { category: derived.deal.active.deal.category, limit: derived.deal.active.deal.limit, spent: derived.deal.active.spent, left: derived.deal.active.left, daysLeft: derived.deal.active.daysLeft } : undefined,
+            last: derived.deal.last ? { category: derived.deal.last.deal.category, limit: derived.deal.last.deal.limit, spent: derived.deal.last.spent, state: derived.deal.last.state as 'kept' | 'missed' | 'unclear' } : undefined,
+            offers: derived.deal.offers,
+          }
+        : undefined,
       tags: allTags(entries).slice(0, 20),
       mode: derived.mode,
       members: derived.mode === 'family' ? goal.members : undefined,
@@ -125,7 +132,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message: q, snapshot, history }),
       })
-      setMsgs((all) => [...all, { role: 'agent', text: res.answer, by: res.provider === 'bedrock' ? 'bedrock' : res.provider === 'local' ? 'local' : undefined, actions: res.actions.map((action) => ({ action, state: 'open' as const })) }])
+      setMsgs((all) => [...all, { role: 'agent', text: res.answer, by: res.provider === 'bedrock' || res.provider === 'local' || res.provider === 'app' ? res.provider : undefined, actions: res.actions.map((action) => ({ action, state: 'open' as const })) }])
     } catch (e) {
       setMsgs((all) => [...all, { role: 'error', text: errorMessage(t, e instanceof Error ? e.message : '', 'agent'), retry: q }])
     } finally {
@@ -148,6 +155,12 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
         const delta = Math.round((signedOpening(acc.account.kind, a.balance) - acc.balance) * 100) / 100
         if (delta === 0) return
         return addEntries([{ date: today, kind: 'adjustment', amount: delta, category: 'adjustment', note: lang === 'es' ? 'Saldo actualizado' : 'Balance updated', source: 'text', accountId: a.accountId }])
+      }
+      case 'start_deal': {
+        // Only a deal the app itself offers right now can start.
+        const offer = derived.deal?.offers.find((o) => o.category === a.category && o.limit === a.limit)
+        if (!offer) throw new Error('missing')
+        return startDeal(offer)
       }
       case 'open':
         setOpen(false)
@@ -186,6 +199,8 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
         const now = derived.wealth.accounts.find((r) => r.account.id === a.accountId)?.balance ?? 0
         return { icon: <RefreshCw size={15} aria-hidden />, title: t.actionUpdate, lines: [`${nameOf(a.accountId)}: ${m(Math.abs(now))} → ${m(a.balance)}`] }
       }
+      case 'start_deal':
+        return { icon: <Handshake size={15} aria-hidden />, title: t.deal.title, lines: [`${CATEGORY_META[a.category].emoji} ${t.deal.line.replace('{category}', CATEGORY_META[a.category][lang]).replace('{limit}', m(a.limit)).replace('{usual}', m(a.usual))}`] }
       case 'open':
         return { icon: <Sparkles size={15} aria-hidden />, title: t.actionOpen, lines: [a.tab === 'insights' || a.tab === 'wealth' ? t.tabsMore[a.tab] : t.tabs[a.tab === 'log' ? 'log' : a.tab]] }
     }
@@ -295,10 +310,10 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
                       </button>
                     )}
                   </div>
-                  {/* Who wrote the answer: the model on Bedrock, or the local rules when it failed. */}
+                  {/* Who wrote the answer: the model on Bedrock, Closer's own arithmetic, or the local rules when the model failed. */}
                   {msg.role === 'agent' && msg.by && (
                     <p className="mt-1 flex items-center gap-1 px-1 text-[11px] text-muted">
-                      <Sparkles size={11} aria-hidden /> {msg.by === 'bedrock' ? t.agentByBedrock : t.agentByLocal}
+                      <Sparkles size={11} aria-hidden /> {msg.by === 'bedrock' ? t.agentByBedrock : msg.by === 'app' ? t.agentByApp : t.agentByLocal}
                     </p>
                   )}
                   {msg.role === 'agent' &&

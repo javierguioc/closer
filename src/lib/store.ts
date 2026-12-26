@@ -3,11 +3,11 @@
 //   demo  — Alex's invented data, in memory (judges try it with one click; nothing is sent anywhere)
 //   local — this browser only, for trying Closer without an account or offline development
 //   cloud — Amplify Gen 3: Postgres through the Data API, each row owned by its user (RLS)
-import type { Account, Entry, Goal, QuietDay, StartupProfile } from './types'
+import type { Account, Deal, Entry, Goal, QuietDay, StartupProfile } from './types'
 
-export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[]; accounts: Account[] }
+export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[]; accounts: Account[]; deals: Deal[] }
 
-export const emptySnapshot = (): Snapshot => ({ goal: null, entries: [], quiet: [], accounts: [] })
+export const emptySnapshot = (): Snapshot => ({ goal: null, entries: [], quiet: [], accounts: [], deals: [] })
 
 export interface Store {
   readonly mode: 'demo' | 'local' | 'cloud'
@@ -21,6 +21,9 @@ export interface Store {
   addQuiet(date: string): Promise<void>
   saveAccount(account: Account): Promise<Account>
   deleteAccount(id: string): Promise<void>
+  /** Starts a deal of the week; a second one on the same day takes its place. */
+  saveDeal(deal: Omit<Deal, 'id'>): Promise<void>
+  deleteDeal(id: string): Promise<void>
 }
 
 const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).toString()
@@ -80,6 +83,14 @@ export class MemoryStore implements Store {
     )
     this.save()
   }
+  async saveDeal(deal: Omit<Deal, 'id'>) {
+    this.data.deals = [...this.data.deals.filter((d) => d.start !== deal.start), { ...deal, id: uid() }]
+    this.save()
+  }
+  async deleteDeal(id: string) {
+    this.data.deals = this.data.deals.filter((d) => d.id !== id)
+    this.save()
+  }
   private save() {
     this.persist?.(this.data)
   }
@@ -91,7 +102,7 @@ export function localStore(): MemoryStore {
   let data: Snapshot = emptySnapshot()
   try {
     const raw = localStorage.getItem(LOCAL_KEY)
-    // Copies saved before accounts existed simply start with none.
+    // Copies saved before accounts or deals existed simply start with none.
     if (raw) data = { ...emptySnapshot(), ...(JSON.parse(raw) as Partial<Snapshot>) }
   } catch {
     // A broken copy starts clean rather than blocking the app.
@@ -155,9 +166,13 @@ type EntryRow = {
 
 type AccountRow = { id: string; name: string; kind: Account['kind']; opening_balance: number }
 
+type DealRow = { id: string; start_day: string; category: Deal['category']; usual: number; week_limit: number }
+
 const ENTRY_COLUMNS = 'id, day, kind, amount, category, note, source, account_id, to_account_id, tags'
 
 const fromAccount = (r: AccountRow): Account => ({ id: r.id, name: r.name, kind: r.kind, openingBalance: Number(r.opening_balance) })
+
+const fromDeal = (r: DealRow): Deal => ({ id: r.id, start: r.start_day, category: r.category, usual: Number(r.usual), limit: Number(r.week_limit) })
 
 const fromGoal = (r: GoalRow): Goal => ({
   id: r.id,
@@ -231,18 +246,20 @@ export class CloudStore implements Store {
   constructor(private readonly db: Backend) {}
 
   async load(): Promise<Snapshot> {
-    const [g, e, q, a] = await Promise.all([
+    const [g, e, q, a, d] = await Promise.all([
       this.db.from('goals').select('*').order('created_at', { ascending: false }).limit(1),
       this.db.from('entries').select(ENTRY_COLUMNS).order('day').limit(5000),
       this.db.from('quiet_days').select('day').limit(2000),
       this.db.from('accounts').select('id, name, kind, opening_balance').order('created_at').limit(200),
+      this.db.from('deals').select('id, start_day, category, usual, week_limit').order('start_day', { ascending: false }).limit(60),
     ])
-    for (const r of [g, e, q, a]) if (r.error) throw new Error(r.error.code ?? 'load_failed')
+    for (const r of [g, e, q, a, d]) if (r.error) throw new Error(r.error.code ?? 'load_failed')
     return {
       goal: g.data?.[0] ? fromGoal(g.data[0] as GoalRow) : null,
       entries: (e.data as EntryRow[]).map(fromEntry),
       quiet: (q.data as { day: string }[]).map((x) => ({ date: x.day })),
       accounts: (a.data as AccountRow[]).map(fromAccount),
+      deals: (d.data as DealRow[]).map(fromDeal),
     }
   }
 
@@ -299,6 +316,17 @@ export class CloudStore implements Store {
   async deleteAccount(id: string) {
     // The foreign keys set the entries' account to null: they stay and keep counting for the goal.
     const res = await this.db.from('accounts').delete().eq('id', id)
+    if (res.error) throw new Error(res.error.code ?? 'delete_failed')
+  }
+
+  async saveDeal(deal: Omit<Deal, 'id'>) {
+    const row = { start_day: deal.start, category: deal.category, usual: deal.usual, week_limit: deal.limit }
+    const res = await this.db.from('deals').upsert(row, { onConflict: 'owner_id,start_day' })
+    if (res.error) throw new Error(res.error.code ?? 'save_failed')
+  }
+
+  async deleteDeal(id: string) {
+    const res = await this.db.from('deals').delete().eq('id', id)
     if (res.error) throw new Error(res.error.code ?? 'delete_failed')
   }
 }

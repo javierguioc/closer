@@ -1,10 +1,10 @@
-# A new person's first day (2026-12-25)
+# A new person's first day (2026-12-26)
 
-`npm run e2e:account -- --flow=all` created 3 new accounts through the screens, on the Amplify local
+`npm run e2e:account -- --flow=all` created 4 new accounts through the screens, on the Amplify local
 stack (the same Postgres, sign-in and row-level security that `deploy` ships), used Closer as each person
 would, and deleted them at the end. Amounts are typed key by key, the way each one writes them.
 
-**21 of 21 checks passed**, in 56 s.
+**28 of 28 checks passed**, in 85 s.
 
 ## Ana and Leo, in Spanish and pesos, writing amounts with dots
 
@@ -40,4 +40,16 @@ would, and deleted them at the end. Amounts are typed key by key, the way each o
 | Sets 18 months of runway with «250,000» in the bank and «12,500» of MRR | ✅ | Runway |
 | Logs salaries and servers: the runway answers | ✅ | 10.7 months of runway, goal 18. Net burn: $20,400/mo. |
 | Comes back on a phone: the company is there | ✅ | 10.7 months of runway, goal 18. Net burn: $20,400/mo. |
+| No script errors | ✅ |  |
+
+## Rosa, in English, who brings her bank statement and accepts a deal of the week
+
+| Check | Result | What was seen |
+|---|---|---|
+| Creates the account and a goal of «8,000» | ✅ | 7.2% of the way: The trip of my life. $80 closer today. |
+| With no history there is no deal to offer | ✅ | the card stays away |
+| Imports four weeks of her bank: a usual week of food is $140 | ✅ | A usual week of food costs you $140. Keep this one to $110. |
+| Accepts it and logs a lunch | ✅ | $14 of $110 in food |
+| Opens her phone: the same deal is running | ✅ | $14 of $110 in food; $96 left for 7 days. |
+| Drops it on the phone; on the computer it is gone too | ✅ | the next offer is on both screens |
 | No script errors | ✅ |  |

@@ -13,6 +13,7 @@ import { formatMoney, formatPercent } from '@/lib/money'
 import { nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
+import { DealCard } from './deal'
 import { ShareButton } from './share'
 import { RecurringCard } from './recurring'
 import { TipsCard } from './tips'
@@ -159,6 +160,8 @@ export function Today() {
         </AnimatePresence>
 
         <LogBox key={prefill.n} compact initialText={prefill.text} onAdded={() => tipOpen && closeTip()} />
+
+        <DealCard />
 
         <div className="grid grid-cols-2 gap-4">
           <Card className="relative overflow-hidden" label={t.streak}>

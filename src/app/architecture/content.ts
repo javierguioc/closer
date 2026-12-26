@@ -49,7 +49,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     lead: 'Closer is a Next.js app deployed with AWS Amplify Gen 3. The money math is plain, unit-tested TypeScript; the AI sits behind one port, so the model is configuration, not code; and Postgres row-level security guarantees that every row belongs to exactly one person.',
     stats: [
       { value: '2', label: 'AWS services in the request path: Amplify and Bedrock' },
-      { value: '4', label: 'tables, every one owner-only (RLS)' },
+      { value: '5', label: 'tables, every one owner-only (RLS)' },
       { value: '300+', label: 'automated tests in CI' },
       { value: '38/39', label: 'use cases checked live' },
     ],
@@ -69,7 +69,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'AWS services and what each one does',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Server-rendered Next.js, global CDN, preview and production environments.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 5 versioned migrations and owner-only row-level security on 4 tables.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 6 versioned migrations and owner-only row-level security on 5 tables.' },
       { name: 'AWS Amplify Gen 3 · Auth', role: 'Email and password sign-in; the server reads the session to admit AI calls.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'The Closer AI agent, plain-words parsing (EN/ES) and receipt photos (vision).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Re-checks the category Nova proposes against the user’s own past corrections, by meaning.' },
@@ -147,7 +147,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '300+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 25 journeys on the live app, computer and phone: 77 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 27 journeys on the live app, computer and phone: 85 checks on the figures on screen, one of them spoken into the microphone.',
       'A live smoke run against Bedrock: 12 checks, from receipts to the startup CFO.',
       'WCAG AA contrast in light and dark, keyboard focus everywhere, English and Spanish.',
       'MIT licensed; the README runs it locally with no AWS account (local AI rules).',
@@ -190,7 +190,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     lead: 'Closer es una app Next.js desplegada con AWS Amplify Gen 3. La matemática del dinero es TypeScript puro con pruebas; la IA vive detrás de un solo puerto, así que el modelo es configuración y no código; y la seguridad por filas de Postgres garantiza que cada fila es de una sola persona.',
     stats: [
       { value: '2', label: 'servicios de AWS en el camino de cada petición: Amplify y Bedrock' },
-      { value: '4', label: 'tablas, todas sólo del dueño (RLS)' },
+      { value: '5', label: 'tablas, todas sólo del dueño (RLS)' },
       { value: '300+', label: 'pruebas automáticas en CI' },
       { value: '38/39', label: 'casos de uso probados en vivo' },
     ],
@@ -210,7 +210,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'Servicios de AWS y qué hace cada uno',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Next.js armado en el servidor, CDN global, ambientes de preview y producción.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 5 migraciones versionadas y seguridad por filas sólo-dueño en 4 tablas.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 6 migraciones versionadas y seguridad por filas sólo-dueño en 5 tablas.' },
       { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con correo; el servidor lee la sesión para admitir las llamadas de IA.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'El agente Closer AI, leer palabras (EN/ES) y fotos de recibos (visión).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Revisa la categoría que propone Nova contra las correcciones pasadas del usuario, por significado.' },
@@ -288,7 +288,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 300 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 25 recorridos en la app en vivo, en computador y celular: 77 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Un Chrome real hace 27 recorridos en la app en vivo, en computador y celular: 85 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
       'Una corrida en vivo contra Bedrock: 12 chequeos, de los recibos al CFO de la startup.',
       'Contraste WCAG AA en claro y oscuro, foco de teclado en todo, inglés y español.',
       'Licencia MIT; el README lo corre en local sin cuenta de AWS (reglas de IA locales).',

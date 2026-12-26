@@ -235,11 +235,13 @@ const journeys = [
         const slider = page.getByRole('slider')
         await slider.focus()
         for (let i = 0; i < 4; i++) await slider.press('ArrowRight')
-        const less = await page.getByText(/days? earlier/).first().innerText()
+        // The deal of the week also talks about days earlier: read the simulator's own line.
+        const line = slider.locator('xpath=ancestor::*[contains(., "Shortcuts")][1]').getByText(/\d days? earlier/).last()
+        const less = await line.innerText()
         const first = Number(less.match(/([\d,]+) days? earlier/)[1].replace(',', ''))
         for (let i = 0; i < 4; i++) await slider.press('ArrowRight')
         await page.waitForTimeout(300)
-        const more = Number((await page.getByText(/days? earlier/).first().innerText()).match(/([\d,]+) days? earlier/)[1].replace(',', ''))
+        const more = Number((await line.innerText()).match(/([\d,]+) days? earlier/)[1].replace(',', ''))
         expect(first > 0 && more > first, `${first}, then ${more}`)
         return `with the keyboard: ${first} days earlier, then ${more}`
       })
@@ -279,6 +281,45 @@ const journeys = [
         const answer = page.getByRole('dialog').getByText(/not (financial|investment) advice/i).last()
         await answer.waitFor({ timeout: AI_WAIT })
         return 'the answer ends with the disclaimer'
+      })
+    },
+  },
+  {
+    name: 'The deal of the week',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      const card = page.getByRole('region', { name: 'The deal of the week' })
+      const read = async () => (await card.innerText()).replace(/\s+/g, ' ')
+      await step('Closer comes back to say how the last one ended, and offers the next', async () => {
+        const text = await read()
+        for (const w of ['You kept your last deal.', '$25.16 of $28 in transport', 'Kept 1 of 1', 'A usual week of food costs you $117.', 'Keep this one to $90.']) expect(text.includes(w), `«${w}» is not in «${text}»`)
+        await card.getByRole('button', { name: 'Another one' }).click()
+        expect(!(await read()).includes('week of food'), 'the second offer is still food')
+        await card.getByRole('button', { name: 'Another one' }).click()
+        for (let i = 0; i < 4 && !(await read()).includes('week of food'); i++) await card.getByRole('button', { name: 'Another one' }).click()
+        return 'kept $25.16 of $28 in transport; next, food from $117 to $90'
+      })
+      let spent = 0
+      await step('Accepted with a tap, it follows what is logged', async () => {
+        const now = async () => cents((await read()).match(/(\$[\d.,]*\d) of \$90 in food/)?.[1] ?? 'none')
+        await card.getByRole('button', { name: 'It’s a deal' }).click()
+        await card.getByText('Day 1 of 7').waitFor()
+        const before = await now()
+        await say(page, 'lunch 14')
+        await addAll(page)
+        spent = await now()
+        expect(spent - before === 1400, `${before / 100} → ${spent / 100}`)
+        await sound(page, 'Today with a deal')
+        return `$${before / 100} + $14 = $${spent / 100} of $90, day 1 of 7`
+      })
+      await step('Closer AI reads the same deal', async () => {
+        await ask(page, 'How is my deal going?')
+        const answer = page.getByRole('dialog').getByText(/of \$90 in food/)
+        await answer.waitFor({ timeout: AI_WAIT })
+        const text = await answer.innerText()
+        expect(cents(text.match(/\$[\d.,]*\d/)[0]) === spent, text)
+        return `«${text}»`
       })
     },
   },

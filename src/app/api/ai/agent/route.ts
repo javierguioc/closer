@@ -2,9 +2,10 @@
 // model only words it and proposes actions, which are validated here and confirmed by the user.
 import { getAi, getFallbackAi } from '@/lib/ai'
 import type { ChatTurn, Snapshot } from '@/lib/ai/port'
+import { DEAL_CATEGORIES } from '@/lib/deal'
 import { readBody } from '@/lib/server/body'
 import { admit, refusal } from '@/lib/server/guard'
-import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category, type Currency } from '@/lib/types'
+import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category, type Currency, type DealCategory } from '@/lib/types'
 
 const CURRENCIES = new Set(['COP', 'USD', 'MXN', 'EUR'])
 const KINDS = new Set<string>(ACCOUNT_KINDS)
@@ -22,7 +23,8 @@ export async function POST(request: Request) {
   const history = toHistory(body.history)
   const ai = getAi()
   try {
-    return Response.json({ ...(await ai.agent(message, snapshot, history)), provider: ai.name })
+    const { by, ...reply } = await ai.agent(message, snapshot, history)
+    return Response.json({ ...reply, provider: by ?? ai.name })
   } catch (e) {
     console.error('agent failed', ai.name, e instanceof Error ? e.name : e)
     return Response.json({ ...(await getFallbackAi().agent(message, snapshot, history)), provider: 'local', fallback: true })
@@ -83,7 +85,27 @@ export function toSnapshot(raw: unknown): Snapshot | null {
             .map((r) => ({ note: str(r.note, 60), monthly: num(r.monthly), optional: r.optional === true })),
         }
       : {}),
+    ...dealField(s.deal),
     ...modeFields(s),
+  }
+}
+
+/** The deal of the week: amounts, days and a category from the list; anything else is dropped. */
+function dealField(raw: unknown): Pick<Snapshot, 'deal'> {
+  if (!raw || typeof raw !== 'object') return {}
+  const d = raw as Record<string, unknown>
+  const known = (x: unknown): x is Record<string, unknown> & { category: DealCategory } => !!x && typeof x === 'object' && (DEAL_CATEGORIES as string[]).includes(String((x as { category?: unknown }).category))
+  const state = known(d.last) && ['kept', 'missed', 'unclear'].includes(String(d.last.state)) ? (d.last.state as 'kept' | 'missed' | 'unclear') : null
+  return {
+    deal: {
+      ...(known(d.active) ? { active: { category: d.active.category, limit: num(d.active.limit), spent: num(d.active.spent), left: num(d.active.left), daysLeft: num(d.active.daysLeft) } } : {}),
+      ...(known(d.last) && state ? { last: { category: d.last.category, limit: num(d.last.limit), spent: num(d.last.spent), state } } : {}),
+      offers: (Array.isArray(d.offers) ? d.offers : [])
+        .filter(known)
+        .slice(0, 4)
+        .map((o) => ({ category: o.category, usual: num(o.usual), limit: num(o.limit), sooner: num(o.sooner) }))
+        .filter((o) => o.limit > 0 && o.limit < o.usual),
+    },
   }
 }
 

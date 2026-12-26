@@ -1,6 +1,6 @@
 // The one door to the AI. Routes call this port; which model answers is configuration
 // (`AI_PROVIDER=bedrock|local`), never code: the same rule Jarvis lives by — no lock-in to one AI.
-import type { AccountKind, Category, Currency, GoalMode, ParsedEntry } from '../types'
+import type { AccountKind, Category, Currency, DealCategory, GoalMode, ParsedEntry } from '../types'
 
 export type Example = { note: string; category: Category }
 
@@ -30,6 +30,12 @@ export type Snapshot = {
   netWorth: { assets: number; debts: number; net: number; liquid: number; invested: number; crypto: number; cryptoShare: number }
   /** Payments that repeat, biggest first, with what each costs a month (src/lib/recurring.ts). */
   recurring?: { note: string; monthly: number; optional: boolean }[]
+  /** The deal of the week (src/lib/deal.ts): the one running, or how the last ended, and the next ones to offer. */
+  deal?: {
+    active?: { category: DealCategory; limit: number; spent: number; left: number; daysLeft: number }
+    last?: { category: DealCategory; limit: number; spent: number; state: 'kept' | 'missed' | 'unclear' }
+    offers: { category: DealCategory; usual: number; limit: number; sooner: number }[]
+  }
   /** Labels in use, most used first. */
   tags: string[]
   /** Who the money is for; absent means personal. */
@@ -69,9 +75,16 @@ export type AgentAction =
   | { type: 'add_account'; name: string; kind: AccountKind; balance: number }
   /** Set an account's current value (an investment that moved, a card's new balance). */
   | { type: 'update_balance'; accountId: string; balance: number }
+  /** Start the deal of the week: only the app's own rules propose it, with the figures the app computed. */
+  | { type: 'start_deal'; category: DealCategory; usual: number; limit: number }
   | { type: 'open'; tab: 'home' | 'log' | 'insights' | 'wealth' | 'goal' }
 
-export type AgentReply = { answer: string; actions: AgentAction[] }
+export type AgentReply = {
+  answer: string
+  actions: AgentAction[]
+  /** Set when the app's own rules worked the answer out and no model was asked. */
+  by?: 'app'
+}
 
 export type ChatTurn = { role: 'user' | 'agent'; text: string }
 

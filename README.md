@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 300+ automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [77/77 checks](docs/proof/e2e-live.md) in 25 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 300+ automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [85/85 checks](docs/proof/e2e-live.md) in 27 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -45,6 +45,8 @@ every day it shows you:
   would count twice (already logged, a card payment, your pay) arrives unticked, and Undo takes it all back
 - 🔁 **what you pay every month** — rent, streaming, the phone: found in your own entries, with nothing to
   set up; tick what you could live without and see the money a year and the days it takes off your goal
+- 🤝 **the deal of the week** — one small cut taken from your own usual week («food costs you $117; keep this one
+  to $90»); you accept, Closer follows it for seven days, tells you how it ended and adapts the next one
 - 📊 **insights** — spending by month and category, the last 30 days against your allowance,
   income vs. spending, net worth over time, and a projection to your goal with a 90 % band
 - 🔥 **your streak** (rent and bills never break it), ⚡ **shortcuts** («spend $15 less a day → arrive 92 days earlier»), and
@@ -115,6 +117,7 @@ Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        
 | AI routes: sign-in check, per-user and demo daily caps, fallback to rules when Bedrock fails | [`src/app/api/ai/`](src/app/api/ai), [`src/lib/server/guard.ts`](src/lib/server/guard.ts) |
 | Schema: grants, row level security, owner-only policies, value checks; a trigger refuses entries that point at someone else's account | [`migrations/`](migrations) |
 | Payments that repeat: the same note on a monthly or weekly beat; a habit is not a bill | [`src/lib/recurring.ts`](src/lib/recurring.ts) |
+| The deal of the week: a usual week is the median of the last four; after a miss, half the cut; a week with too little logged is «can't tell», never «kept» | [`src/lib/deal.ts`](src/lib/deal.ts) |
 | Data in three places: demo (memory), local (browser), cloud (Amplify Data API) | [`src/lib/store.ts`](src/lib/store.ts) |
 | SEO and AI crawlers: prerendered landing, JSON-LD, OG image, sitemap, [`llms.txt`](public/llms.txt) | [`src/app/`](src/app) |
 
@@ -144,15 +147,15 @@ npm run verify         # lint + types + 300+ unit tests + production build (CI r
   first run got 16 of 28: «gané 500 mil» was an expense, because `\b` in JavaScript does not see the
   end of a word after an accent. Now [28 of 28](docs/proof/eval-parse-messy.md), and
   [19 of 20](docs/proof/eval-parse-fresh.md) on sentences written after the fixes (`--fresh`).
-- **A new person's first day** (`npm run e2e:account`, on the local stack): three new accounts are
-  created through the screens, a family in pesos, a traveller in dollars and a founder. Each types
-  amounts the way they write them, signs out and comes back on another device: [21 of 21
+- **A new person's first day** (`npm run e2e:account`, on the local stack): four new accounts are
+  created through the screens, a family in pesos, a traveller in dollars, a founder and a saver who brings a bank statement. Each types
+  amounts the way they write them, signs out and comes back on another device: [28 of 28
   checks](docs/proof/e2e-account.md). The first run read «1,250.50» as 125,050; the demo had never
   asked anyone to type an amount.
-- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 25 journeys on
+- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 27 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [77 of 77 checks, in 21 s](docs/proof/e2e-live.md).
+  every screen fits and every button can be tapped. [85 of 85 checks, in 23 s](docs/proof/e2e-live.md).
 - **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 80 screens, the three
   modes, light and dark, phone and computer.
 - **Speed**: the landing is a small page of its own; the app, the sign-in and the backend client load after

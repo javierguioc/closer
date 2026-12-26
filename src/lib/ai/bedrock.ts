@@ -12,7 +12,7 @@ import type { Category, ParsedEntry, SpendCategory } from '../types'
 import { CATEGORIES } from '../types'
 import { asWritten } from '../money'
 import { mentionsIncome, surelyReceived } from '../words'
-import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, recurringFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
+import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, dealReply, recurringFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
 import { LocalAi } from './local'
 import { relevantMemory, samePlace, sameWords } from './memory'
 import prototypes from './prototypes.json'
@@ -188,11 +188,13 @@ export class BedrockAi implements AiPort {
 
   async agent(message: string, s: Snapshot, history: ChatTurn[]): Promise<AgentReply> {
     const repeats = recurringFacts(message, s)
-    if (repeats) return { answer: repeats, actions: [] }
+    if (repeats) return { answer: repeats, actions: [], by: 'app' }
+    const deal = dealReply(message, s)
+    if (deal) return deal
     const { text } = await generateText({
       model: this.model,
       instructions: agentRules(s.lang),
-      prompt: `Snapshot: ${JSON.stringify(s)}\nConversation so far: ${JSON.stringify(history.slice(-6))}\nUser: """${message.slice(0, 400)}"""`,
+      prompt: `Snapshot: ${JSON.stringify({ ...s, deal: undefined })}\nConversation so far: ${JSON.stringify(history.slice(-6))}\nUser: """${message.slice(0, 400)}"""`,
       maxOutputTokens: 700,
       abortSignal: AbortSignal.timeout(MODEL_MS),
       temperature: 0.3,

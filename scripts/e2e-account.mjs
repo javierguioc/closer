@@ -2,7 +2,7 @@
 // person would, comes back on another device and finds everything there. What the demo cannot prove.
 //   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
 //   npm run e2e:account                            today's flow (they take turns by date)
-//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, all
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, all
 //   npm run e2e:account -- http://localhost:3001 --shots dir --out docs/proof/e2e-account.md
 // Local stack only: it creates accounts, so it refuses any other address. The password is random,
 // never printed, and every account it made is deleted at the end. Exit code 1 if a check fails.
@@ -266,6 +266,62 @@ const FLOWS = {
         const after = await ring(phone)
         expect(before === after, `«${before}» on the computer, «${after}» on the phone`)
         return after
+      })
+    },
+  },
+  saver: {
+    who: 'Rosa, in English, who brings her bank statement and accepts a deal of the week',
+    run: async ({ device, step }) => {
+      const w = WORDS.en
+      const page = await device(COMPUTER, 'en-US')
+      const card = (p) => p.getByRole('region', { name: 'The deal of the week' })
+      let email
+      await step('Creates the account and a goal of «8,000»', async () => {
+        email = await signUp(page, w, 'en', 'Rosa')
+        await page.getByRole('button', { name: /trip of my life/i }).click()
+        await type(page, w.target, '8,000')
+        await type(page, w.saved, '500')
+        await type(page, w.income, '2,400')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        return ring(page)
+      })
+      await step('With no history there is no deal to offer', async () => {
+        expect((await card(page).count()) === 0, 'a deal is on screen')
+        return 'the card stays away'
+      })
+      await step('Imports four weeks of her bank: a usual week of food is $140', async () => {
+        const rows = Array.from({ length: 28 }, (_, i) => {
+          const d = new Date(Date.now() - (i + 1) * 86_400_000)
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')},LUNCH PLACE ${i + 1},-20.00`
+        })
+        await tab(page, w.activity)
+        await page.getByRole('button', { name: 'Import statement' }).click()
+        await page.locator('input[type=file][accept*=csv]').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv', buffer: Buffer.from(`Date,Description,Amount\n${rows.join('\n')}\n`) })
+        await page.getByRole('button', { name: 'Add 28' }).click()
+        await page.getByRole('status').filter({ hasText: 'Added 28.' }).waitFor()
+        await tab(page, w.today)
+        return `${await sees(page, 'A usual week of food costs you $140.')} ${await sees(page, 'Keep this one to $110.')}`
+      })
+      await step('Accepts it and logs a lunch', async () => {
+        await card(page).getByRole('button', { name: 'It’s a deal' }).click()
+        await sees(page, 'Day 1 of 7')
+        await log(page, w, 'lunch 14')
+        return sees(page, '$14 of $110 in food')
+      })
+      const phone = await device(PHONE, 'en-US')
+      await step('Opens her phone: the same deal is running', async () => {
+        await signIn(phone, w, 'en', email, password)
+        await sees(phone, 'Day 1 of 7')
+        return `${await sees(phone, '$14 of $110 in food')}; ${await sees(phone, '$96 left for 7 days.')}`
+      })
+      await step('Drops it on the phone; on the computer it is gone too', async () => {
+        await card(phone).getByRole('button', { name: 'Drop this deal' }).click()
+        await sees(phone, 'It’s a deal')
+        await page.reload()
+        await sees(page, 'It’s a deal')
+        expect(!plain(await card(page).innerText()).includes('Day 1 of 7'), 'the deal came back')
+        return 'the next offer is on both screens'
       })
     },
   },
