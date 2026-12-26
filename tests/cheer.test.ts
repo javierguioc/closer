@@ -75,6 +75,16 @@ describe('the line of the day', () => {
     expect(week(goal, entries, 'es').get('step')).toMatch(/^Hoy, .* más cerca\. Así se compra una casa: un día a la vez\.$/)
   })
 
+  it('the day after a slip says the streak is still alive, and stops saying «in a row» after it', () => {
+    const entries = Array.from({ length: 12 }, (_, i) => e({ date: addDays('2026-12-01', i) })) // nothing on the 13th
+    expect(cheer(goal, entries)).toEqual({ id: 'forgiven', text: 'Yesterday slipped, and your 12-day streak is still alive. Pick it up today.' })
+    expect(cheer(goal, entries, today, 'es').text).toBe('Ayer se escapó, y tu racha de 12 días sigue viva. Retómala hoy.')
+    const later = [...entries, ...Array.from({ length: 11 }, (_, i) => e({ date: addDays(today, i) }))]
+    const line = week(goal, later).get('streak')
+    expect(line).toContain('days on track')
+    expect(line).not.toContain('in a row')
+  })
+
   it('suggests a round amount, in any currency', () => {
     expect([70, 149, 4, 85_000].map(smallCut)).toEqual([5, 10, 1, 5_000])
   })

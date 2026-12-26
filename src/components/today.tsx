@@ -8,9 +8,10 @@ import { useMemo, useState } from 'react'
 
 import { dailyCheer } from '@/lib/cheer'
 import { SETTLED_DAYS, shortcut } from '@/lib/forecast'
+import { addDays } from '@/lib/dates'
 import { formatDay } from '@/lib/i18n'
 import { formatMoney, formatPercent } from '@/lib/money'
-import { nextStreakMilestone } from '@/lib/progress'
+import { FREE_DAY_EVERY, nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
 import { DealCard } from './deal'
@@ -169,7 +170,7 @@ export function Today() {
               <Flame size={34} lit={s.current > 0} />
               <Counter value={s.current} format={(n) => String(Math.round(n))} className="text-4xl font-black" />
             </div>
-            <div className="mt-1 text-sm text-muted">{t.streak}</div>
+            <div className="mt-1 text-sm text-muted">{s.current === 1 ? t.streakOne : t.streak}</div>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-fill/10" role="progressbar" aria-label={t.nextMilestone} aria-valuemin={0} aria-valuemax={nextStreak} aria-valuenow={s.current}>
               <motion.div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-300" initial={{ width: 0 }} animate={{ width: `${Math.min(100, (s.current / nextStreak) * 100)}%` }} transition={{ duration: 1.2 }} />
             </div>
@@ -179,6 +180,15 @@ export function Today() {
               </span>
               <span>→ {nextStreak}</span>
             </div>
+            {s.current > 0 && (
+              <p className="mt-2 text-[11px] leading-snug text-muted">
+                {s.forgiven && !s.spare
+                  ? t.streakForgiven
+                      .replace('{day}', formatDay(s.forgiven, lang, { month: 'short', day: 'numeric' }))
+                      .replace('{next}', formatDay(addDays(s.forgiven, FREE_DAY_EVERY), lang, { month: 'short', day: 'numeric' }))
+                  : t.streakSpare}
+              </p>
+            )}
           </Card>
           <Card>
             <div className={`text-2xl font-black ${p.leftToday >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{m(Math.abs(p.leftToday))}</div>

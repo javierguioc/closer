@@ -22,6 +22,8 @@ export type TipInput = {
   allowance: number
   spentToday: number
   streak: number
+  /** A missed day would be forgiven today. */
+  streakSpare: boolean
   wealth: NetWorth | null
   startup: StartupMetrics | null
 }
@@ -116,7 +118,11 @@ export function dailyTips(x: TipInput): Tip[] {
 
   const logged = x.entries.some((e) => e.date === x.today) || x.quiet.some((q) => q.date === x.today)
   if (x.streak > 0 && !logged) {
-    tips.push({ id: 'streak', tone: 'info', rank: 0.5, text: es ? `Registra algo hoy para no perder tu racha de ${x.streak} días.` : `Log something today to keep your ${x.streak}-day streak.` })
+    // With the week's free day in hand nothing is lost today: say what logging adds instead.
+    const text = x.streakSpare
+      ? es ? `Registra algo hoy y tu racha de ${x.streak} días sube a ${x.streak + 1}.` : `Log something today and your ${x.streak}-day streak grows to ${x.streak + 1}.`
+      : es ? `Registra algo hoy para no perder tu racha de ${x.streak} días.` : `Log something today to keep your ${x.streak}-day streak.`
+    tips.push({ id: 'streak', tone: 'info', rank: 0.5, text })
   } else if (mode !== 'startup') {
     const left = x.allowance - x.spentToday
     tips.push(

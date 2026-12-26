@@ -2,7 +2,7 @@
 // your own numbers. No quotes, no «you can do it»: a good day says what it bought, a bad day says
 // what is still yours, and the day the rent goes out is not a bad day. The code writes it, not the
 // AI, so every figure in it is the one on screen. Pure: the same day shows the same line.
-import { daysBetween } from './dates'
+import { addDays, daysBetween } from './dates'
 import { shortcut, type Forecast } from './forecast'
 import { formatMoney, formatPercent } from './money'
 import { everydaySpentOn, nextStreakMilestone, type Progress } from './progress'
@@ -17,7 +17,7 @@ export type CheerInput = {
   lang: 'en' | 'es'
   progress: Progress
   series: { day: string; net: number }[]
-  streak: { current: number; todayCounts: boolean }
+  streak: { current: number; todayCounts: boolean; forgiven: string | null }
   forecast: Forecast
 }
 
@@ -63,6 +63,11 @@ export function dailyCheer(x: CheerInput): Cheer {
       : say('restart', 'Today took a step back. One good day is enough to start again.', 'Hoy fue un paso atrás. Un buen día basta para volver a empezar.')
   }
 
+  // The day after a slip is the day people quit: say first that nothing was lost.
+  if (s.current >= 2 && s.forgiven === addDays(x.today, -1)) {
+    return say('forgiven', `Yesterday slipped, and your ${s.current}-day streak is still alive. Pick it up today.`, `Ayer se escapó, y tu racha de ${s.current} días sigue viva. Retómala hoy.`)
+  }
+
   const lines: (Cheer | null)[] = []
   const how = HOW[x.goal.kind]
   lines.push(p.today > 0 ? say('step', `${m(p.today)} closer today. ${how.en}: one day at a time.`, `Hoy, ${m(p.today)} más cerca. ${how.es}: un día a la vez.`) : null)
@@ -76,7 +81,7 @@ export function dailyCheer(x: CheerInput): Cheer {
   lines.push(day >= 7 && p.ratio - start >= 0.01 ? say('road', `You started at ${formatPercent(start, x.lang)}. ${day} days later, you are at ${pct}.`, `Empezaste en el ${formatPercent(start, x.lang)}. ${day} días después, vas en el ${pct}.`) : null)
 
   const next = nextStreakMilestone(s.current)
-  lines.push(s.current >= 2 ? say('streak', `${s.current} days in a row on track. ${next - s.current} more and you reach ${next}.`, `${s.current} días seguidos en tu plan. Con ${next - s.current} más llegas a ${next}.`) : null)
+  lines.push(s.current >= 2 ? say('streak', `${s.current} days ${s.forgiven ? '' : 'in a row '}on track. ${next - s.current} more and you reach ${next}.`, `${s.current} días ${s.forgiven ? '' : 'seguidos '}en tu plan. Con ${next - s.current} más llegas a ${next}.`) : null)
 
   const mark = Math.min(1, (Math.floor(p.ratio * 10 + 1e-9) + 1) / 10)
   const missing = x.goal.target * mark - p.saved

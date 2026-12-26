@@ -59,11 +59,13 @@ export function demoData(
     push(date, note, amount, 'transfer', 'transfer', from, { toAccountId: to })
 
   for (let i = 0; i < DAYS; i++) {
-    const date = addDays(goal.startDate, i)
+    // Three weeks ago Alex logged two days on the first one and nothing on the next two: one missed day
+    // is forgiven, that many are not, so the streak on screen started after them.
+    const date = addDays(goal.startDate, i === DAYS - 20 ? i - 1 : i)
     // Alex's own week (day 0 was a Monday), not the calendar's: the demo shows the same figures
     // whatever day it is opened, so a judge sees what the video shows.
     const weekday = (1 + i) % 7
-    // Two days in the last three weeks with no log at all: the streak broke and came back.
+    // Two days with no log at all.
     if (i === DAYS - 19 || i === DAYS - 33) continue
     if (weekday === 0 && rand() < 0.5) {
       quiet.push({ date })

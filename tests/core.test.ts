@@ -111,9 +111,32 @@ describe('progress, streak and impact', () => {
     expect(streak(goal, entries, [{ date: '2026-12-04' }], '2026-12-04')).toMatchObject({ current: 4, todayCounts: true })
   })
 
-  it('an unlogged or overspent day breaks the streak', () => {
-    const entries = [spend('2026-12-01', 20), spend('2026-12-03', 30), spend('2026-12-04', 200), spend('2026-12-05', 10)]
-    expect(streak(goal, entries, [], '2026-12-05')).toMatchObject({ current: 1, best: 1 })
+  const day = (d: number) => `2026-12-${String(d).padStart(2, '0')}`
+  const onDays = (...days: number[]) => days.map((d) => spend(day(d), 20))
+
+  it('one missed day a week is forgiven: it does not add, and the streak goes on', () => {
+    // Unlogged on the 4th; over the allowance on the 11th, a week later.
+    const entries = [...onDays(1, 2, 3, 5, 6, 7, 8, 9, 10, 12), spend(day(11), 200)]
+    expect(streak(goal, entries.slice(0, 4), [], day(5))).toEqual({ current: 4, best: 4, todayCounts: true, forgiven: day(4), spare: false })
+    expect(streak(goal, entries, [], day(12))).toEqual({ current: 10, best: 10, todayCounts: true, forgiven: day(11), spare: false })
+  })
+
+  it('a second missed day within the week ends it, and the next one starts with a free day', () => {
+    const entries = onDays(1, 2, 3, 5, 6, 8, 9)
+    expect(streak(goal, entries, [], day(9))).toEqual({ current: 2, best: 5, todayCounts: true, forgiven: null, spare: true })
+    expect(streak(goal, onDays(1, 2, 5), [], day(5))).toMatchObject({ current: 1, best: 2 }) // two days away in a row
+  })
+
+  it('the free day comes back seven days after it was used, and today never uses it up', () => {
+    const entries = onDays(1, 2, 4, 5, 6, 7, 8, 9)
+    expect(streak(goal, entries, [], day(9))).toMatchObject({ forgiven: day(3), spare: false })
+    expect(streak(goal, entries, [], day(10))).toMatchObject({ current: 8, forgiven: day(3), spare: true, todayCounts: false })
+    expect(streak(goal, [...entries, spend(day(10), 200)], [], day(10))).toMatchObject({ current: 8, spare: true })
+  })
+
+  it('nothing is forgiven before the first good day', () => {
+    expect(streak(goal, onDays(4), [], day(4))).toEqual({ current: 1, best: 1, todayCounts: true, forgiven: null, spare: false })
+    expect(streak(goal, [], [], day(4))).toEqual({ current: 0, best: 0, todayCounts: false, forgiven: null, spare: false })
   })
 
   it('the give-back grows with each 10% reached', () => {
@@ -273,7 +296,7 @@ describe('the forecast with a monthly bill', () => {
 })
 
 describe('the streak and planned bills', () => {
-  it('rent and bills paid on their day do not break the streak; a splurge does', () => {
+  it('rent and bills paid on their day do not break the streak; two splurges in a week do', () => {
     const goal = { ...demoData('2026-12-14').goal, startDate: '2026-12-01', monthlyIncome: 3_000, savingsRate: 0.2 } // allowance 80
     const day = (d: number) => `2026-12-${String(d).padStart(2, '0')}`
     const lunch = (d: number): Entry => ({ id: `l${d}`, date: day(d), kind: 'expense', amount: 20, category: 'food', note: 'lunch', source: 'manual' })
@@ -282,6 +305,8 @@ describe('the streak and planned bills', () => {
     entries.push({ ...lunch(4), id: 'net', amount: 90, category: 'bills', note: 'internet' })
     expect(streak(goal, entries, [], day(5)).current).toBe(5)
     entries.push({ ...lunch(4), id: 'tv', amount: 300, category: 'shopping', note: 'tv' })
+    expect(streak(goal, entries, [], day(5))).toMatchObject({ current: 4, forgiven: day(4) })
+    entries.push({ ...lunch(3), id: 'shoes', amount: 300, category: 'shopping', note: 'shoes' })
     expect(streak(goal, entries, [], day(5)).current).toBe(1)
   })
 })

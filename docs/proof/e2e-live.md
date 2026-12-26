@@ -1,11 +1,11 @@
 # End to end on the live app (2026-12-26)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-29 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+31 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**95 of 95 checks passed**, in 31 s.
+**101 of 101 checks passed**, in 35 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -53,15 +53,21 @@ expense does to today), not only that a page loads.
 | The deal of the week | phone | Closer AI reads the same deal | ✅ | «You’re at $38.53 of $90 in food. You have $51.47 and 7 days left, today included.» |
 | The deal of the week | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | What repeats every month | computer | It is found in the entries, with nothing to set up | ✅ | $1,318 a month: rent, internet, TV streaming, a music plan |
-| What repeats every month | computer | Ticking two shows the money and the days they cost | ✅ | $29 a month back, $348 a year, 6 days earlier |
+| What repeats every month | computer | Ticking two shows the money and the days they cost | ✅ | $29 a month back, $348 a year, 7 days earlier |
 | What repeats every month | computer | Closer AI gives the same total | ✅ | $1,318 a month, as on screen |
 | What repeats every month | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | What repeats every month | phone | It is found in the entries, with nothing to set up | ✅ | $1,318 a month: rent, internet, TV streaming, a music plan |
-| What repeats every month | phone | Ticking two shows the money and the days they cost | ✅ | $29 a month back, $348 a year, 6 days earlier |
+| What repeats every month | phone | Ticking two shows the money and the days they cost | ✅ | $29 a month back, $348 a year, 7 days earlier |
 | What repeats every month | phone | Closer AI gives the same total | ✅ | $1,318 a month, as on screen |
 | What repeats every month | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Fixing and undoing | phone | A deleted entry gives its money back, Undo takes it again | ✅ | $9.9 back after Delete, and gone again after Undo |
 | Fixing and undoing | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| A day that slipped | computer | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 25 was forgiven. Your next free day: Jan 1.» |
+| A day that slipped | computer | A second one in the same week ends it | ✅ | yesterday and two days before it, both empty: the streak starts again today, at 1 |
+| A day that slipped | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| A day that slipped | phone | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 25 was forgiven. Your next free day: Jan 1.» |
+| A day that slipped | phone | A second one in the same week ends it | ✅ | yesterday and two days before it, both empty: the streak starts again today, at 1 |
+| A day that slipped | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | A bank statement | computer | What would count twice arrives unticked, with the reason | ✅ | 7 of 10 ticked; a purchase already logged, a card payment and the pay are not |
 | A bank statement | computer | It adds the ticked ones, and Undo takes them all back | ✅ | Added 7. Your goal is $21.91 further away: now the number is the real one. |
 | A bank statement | computer | A Colombian bank’s file is read, and never leaves the browser | ✅ | «1.254,50» in food, a pharmacy in health; no request was sent |

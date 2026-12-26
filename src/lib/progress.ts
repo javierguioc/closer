@@ -1,7 +1,7 @@
 // How far the user is from the goal, how long the streak is, which milestones fell and what the
 // give-back pledge adds up to. Pure functions: the same numbers on the server, the browser and
 // in the tests.
-import { addDays, daysBetween, eachDay } from './dates'
+import { daysBetween, eachDay } from './dates'
 import type { Entry, Goal, QuietDay } from './types'
 
 /** What the user can spend per day and still keep the savings rate. */
@@ -71,34 +71,49 @@ export function progress(goal: Goal, entries: Entry[], today: string): Progress 
   }
 }
 
-/** A day counts for the streak when the user logged something (or marked it quiet) and kept
- * everyday spending within the allowance (rent and bills are planned: they don't count). Today still counts as «in play»: the streak includes it only once it is
- * on track, and an empty today does not break yesterday's streak. */
-export function streak(goal: Goal, entries: Entry[], quiet: QuietDay[], today: string): {
+/** One missed day in this many is forgiven. */
+export const FREE_DAY_EVERY = 7
+
+export type Streak = {
+  /** Days on track; a forgiven day keeps the streak alive but never adds to it. */
   current: number
   best: number
   todayCounts: boolean
-} {
+  /** The last missed day this streak forgave, or null when it has none. */
+  forgiven: string | null
+  /** Missing today would be forgiven too. */
+  spare: boolean
+}
+
+/** A day counts for the streak when the user logged something (or marked it quiet) and kept
+ * everyday spending within the allowance (rent and bills are planned: they don't count). One missed
+ * day in seven is forgiven, because one bad day should not erase twenty good ones; a second one
+ * within the week ends the streak. Today is still «in play»: it adds only once it is on track, and
+ * an empty today neither breaks the streak nor uses the free day. */
+export function streak(goal: Goal, entries: Entry[], quiet: QuietDay[], today: string): Streak {
   const allowance = dailyAllowance(goal)
   const logged = new Set([...entries.map((e) => e.date), ...quiet.map((q) => q.date)])
   const onTrack = (day: string) => logged.has(day) && everydaySpentOn(entries, day) <= allowance
 
   let best = 0
   let run = 0
+  let forgiven: string | null = null
+  const free = (day: string) => run > 0 && (!forgiven || daysBetween(forgiven, day) >= FREE_DAY_EVERY)
+  let spare = false
   for (const day of eachDay(goal.startDate, today)) {
+    if (day === today) spare = free(day)
     if (onTrack(day)) {
       run += 1
       best = Math.max(best, run)
     } else if (day !== today) {
-      run = 0
+      if (free(day)) forgiven = day
+      else {
+        run = 0
+        forgiven = null
+      }
     }
   }
-  const todayCounts = onTrack(today)
-  let current = 0
-  for (let d = todayCounts ? today : addDays(today, -1); d >= goal.startDate && onTrack(d); d = addDays(d, -1)) {
-    current += 1
-  }
-  return { current, best, todayCounts }
+  return { current: run, best, todayCounts: onTrack(today), forgiven, spare }
 }
 
 export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 365]

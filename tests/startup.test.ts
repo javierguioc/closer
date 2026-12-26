@@ -61,7 +61,7 @@ function tipInput(d: ReturnType<typeof demoFor>, lang: 'en' | 'es' = 'en'): TipI
   const s = d.goal.mode === 'startup' ? startupMetrics(d.goal, d.entries, today, w.liquid) : null
   return {
     goal: d.goal, entries: d.entries, quiet: d.quiet, today, lang, series: netSeries(d.goal, d.entries, today), remaining: p.remaining,
-    allowance: p.allowance, spentToday: p.spentToday, streak: streak(d.goal, d.entries, d.quiet, today).current, wealth: w, startup: s,
+    allowance: p.allowance, spentToday: p.spentToday, streak: streak(d.goal, d.entries, d.quiet, today).current, streakSpare: true, wealth: w, startup: s,
   }
 }
 

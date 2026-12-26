@@ -60,7 +60,7 @@ Entonces medí también todo lo demás, y cada vez que miré en un lugar nuevo e
 
 La última es mi favorita. El registro por voz tenía pruebas unitarias, y yo lo había probado con un sustituto del reconocedor de voz. Nadie le había preguntado al de verdad. Mi propio encabezado de seguridad decía `microphone=()`: *ninguna página puede usar el micrófono, ni siquiera esta*. Ningún error en los registros, nada en rojo en las pruebas automáticas. Solo se vio cuando un script abrió el sitio en vivo, le dio a Chrome una grabación como micrófono y esperó a que aparecieran las palabras. **Un encabezado de seguridad es código: prueba lo que permite, no solo lo que bloquea.**
 
-Ese script, `npm run e2e:live`, hoy recorre 29 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **95 de 95 comprobaciones, en 31 segundos**.
+Ese script, `npm run e2e:live`, hoy recorre 31 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **101 de 101 comprobaciones, en 35 segundos**.
 
 ## Un consejo para la comunidad
 
@@ -106,7 +106,7 @@ Eso es cerca de **1 dólar al mes por 100 usuarios activos, 10 por 1.000 y 100 p
 - **Las respuestas sobre inversión son educación, no asesoría.** La app quita cualquier cifra que el modelo invente y lo aclara al final.
 - **Todavía no está hecho:** conexión con bancos, ni una meta familiar compartida entre varias cuentas.
 
-**Pruebas que puedes correr:** más de 300 pruebas automáticas en cada cambio; 95 comprobaciones en vivo en 29 recorridos; 12 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
+**Pruebas que puedes correr:** más de 300 pruebas automáticas en cada cambio; 101 comprobaciones en vivo en 31 recorridos; 12 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
 ## Categoría
 

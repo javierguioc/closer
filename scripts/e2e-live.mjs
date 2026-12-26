@@ -391,6 +391,55 @@ const journeys = [
     },
   },
   {
+    name: 'A day that slipped',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      const card = page.getByRole('region', { name: 'day streak' })
+      const label = (ago) =>
+        page.evaluate((n) => {
+          const d = new Date()
+          d.setDate(d.getDate() - n)
+          return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        }, ago)
+      /** Deletes everything logged that many days ago, as if the day had been forgotten. */
+      const forget = async (ago) => {
+        const day = await label(ago)
+        await tab(page, 'Activity')
+        const rows = page.getByRole('button', { name: /^Edit: / }).filter({ hasText: new RegExp(`${day}(?!\\d)`) })
+        await rows.first().waitFor()
+        for (let left = await rows.count(); left > 0; left--) {
+          await rows.first().click()
+          await page.getByRole('button', { name: 'Delete' }).click()
+          await page.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Delete'))
+        }
+        expect((await rows.count()) === 0, `${day} still has entries`)
+        await tab(page, 'Today')
+        return day
+      }
+      const says = async (text) => {
+        await card.getByText(text).waitFor()
+        await page.waitForTimeout(1500) // the number counts up or down to its place
+        return (await card.innerText()).replace(/\s+/g, ' ')
+      }
+      await step('One missed day is forgiven and the streak goes on', async () => {
+        const before = await says('One missed day a week is forgiven.')
+        expect(before.startsWith('18 '), `the demo starts at «${before.slice(0, 20)}»`)
+        const day = await forget(1)
+        const after = await says(`${day} was forgiven.`)
+        expect(after.startsWith('17 '), `«${after.slice(0, 20)}» instead of 17`)
+        await page.getByText('Yesterday slipped, and your 17-day streak is still alive.').first().waitFor()
+        return `18 days, then 17 with yesterday empty: «${after.match(/\w+ \d+ was forgiven.*$/)[0]}»`
+      })
+      await step('A second one in the same week ends it', async () => {
+        await forget(3)
+        const after = await says('One missed day a week is forgiven.')
+        expect(after.startsWith('1 '), `«${after.slice(0, 20)}» instead of 1`)
+        return 'yesterday and two days before it, both empty: the streak starts again today, at 1'
+      })
+    },
+  },
+  {
     name: 'A bank statement',
     devices: ['computer', 'phone'],
     run: async ({ page, step }) => {

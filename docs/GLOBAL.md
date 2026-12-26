@@ -26,7 +26,7 @@ you don't spend is a step towards the goal, and the app shows that step.
 | **North Star goal** | «My first $1,000,000», «My own home», «Safety net», «Dream trip» or your own; amount, currency, date |
 | **Distance today** | A big ring: «You're **23.4%** of the way. Today you got **$18,000** closer» |
 | **Arrival forecast (ML)** | «At your pace you arrive in **March 2029**», with a confidence band; it moves as you do |
-| **Streak** 🔥 | Days in a row you logged and stayed under your daily allowance; milestones at 3, 7, 30, 100 |
+| **Streak** 🔥 | Days in a row you logged and stayed under your daily allowance; one missed day a week is forgiven; milestones at 3, 7, 30, 100 |
 | **Shortcuts** | «Skip one delivery a week → arrive **4 months earlier**»: a slider that recomputes the date |
 | **Log like you talk** | «almuerzo 25 mil y uber 12k» → two expenses, categorized; or a photo of the receipt |
 | **Closer AI agent** ✨ | «lunch 14 on my card», «move 200 to savings», «my bitcoin is worth 2,400», «what's my net worth?»: it answers from *your* numbers and proposes actions you confirm with one tap; investing basics as education, never advice |

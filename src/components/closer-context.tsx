@@ -10,7 +10,7 @@ import { addDays } from '@/lib/dates'
 import { dealBoard, type DealBoard, type DealOffer } from '@/lib/deal'
 import { forecast, type Forecast } from '@/lib/forecast'
 import { DICTS, type Dict, type Lang } from '@/lib/i18n'
-import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress } from '@/lib/progress'
+import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress, type Streak } from '@/lib/progress'
 import { recurring, type Recurring } from '@/lib/recurring'
 import { backend, CloudStore, emptySnapshot, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
 import { openCloud, SyncedStore, type SyncState } from '@/lib/sync'
@@ -23,7 +23,7 @@ export type Mode = 'demo' | 'local' | 'cloud'
 type Derived = {
   today: string
   progress: Progress
-  streak: { current: number; best: number; todayCounts: boolean }
+  streak: Streak
   /** Today was marked as a day with no spending. */
   quietToday: boolean
   forecast: Forecast
@@ -371,6 +371,7 @@ function modeDerived(
     allowance: p.allowance,
     spentToday: p.spentToday,
     streak: st.current,
+    streakSpare: st.spare,
     wealth: data.accounts.length ? wealth : null,
     startup,
   })

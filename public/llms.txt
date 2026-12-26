@@ -48,7 +48,8 @@ daily-life-enhancement. Live at https://closer.amplify.app
   income vs. spending, net worth over time, and a projection to the goal with a 90% band.
 - Log like you talk: "almuerzo 25 mil y uber 12k #work" becomes two labeled expenses.
 - Receipt photo: Amazon Bedrock reads the total, the store and the category.
-- Daily streak: log and stay under your daily allowance; "quiet day" for days with no spending.
+- Daily streak: log and stay under your daily allowance; "quiet day" for days with no spending. One missed
+  day a week is forgiven: it does not add to the streak, and it does not end it.
 - Arrival forecast (ML): exponentially weighted estimate of daily net savings, with a confidence
   band; unit tested.
 - What you pay every month: payments that repeat (monthly or weekly) found in the user's own entries,
