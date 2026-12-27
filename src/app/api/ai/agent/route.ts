@@ -4,18 +4,13 @@ import { getAi, getFallbackAi } from '@/lib/ai'
 import type { ChatTurn, Snapshot } from '@/lib/ai/port'
 import { DEAL_CATEGORIES } from '@/lib/deal'
 import { readBody } from '@/lib/server/body'
-import { admit, refusal } from '@/lib/server/guard'
+import { aiRoute, codeOf } from '@/lib/server/watch'
 import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category, type Currency, type DealCategory } from '@/lib/types'
 
 const CURRENCIES = new Set(['COP', 'USD', 'MXN', 'EUR'])
 const KINDS = new Set<string>(ACCOUNT_KINDS)
 
-export async function POST(request: Request) {
-  try {
-    await admit(request)
-  } catch (e) {
-    return refusal(e) ?? Response.json({ error: 'failed' }, { status: 500 })
-  }
+export const POST = aiRoute('agent', async (request, seen) => {
   const body = await readBody(request)
   const message = typeof body.message === 'string' ? body.message.trim().slice(0, 400) : ''
   const snapshot = toSnapshot(body.snapshot)
@@ -24,12 +19,13 @@ export async function POST(request: Request) {
   const ai = getAi()
   try {
     const { by, ...reply } = await ai.agent(message, snapshot, history)
+    seen.by = by ?? (ai.name === 'local' ? 'rules' : 'model')
     return Response.json({ ...reply, provider: by ?? ai.name })
   } catch (e) {
-    console.error('agent failed', ai.name, e instanceof Error ? e.name : e)
+    Object.assign(seen, { by: 'rules', why: codeOf(e) })
     return Response.json({ ...(await getFallbackAi().agent(message, snapshot, history)), provider: 'local', fallback: true })
   }
-}
+})
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e13 ? v : 0)
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '')

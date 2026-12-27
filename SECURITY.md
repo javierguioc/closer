@@ -24,6 +24,9 @@ of your own are enough.
 - **The model can only propose.** The server validates every action it returns, and the person confirms.
 - **AI routes are capped** per user, per demo visitor and for the whole demo
   ([`guard.ts`](src/lib/server/guard.ts)).
+- **The logs don't know you.** Each AI call writes one line: the route, how long it took, who answered, the
+  tokens and the price. Never the person, their words, their amounts or their address, not even from an error
+  ([`watch.ts`](src/lib/server/watch.ts)); a test looks for them.
 - **Headers.** The page can call only its own origin and the backend, no site can frame it, and each
   browser permission is tied by a test to the feature that uses it
   ([`headers.ts`](src/lib/server/headers.ts)).

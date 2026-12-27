@@ -14,6 +14,7 @@ import { asWritten } from '../money'
 import { mentionsIncome, surelyReceived } from '../words'
 import { compoundingNote, educationAnswer, educationOnly, withoutDoneClaims, withoutOwnFigures, withoutPraise, investingFacts, dealReply, recurringFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
 import { LocalAi } from './local'
+import { spend } from './meter'
 import { relevantMemory, samePlace, sameWords } from './memory'
 import prototypes from './prototypes.json'
 import type { AgentReply, AiPort, ChatTurn, Example, Snapshot } from './port'
@@ -98,7 +99,7 @@ export class BedrockAi implements AiPort {
   }
 
   async parse(text: string, lang: 'en' | 'es', examples: Example[]): Promise<ParsedEntry[]> {
-    const { text: out } = await generateText({
+    const { text: out, usage } = await generateText({
       model: this.model,
       instructions: `You turn what a person says they spent or earned into entries. ${ENTRY_RULES}`,
       prompt: `Language: ${lang}. Input: """${text.slice(0, 500)}"""`,
@@ -106,6 +107,7 @@ export class BedrockAi implements AiPort {
       abortSignal: AbortSignal.timeout(MODEL_MS),
       temperature: 0,
     })
+    spend(this.model, usage.inputTokens, usage.outputTokens)
     const read = readEntries(out)
     // What the sentence itself settles is never left to the model: its amounts, and money that came in.
     const amounts = asWritten(read.map((e) => e.amount), text)
@@ -121,7 +123,7 @@ export class BedrockAi implements AiPort {
   }
 
   async readReceipt(image: Uint8Array, mediaType: string, lang: 'en' | 'es'): Promise<ParsedEntry> {
-    const { text: out } = await generateText({
+    const { text: out, usage } = await generateText({
       model: this.model,
       instructions: `You read a photo of a receipt or invoice. ${ENTRY_RULES} Return an array with ONE item: the TOTAL paid (not a line item), exactly as printed including its cents, the merchant's name as the note. If the image is not a receipt, return [].`,
       messages: [
@@ -137,6 +139,7 @@ export class BedrockAi implements AiPort {
       abortSignal: AbortSignal.timeout(PHOTO_MS),
       temperature: 0,
     })
+    spend(this.model, usage.inputTokens, usage.outputTokens)
     const [first] = readEntries(out)
     if (!first) throw new Error('not_a_receipt')
     return first
@@ -191,7 +194,7 @@ export class BedrockAi implements AiPort {
     if (repeats) return { answer: repeats, actions: [], by: 'app' }
     const deal = dealReply(message, s)
     if (deal) return deal
-    const { text } = await generateText({
+    const { text, usage } = await generateText({
       model: this.model,
       instructions: agentRules(s.lang),
       prompt: `Snapshot: ${JSON.stringify({ ...s, deal: undefined })}\nConversation so far: ${JSON.stringify(history.slice(-6))}\nUser: """${message.slice(0, 400)}"""`,
@@ -199,6 +202,7 @@ export class BedrockAi implements AiPort {
       abortSignal: AbortSignal.timeout(MODEL_MS),
       temperature: 0.3,
     })
+    spend(this.model, usage.inputTokens, usage.outputTokens)
     const read = readAgentReply(text, s)
     // The rules read the message too, and their proposal stands in when the model's went missing.
     const reply = educationOnly(message, withItsProposal(read, await this.rules.agent(message, s)))
@@ -256,7 +260,7 @@ export class BedrockAi implements AiPort {
         if (!past || past.category === entry.category) continue
         Object.assign(entry, { category: past.category, learnedFrom: past.note, confidence: Math.max(entry.confidence, 0.8) })
       }
-      console.warn('refine skipped', e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : e)
+      console.warn(JSON.stringify({ event: 'memory_skipped', why: e instanceof Error ? e.name : 'unknown' }))
     }
     return entries
   }
@@ -264,7 +268,8 @@ export class BedrockAi implements AiPort {
   private async embed(values: string[]): Promise<number[][]> {
     const missing = [...new Set(values.filter((v) => !this.known.has(v) && !this.cache.has(v)))]
     if (missing.length) {
-      const { embeddings } = await embedMany({ model: this.embedder, values: missing, maxParallelCalls: 4, abortSignal: AbortSignal.timeout(EMBED_MS) })
+      const { embeddings, usage } = await embedMany({ model: this.embedder, values: missing, maxParallelCalls: 4, abortSignal: AbortSignal.timeout(EMBED_MS) })
+      spend(this.embedder, usage.tokens)
       missing.forEach((v, i) => this.cache.set(v, embeddings[i]))
     }
     const out = values.map((v) => this.known.get(v) ?? this.cache.get(v)!)

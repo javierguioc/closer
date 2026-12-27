@@ -1,14 +1,9 @@
 // POST {notes, examples} → {categories}. The embedding categorizer, learning from the user's history.
 import { getAi, getFallbackAi } from '@/lib/ai'
 import { examplesOf, readBody } from '@/lib/server/body'
-import { admit, refusal } from '@/lib/server/guard'
+import { aiRoute, codeOf } from '@/lib/server/watch'
 
-export async function POST(request: Request) {
-  try {
-    await admit(request)
-  } catch (e) {
-    return refusal(e) ?? Response.json({ error: 'failed' }, { status: 500 })
-  }
+export const POST = aiRoute('categorize', async (request, seen) => {
   const body = await readBody(request)
   const notes = (Array.isArray(body.notes) ? body.notes : [])
     .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
@@ -18,9 +13,11 @@ export async function POST(request: Request) {
   const examples = examplesOf(body)
   const ai = getAi()
   try {
-    return Response.json({ categories: await ai.categorize(notes, examples), provider: ai.name })
+    const categories = await ai.categorize(notes, examples)
+    seen.by = ai.name === 'local' ? 'rules' : 'model'
+    return Response.json({ categories, provider: ai.name })
   } catch (e) {
-    console.error('categorize failed', ai.name, e instanceof Error ? e.name : e)
+    Object.assign(seen, { by: 'rules', why: codeOf(e) })
     return Response.json({ categories: await getFallbackAi().categorize(notes, examples), provider: 'local', fallback: true })
   }
-}
+})

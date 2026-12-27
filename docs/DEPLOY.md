@@ -120,6 +120,16 @@ npm run deploy:production   # aws amplifygen3 deploy -e production
 Roll back with `aws amplifygen3 deployment rollback` (see the aws-amplify skill). A web rollback
 does not roll back the database.
 
+## 6. Watch it
+
+Every AI call writes one line to the runtime log (`src/lib/server/watch.ts`): route, wait, who answered (the
+model, the app or the stand-in rules), why the model did not, tokens and price. No text, no amounts, no person.
+
+```bash
+node scripts/usage.mjs --since 7d --profile <your profile>     # calls, waits, failures, cost per call and per person
+aws amplifygen3 logs get -e production --since 1h --filter '{ $.level = "ERROR" }'   # only what went wrong
+```
+
 ## Staying on the free plan
 
 Basic gives 5 vCPU-hours of compute a month (builds included) and 100 backend hours per backend.
