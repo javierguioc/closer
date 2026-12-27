@@ -679,6 +679,38 @@ const journeys = [
     },
   },
   {
+    // No account is made here: the address belongs to nobody, and the backend sends it nothing.
+    name: 'Someone who forgot the password',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      const form = page.locator('form[data-step]')
+      await step('Asking for a new one answers the same whether or not the email has an account', async () => {
+        await page.goto(`${base}/?lang=en`)
+        await page.getByRole('button', { name: 'Start my journey' }).first().click()
+        await form.getByRole('button', { name: 'Sign in', exact: true }).click()
+        await form.getByRole('button', { name: 'Forgot your password?' }).click()
+        await page.getByLabel('Email', { exact: true }).fill(`nobody-${Date.now()}@example.com`)
+        await form.getByRole('button', { name: 'Email me the link' }).click()
+        await form.getByRole('status').waitFor()
+        await sound(page, 'forgot your password')
+        return `«${(await form.getByRole('status').innerText()).split('.')[0]}.»`
+      })
+      await step('A link that signs nobody in says so and offers another', async () => {
+        await page.goto(`${base}/?signin=link&lang=es`)
+        await page.locator('form[data-step="link"]').getByRole('alert').waitFor()
+        await sound(page, 'entra con tu correo')
+        expect(!page.url().includes('signin'), page.url())
+        return `«${(await form.getByRole('alert').innerText()).split(':')[0]}»; the address is clean again`
+      })
+      await step('A password link opens its own screen, and the token leaves the address', async () => {
+        await page.goto(`${base}/?reset=1&lang=es&token=not-a-real-one`)
+        await page.locator('form[data-step="renew"]').waitFor()
+        await page.waitForFunction(() => !window.location.href.includes('token'))
+        return 'nothing to copy or leak from the address bar'
+      })
+    },
+  },
+  {
     name: 'The architecture page',
     devices: ['computer', 'phone'],
     run: async ({ page, step }) => {

@@ -59,7 +59,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     flowTitle: 'The same diagram, in words',
     flow: [
       'The browser loads Closer from AWS Amplify Hosting: server-rendered Next.js 16 with React 19, cached at the edge.',
-      'Sign-in is email and password, from Amplify Gen 3 auth; the session cookie is checked on the server.',
+      'Sign-in is a password or a link to your email, from Amplify Gen 3 auth, which also sends the link to choose a new password; the session cookie is checked on the server.',
       'Goals, accounts, entries and quiet days go through the Amplify Data API into Postgres. Row-level security lets each person read and write only their own rows; a trigger refuses an entry that points at someone else’s account.',
       'With no connection the app still opens: a service worker keeps its files, and each change waits in a queue on the device. Writes carry their own id, so one whose answer was lost is sent again and saved once.',
       'Every AI request hits a Next.js route that first admits the caller (signed-in user or demo) under a daily cap, and validates the body.',
@@ -149,7 +149,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '300+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 34 journeys on the live app, computer and phone: 110 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 36 journeys on the live app, computer and phone: 118 checks on the figures on screen, one of them spoken into the microphone.',
       'A live smoke run against Bedrock: 13 checks, from receipts to the startup CFO.',
       'Every AI call logs its wait, who answered (the model or the stand-in rules), its tokens and its price; never the text, the amounts or the person.',
       'WCAG AA contrast in light and dark, keyboard focus everywhere, English and Spanish.',
@@ -203,7 +203,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     flowTitle: 'El mismo diagrama, en palabras',
     flow: [
       'El navegador carga Closer desde AWS Amplify Hosting: Next.js 16 con React 19 armado en el servidor y en caché en el borde.',
-      'El inicio de sesión es con correo y contraseña, de Amplify Gen 3; la cookie de sesión se revisa en el servidor.',
+      'El inicio de sesión es con contraseña o con un enlace al correo, de Amplify Gen 3, que también envía el enlace para elegir una contraseña nueva; la cookie de sesión se revisa en el servidor.',
       'Metas, cuentas, movimientos y días tranquilos van por la Data API de Amplify a Postgres. La seguridad por filas deja a cada persona leer y escribir sólo sus filas; un trigger rechaza un movimiento que apunte a la cuenta de otro.',
       'Sin conexión la app también abre: un service worker guarda sus archivos y cada cambio espera en una cola del dispositivo. Cada escritura lleva su propio id: si la respuesta se perdió, se envía de nuevo y se guarda una sola vez.',
       'Cada petición de IA llega a una ruta de Next.js que primero admite a quien llama (usuario o demo) con un tope diario y valida el cuerpo.',
@@ -293,7 +293,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 300 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 34 recorridos en la app en vivo, en computador y celular: 110 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Un Chrome real hace 36 recorridos en la app en vivo, en computador y celular: 118 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
       'Una corrida en vivo contra Bedrock: 13 chequeos, de los recibos al CFO de la startup.',
       'Cada llamada a la IA anota su espera, quién respondió (el modelo o las reglas de respaldo), sus tokens y su precio; nunca el texto, los montos ni la persona.',
       'Contraste WCAG AA en claro y oscuro, foco de teclado en todo, inglés y español.',

@@ -1,10 +1,10 @@
 # A new person's first day (2026-12-27)
 
-`npm run e2e:account -- --flow=all` created 6 new accounts through the screens, on the Amplify local
+`npm run e2e:account -- --flow=all` created 7 new accounts through the screens, on the Amplify local
 stack (the same Postgres, sign-in and row-level security that `deploy` ships), used Closer as each person
 would, and deleted them at the end. Amounts are typed key by key, the way each one writes them.
 
-**45 of 45 checks passed**, in 105 s.
+**57 of 57 checks passed**, in 174 s.
 
 ## Ana and Leo, in Spanish and pesos, writing amounts with dots
 
@@ -79,4 +79,21 @@ would, and deleted them at the end. Amounts are typed key by key, the way each o
 | Logs her lunch: the next time the hour comes, silence | ✅ | already logged today: no notification |
 | Moves it to 7 a.m. and reloads: it stays | ✅ | one reminder, at 7 a.m. |
 | Signs out: the next person on this phone gets nothing of hers | ✅ | no subscription in the browser, no row in the cloud |
+| No script errors | ✅ |  |
+
+## Nora, in Spanish, who forgets the password, and Sam, who never wants one
+
+| Check | Result | What was seen |
+|---|---|---|
+| Creates the account and a goal | ✅ | 26,7 % del camino: El viaje de mi vida. $ 200.000 más cerca hoy. |
+| On the phone the password does not come back to mind: asks for a new one | ✅ | «Si ese correo tiene cuenta, el enlace va en camino.»; the email: «Restablece tu contraseña» |
+| The link opens the new password screen, and leaves the address clean | ✅ | ?lang=es |
+| Saves it and signs in: the goal is there | ✅ | 26,7 % del camino: El viaje de mi vida. $ 200.000 más cerca hoy. |
+| The computer that was signed in is out, and the old password is refused | ✅ | Correo o contraseña incorrectos. |
+| The same link again offers another one | ✅ | Ese enlace ya no sirve. Pide uno nuevo. |
+| An email with no account gets the same answer | ✅ | Si ese correo tiene cuenta, el enlace va en camino. |
+| Signs in with a link instead, on another phone: the goal is there | ✅ | «Tu enlace de inicio de sesión», opened in another browser: 26,7 % del camino: El viaje de mi vida. $ 200.000 más cerca hoy. |
+| The link took the password’s place, as the screen said; creating one again works | ✅ | 26,7 % del camino: El viaje de mi vida. $ 200.000 más cerca hoy. |
+| Sam, new, comes in with a link and no password, in English | ✅ | «Your sign-in link» opens the first question: the goal |
+| A link that signs nobody in says so | ✅ | That link did not sign you in |
 | No script errors | ✅ |  |

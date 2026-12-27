@@ -95,8 +95,8 @@ a script opened the live site, gave Chrome a recording for a microphone and wait
 appear. **A security header is code:
 test what it allows, not only what it blocks.**
 
-That script, `npm run e2e:live`, now walks 34 journeys on a computer and a phone and checks the figures
-on screen, not just that pages load: **110 of 110 checks, in 38 seconds**.
+That script, `npm run e2e:live`, now walks 36 journeys on a computer and a phone and checks the figures
+on screen, not just that pages load: **118 of 118 checks, in 38 seconds**.
 
 ## A tip for the builder community
 
@@ -182,7 +182,7 @@ Transcribe cost another $0.62.
   so at the end.
 - **Not built yet:** bank connections, and a family goal shared across several sign-ins.
 
-**Proof you can run:** more than 300 automated tests on every push; 110 live checks in 34 journeys; 13 live AI
+**Proof you can run:** more than 300 automated tests on every push; 118 live checks in 36 journeys; 13 live AI
 checks (`npm run smoke:ai`); no WCAG 2.2 AA problem found by axe-core on 80 live screens; and the AI
 evaluation, with its first, bad scores, in [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 

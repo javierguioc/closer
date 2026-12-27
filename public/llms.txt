@@ -75,8 +75,8 @@ The full architecture page, with the diagram, the clean-architecture layers, SOL
 that proves each principle, and the design decisions: https://closer.amplify.app/architecture
 (Spanish: https://closer.amplify.app/architecture?lang=es).
 
-- AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, email and password
-  sign-in, Data API, and row-level security with owner-only policies on every table (goals,
+- AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, sign-in with a password or an
+  emailed link, Data API, and row-level security with owner-only policies on every table (goals,
   accounts, entries, quiet days); a trigger refuses entries that point at another user's account.
 - Amazon Bedrock: Amazon Nova Lite powers Closer AI, parses plain words and reads receipt photos;
   Amazon Titan Text Embeddings v2 categorizes expenses and learns from the user's corrections.

@@ -125,6 +125,15 @@ let client: Promise<Backend> | undefined
 /** Whether this build has a backend (local development may not). */
 export const hasBackend = () => Boolean(process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)
 
+/** Closer's emails come in the language on screen at that moment, not the browser's. */
+const inTheirLanguage: typeof fetch = (input, init) => {
+  const asked = String(input instanceof Request ? input.url : input)
+  if (!/\/auth\/(sign-in\/magic-link|request-password-reset)$/.test(asked)) return fetch(input, init)
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+  headers.set('X-AmplifyGen3-Locale', document.documentElement.lang === 'es' ? 'es' : 'en')
+  return fetch(input, { ...init, headers })
+}
+
 /**
  * The backend client, or null when this build has no backend. Its code loads on the first call:
  * a visitor who reads the landing or tries the demo never downloads it.
@@ -134,7 +143,7 @@ export async function backend(): Promise<Backend | null> {
   const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
   if (!url || !key) return null
   // The session lives in a cookie on this app's own host, so the AI routes can check the user.
-  client ??= import('@aws-amplifygen3/backend-client-js').then(({ createClient }) => createClient(url, key, { auth: { sessionStore: 'cookie' } }))
+  client ??= import('@aws-amplifygen3/backend-client-js').then(({ createClient }) => createClient(url, key, { auth: { sessionStore: 'cookie' }, global: { fetch: inTheirLanguage } }))
   // A download that failed (no signal) is tried again next time.
   client.catch(() => (client = undefined))
   return client

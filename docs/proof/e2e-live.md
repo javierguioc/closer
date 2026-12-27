@@ -1,11 +1,11 @@
 # End to end on the live app (2026-12-27)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-34 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+36 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**110 of 110 checks passed**, in 38 s.
+**118 of 118 checks passed**, in 38 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -45,10 +45,10 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | computer | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home instead.» |
+| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and stream or watch a movie at home.» |
 | The week, told without being asked | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | phone | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home instead.» |
+| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and stream or watch a movie at home.» |
 | The week, told without being asked | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The deal of the week | computer | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
 | The deal of the week | computer | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |
@@ -115,6 +115,14 @@ expense does to today), not only that a page loads.
 | Without a connection | phone | Every tab opens and Closer AI answers with its rules | ✅ | five tabs; «You kept the last one: $25.» |
 | Without a connection | phone | Back online, the notice goes away by itself | ✅ | nothing to press |
 | Without a connection | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Someone who forgot the password | computer | Asking for a new one answers the same whether or not the email has an account | ✅ | «If that email has an account, the link is on its way.» |
+| Someone who forgot the password | computer | A link that signs nobody in says so and offers another | ✅ | «Ese enlace no inició tu sesión»; the address is clean again |
+| Someone who forgot the password | computer | A password link opens its own screen, and the token leaves the address | ✅ | nothing to copy or leak from the address bar |
+| Someone who forgot the password | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Someone who forgot the password | phone | Asking for a new one answers the same whether or not the email has an account | ✅ | «If that email has an account, the link is on its way.» |
+| Someone who forgot the password | phone | A link that signs nobody in says so and offers another | ✅ | «Ese enlace no inició tu sesión»; the address is clean again |
+| Someone who forgot the password | phone | A password link opens its own screen, and the token leaves the address | ✅ | nothing to copy or leak from the address bar |
+| Someone who forgot the password | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | computer | It loads and fits, in both languages | ✅ | 6 controls checked |
 | The architecture page | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | phone | It loads and fits, in both languages | ✅ | 6 controls checked |

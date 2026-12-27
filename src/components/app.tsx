@@ -6,6 +6,7 @@
 import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 
+import { type Arrival, arrivalOf, withoutArrival } from '@/lib/arrival'
 import { keepOffline } from '@/lib/offline'
 import { hasBackend } from '@/lib/store'
 
@@ -34,7 +35,8 @@ export function App({ builtOn }: { builtOn: string }) {
 function Shell({ builtOn }: { builtOn: string }) {
   const { mode, goal, ready, startLocal } = useCloser()
   const [wantsAuth, setWantsAuth] = useState(false)
-  const screen = !mode ? (wantsAuth && hasBackend() ? 'auth' : 'landing') : !goal ? 'onboarding' : 'main'
+  const [arrival, setArrival] = useState<Arrival | null>(null)
+  const screen = !mode ? ((wantsAuth || arrival) && hasBackend() ? 'auth' : 'landing') : !goal ? 'onboarding' : 'main'
 
   useEffect(() => {
     // While the visitor reads the landing, bring the app: the demo then opens without a wait.
@@ -53,6 +55,16 @@ function Shell({ builtOn }: { builtOn: string }) {
     if (ready) delete document.documentElement.dataset.boot
   }, [ready])
 
+  useEffect(() => {
+    // Someone came from one of Closer's emails. Once the session was tried, the address goes back to
+    // normal; a sign-in link that opened nothing is told on the sign-in screen, not on the landing.
+    if (!ready) return
+    const came = arrivalOf(window.location.search)
+    if (!came) return
+    window.history.replaceState(null, '', withoutArrival(window.location.href))
+    if (came.kind === 'reset' || !mode) queueMicrotask(() => setArrival(came))
+  }, [ready, mode])
+
   const shown = useRef(screen)
   useEffect(() => {
     // Every new screen starts at its top, wherever the previous one was scrolled to (the first
@@ -62,7 +74,16 @@ function Shell({ builtOn }: { builtOn: string }) {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [screen])
 
-  if (screen === 'auth') return <Auth onBack={() => setWantsAuth(false)} />
+  if (screen === 'auth') {
+    return (<Auth
+        arrival={arrival}
+        onBack={() => {
+          setArrival(null)
+          setWantsAuth(false)
+        }}
+      />
+    )
+  }
   if (screen === 'landing') {
     return (
       <>

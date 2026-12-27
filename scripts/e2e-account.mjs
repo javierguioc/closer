@@ -2,7 +2,7 @@
 // person would, comes back on another device and finds everything there. What the demo cannot prove.
 //   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
 //   npm run e2e:account                            today's flow (they take turns by date)
-//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, all
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, lockedout, all
 //   The commuter loses the connection: that needs the built app, since `next dev` keeps nothing offline
 //   (npm run build with the local backend's two variables, then npm start instead of the dev server:
 //   the local backend only answers to port 3000).
@@ -114,6 +114,21 @@ async function wealth(page, w) {
 const same = (seen, wanted) => {
   for (const [name, value] of Object.entries(wanted)) expect(seen[name] === value, `${name}: ${seen[name]} on screen, ${value} expected`)
   return Object.entries(wanted).map(([n, v]) => `${n} ${v}`).join(' · ')
+}
+
+/** The newest email the local mail catcher holds for that address, once there are more than `seen`. */
+async function mailTo(email, seen = 0) {
+  const state = JSON.parse(readFileSync('amplify.local.json', 'utf8')).local?.mail_url
+  if (!state || !['localhost', '127.0.0.1'].includes(new URL(state).hostname)) throw new Error('No local mail catcher: npm run local.')
+  for (let i = 0; i < 40; i++) {
+    const { messages } = await (await fetch(`${state}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json()
+    if (messages.length > seen) {
+      const { Subject, Text } = await (await fetch(`${state}/api/v1/message/${messages[0].ID}`)).json()
+      return { subject: Subject, link: Text.match(/https?:\/\/[^\s)>\]]+/)[0] }
+    }
+    await new Promise((done) => setTimeout(done, 250))
+  }
+  throw new Error('no email arrived')
 }
 
 const FLOWS = {
@@ -504,6 +519,141 @@ const FLOWS = {
         const left = await page.evaluate(async () => Boolean(await (await navigator.serviceWorker.ready).pushManager.getSubscription()))
         expect(!left && (await rows()).length === 0, 'the reminder is still there')
         return 'no subscription in the browser, no row in the cloud'
+      })
+    },
+  },
+  lockedout: {
+    who: 'Nora, in Spanish, who forgets the password, and Sam, who never wants one',
+    run: async ({ device, step }) => {
+      const w = WORDS.es
+      const page = await device(COMPUTER, 'es-CO')
+      const renewed = randomBytes(18).toString('base64url')
+      const form = (p) => p.locator('form[data-step]')
+      const at = async (p, name) => (await p.locator(`form[data-step="${name}"]`).waitFor(), name)
+      let email, before, letter, asked
+      await step('Creates the account and a goal', async () => {
+        email = await signUp(page, w, 'es', 'Nora')
+        await page.getByRole('button', { name: /viaje de mi vida/i }).click()
+        await type(page, w.target, '12.000.000')
+        await type(page, w.saved, '3.000.000')
+        await type(page, w.income, '6.000.000')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        return (before = await ring(page))
+      })
+      const phone = await device(PHONE, 'es-CO')
+      await step('On the phone the password does not come back to mind: asks for a new one', async () => {
+        await signIn(phone, w, 'es', email, `${password}x`)
+        await sees(phone, w.wrong)
+        await form(phone).getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click()
+        await submit(phone, 'Envíame el enlace')
+        const said = await sees(phone, 'Si ese correo tiene cuenta, el enlace va en camino.')
+        asked = Date.now()
+        letter = await mailTo(email)
+        expect(/contraseña/i.test(letter.subject), `the email says «${letter.subject}»`)
+        return `«${said}»; the email: «${letter.subject}»`
+      })
+      let used
+      await step('The link opens the new password screen, and leaves the address clean', async () => {
+        phone.on('framenavigated', (f) => (used = f.url().includes('token=') ? f.url() : used))
+        await phone.goto(letter.link)
+        await at(phone, 'renew')
+        await phone.waitForFunction(() => !location.href.includes('token') && !location.href.includes('reset'))
+        return new URL(phone.url()).search || '/'
+      })
+      await step('Saves it and signs in: the goal is there', async () => {
+        await type(phone, 'Contraseña nueva', renewed)
+        await submit(phone, 'Guardar la contraseña')
+        await sees(phone, 'Contraseña cambiada. Entra con la nueva.')
+        await type(phone, w.email, email)
+        await type(phone, w.password, renewed)
+        await submit(phone, w.signIn)
+        const seen = await ring(phone)
+        expect(seen === before, `«${before}» became «${seen}»`)
+        return seen
+      })
+      await step('The computer that was signed in is out, and the old password is refused', async () => {
+        await page.reload()
+        await sees(page, 'Tu sesión terminó.').catch(() => page.getByRole('button', { name: w.start }).first().waitFor())
+        const other = await device(COMPUTER, 'es-CO')
+        await signIn(other, w, 'es', email, password)
+        return sees(other, w.wrong)
+      })
+      await step('The same link again offers another one', async () => {
+        const other = await device(PHONE, 'es-CO')
+        await other.goto(used)
+        await at(other, 'renew')
+        await type(other, 'Contraseña nueva', renewed)
+        await submit(other, 'Guardar la contraseña')
+        await at(other, 'forgot')
+        return sees(other, 'Ese enlace ya no sirve. Pide uno nuevo.')
+      })
+      await step('An email with no account gets the same answer', async () => {
+        const other = await device(PHONE, 'es-CO')
+        await toSignIn(other, w, 'es')
+        await form(other).getByRole('button', { name: w.signIn, exact: true }).click()
+        await form(other).getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click()
+        await type(other, w.email, `nobody-${Date.now()}@example.com`)
+        await submit(other, 'Envíame el enlace')
+        return sees(other, 'Si ese correo tiene cuenta, el enlace va en camino.')
+      })
+      await step('Signs in with a link instead, on another phone: the goal is there', async () => {
+        const other = await device(PHONE, 'es-CO')
+        await toSignIn(other, w, 'es')
+        await form(other).getByRole('button', { name: 'Mejor envíame un enlace' }).click()
+        await type(other, w.email, email)
+        await submit(other, 'Envíame el enlace')
+        await sees(other, 'Revisa tu correo.')
+        letter = await mailTo(email, 1)
+        const reader = await device(PHONE, 'es-CO')
+        await reader.goto(letter.link)
+        const seen = await ring(reader)
+        expect(seen === before, `«${before}» became «${seen}»`)
+        await reader.waitForFunction(() => !/signin|amplifygen3/.test(location.href))
+        await reader.reload()
+        expect((await ring(reader)) === before, 'a reload lost the session')
+        return `«${letter.subject}», opened in another browser: ${seen}`
+      })
+      await step('The link took the password’s place, as the screen said; creating one again works', async () => {
+        const other = await device(PHONE, 'es-CO')
+        await signIn(other, w, 'es', email, renewed)
+        await sees(other, w.wrong)
+        await form(other).getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click()
+        // The backend sends one a minute to the same address, and skips the rest without saying so.
+        await other.waitForTimeout(Math.max(0, asked + 62_000 - Date.now()))
+        await submit(other, 'Envíame el enlace')
+        await sees(other, 'el enlace va en camino')
+        letter = await mailTo(email, 2)
+        await other.goto(letter.link)
+        await at(other, 'renew')
+        await type(other, 'Contraseña nueva', password)
+        await submit(other, 'Guardar la contraseña')
+        await sees(other, 'Contraseña cambiada.')
+        await type(other, w.email, email)
+        await type(other, w.password, password)
+        await submit(other, w.signIn)
+        return ring(other)
+      })
+      await step('Sam, new, comes in with a link and no password, in English', async () => {
+        const e = WORDS.en
+        const sam = await device(PHONE, 'en-US')
+        const his = `sam-${Date.now()}@example.com`
+        await toSignIn(sam, e, 'en')
+        await form(sam).getByRole('button', { name: 'Email me a link instead' }).click()
+        await type(sam, e.email, his)
+        emails.push(his)
+        await submit(sam, 'Email me the link')
+        await sees(sam, 'Check your email.')
+        letter = await mailTo(his)
+        await sam.goto(letter.link)
+        await sam.getByRole('button', { name: /trip of my life/i }).waitFor()
+        return `«${letter.subject}» opens the first question: the goal`
+      })
+      await step('A link that signs nobody in says so', async () => {
+        const other = await device(COMPUTER, 'en-US')
+        await other.goto(`${base}/?signin=link&lang=en`)
+        await at(other, 'link')
+        return sees(other, 'That link did not sign you in')
       })
     },
   },

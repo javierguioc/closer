@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 300+ automated tests in CI · 13/13 live AI checks (`npm run smoke:ai`) · [110/110 checks](docs/proof/e2e-live.md) in 34 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 300+ automated tests in CI · 13/13 live AI checks (`npm run smoke:ai`) · [118/118 checks](docs/proof/e2e-live.md) in 36 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus $0.007 of Bedrock per active user a month ([measured call by call](#what-it-costs-to-run)), capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -50,6 +50,8 @@ every day it shows you:
 - 🗓️ **your week, told without asking** — every seven days: what brought you closer, what pushed you back and one
   thing to try. The code writes the figures; Closer AI adds an idea drawn from what you bought («keep the concert,
   and have the movie night at home»)
+- 🔑 **no password needed, and a way back if you forget it** — a link to your email signs you in on any device; a new
+  password signs the others out (Amplify Gen 3 auth, in English and Spanish)
 - 📴 **it works with no signal** — open it in the subway, log what you spent, look at every tab; what you add
   waits on the phone and is saved, once, when the connection is back
 - 🔔 **a daily reminder, if you want it** — at the hour you pick, only on the days you have not logged, and
@@ -157,16 +159,17 @@ npm run verify         # lint + types + 300+ unit tests + production build (CI r
   first run got 16 of 28: «gané 500 mil» was an expense, because `\b` in JavaScript does not see the
   end of a word after an accent. Now [28 of 28](docs/proof/eval-parse-messy.md), and
   [19 of 20](docs/proof/eval-parse-fresh.md) on sentences written after the fixes (`--fresh`).
-- **A new person's first day** (`npm run e2e:account`, on the local stack): six new accounts are
+- **A new person's first day** (`npm run e2e:account`, on the local stack): seven new people are
   created through the screens, a family in pesos, a traveller in dollars, a founder, a saver who brings a
-  bank statement, a commuter who loses the signal and someone forgetful who gets a real notification. Each types
-  amounts the way they write them, signs out and comes back on another device: [45 of 45
+  bank statement, a commuter who loses the signal, someone forgetful who gets a real notification and someone who
+  forgot the password and gets back in from the email. Each types
+  amounts the way they write them, signs out and comes back on another device: [57 of 57
   checks](docs/proof/e2e-account.md). The first run read «1,250.50» as 125,050; the demo had never
   asked anyone to type an amount.
-- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 34 journeys on
+- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 36 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [110 of 110 checks, in 38 s](docs/proof/e2e-live.md).
+  every screen fits and every button can be tapped. [118 of 118 checks, in 38 s](docs/proof/e2e-live.md).
 - **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 80 screens, the three
   modes, light and dark, phone and computer.
 - **Speed**: the landing is a small page of its own; the app, the sign-in and the backend client load after

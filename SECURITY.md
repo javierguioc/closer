@@ -12,6 +12,10 @@ of your own are enough.
 
 - **Owner-only rows.** Every table has row-level security, and a trigger refuses entries that point at
   someone else's account ([`migrations/`](migrations)). `npm run check:rls` signs up two test users on a running backend and checks that each sees only its own.
+- **Links by email.** Each one works once: within the hour for a new password. The page takes the token out of the
+  address as soon as it reads it ([`arrival.ts`](src/lib/arrival.ts)). Asking for a new password answers the same whether
+  or not the email has an account, and choosing one signs every other device out. The first sign-in link proves the
+  address is yours, so it removes a password set before that: someone who signed up with your email is left outside.
 - **On your device.** To work without a connection, the browser keeps a copy of your own data and the changes
   that wait ([`sync.ts`](src/lib/sync.ts)). Signing out deletes both, the service worker never stores money data,
   and changes are only sent with the session of the person who made them.

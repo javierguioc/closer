@@ -3,6 +3,7 @@
 // its entries, and every number the screens show, computed once per change.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { arrivalOf } from '@/lib/arrival'
 import { netWorth, type NetWorth } from '@/lib/accounts'
 import { MODE_KEY } from '@/lib/boot'
 import { demoFor, isoToday, type DemoPersona } from '@/lib/demo'
@@ -151,14 +152,17 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       const params = new URLSearchParams(window.location.search)
       const lang: Lang = params.get('lang') === 'es' || (saved === 'es' && params.get('lang') !== 'en') ? 'es' : 'en'
       setLangState(lang)
+      const came = arrivalOf(window.location.search)
       try {
         // A shared link straight into the demo: /?demo (with &tab=wealth to open a tab).
         const persona = params.get('demo')
         if (params.has('demo') && !chosen.current) {
           await open(new MemoryStore('demo', demoFor(persona === 'family' || persona === 'startup' ? persona : 'alex', today, lang)))
         }
-        else if (mode === 'local' && !chosen.current) await startLocal()
-        else if (mode === 'cloud') {
+        // A password link shows its own screen first: nobody's session opens under it.
+        else if (came?.kind === 'reset') return
+        else if (mode === 'local' && !came && !chosen.current) await startLocal()
+        else if (mode === 'cloud' || came) {
           const db = await backend()
           // With no connection this opens the copy this device keeps.
           const s = db && (await openCloud(new CloudStore(db), db.auth, setSync))
