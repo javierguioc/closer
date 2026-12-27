@@ -132,7 +132,9 @@ aws amplifygen3 logs get -e production --since 1h --filter '{ $.level = "ERROR" 
 
 ## Staying on the free plan
 
-Basic gives 5 vCPU-hours of compute a month (builds included) and 100 backend hours per backend.
+Basic gives 5 vCPU-hours of compute a month (builds included) and 100 BCU-hours per backend:
+a backend awake at its minimum uses half a unit, so that is 200 hours awake, and it sleeps after 5 minutes
+without traffic. The hourly reminder clock wakes it 24 times a day; `node scripts/usage.mjs` says how much is gone.
 The landing is prerendered static HTML, so visits cost almost nothing; only the AI routes run on
 the server. Build and test locally, and deploy on purpose: when an allowance runs out on Basic,
 that resource pauses until next month instead of billing.

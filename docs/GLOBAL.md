@@ -67,14 +67,8 @@ Browser (Next.js, React)          Amplify Gen 3 (Basic plan, $0)          Amazon
 
 ## 4. Cost (for the article)
 
-| Part | Cost |
-|---|---|
-| Amplify Gen 3, Basic plan | $0 (hosting, Postgres, sign-in, Data API) |
-| Bedrock, Nova Lite | ≈ $0.01 per active user per month (30 chats) |
-| Bedrock, Titan Embeddings v2 | ≈ $0.0001 per user per month |
-| Total during the competition | expected under $5, covered by new-account credits |
-
-Measured numbers replace these before submitting.
+Measured on the live app with `node scripts/usage.mjs` (Dec 27, 31 calls): **$0.0072 of Bedrock per active
+person a month**. The breakdown and the table from 100 to 100,000 people are in the README, "What it costs to run".
 
 ## 5. Competition checklist
 

@@ -87,15 +87,28 @@ Qué haría distinto: escribir la evaluación de la IA y el recorrido en vivo de
 
 ## Cuánto cuesta tenerlo funcionando
 
-El alojamiento, Postgres, el inicio de sesión y la Data API corren en el **nivel gratuito de AWS Amplify (plan Basic): 0 dólares**. Lo único que se cobra por uso es Bedrock:
+El alojamiento, Postgres, el inicio de sesión y la Data API corren en el **nivel gratuito de AWS Amplify (plan Basic): 0 dólares**. Lo único que se cobra por uso es Bedrock, y dejé de adivinarlo: cada llamada a la IA escribe una línea con su espera, quién respondió (el modelo o las reglas de respaldo), sus tokens y su precio. Nunca el texto, los montos ni la persona. Estos son promedios de 31 llamadas a la app en vivo el 27 de diciembre:
 
-| Parte | Precio | Por usuario activo al mes |
-| --- | --- | --- |
-| Nova Lite: unos 30 mensajes al agente (≈2.500 tokens de entrada y 200 de salida cada uno) más 60 registros | 0,06 / 0,24 dólares por millón de tokens de entrada / salida | ≈ 0,007 dólares |
-| Titan Text Embeddings v2: unas 60 notas | 0,02 dólares por millón de tokens | < 0,0001 dólares |
-| **Total** | | **≈ 0,01 dólares** |
+| Qué hace una persona | Cuesta cada vez | Veces al mes | Al mes |
+| --- | --- | --- | --- |
+| Registra con una frase | 0,000055 dólares | 60 | 0,0033 |
+| Le pregunta a Closer AI | 0,000110 dólares | 30 | 0,0033 |
+| Lee la foto de un recibo | 0,000162 dólares | 4 | 0,0006 |
+| **Una persona activa** | | | **0,0072 dólares** |
 
-Eso es cerca de **1 dólar al mes por 100 usuarios activos, 10 por 1.000 y 100 por 10.000**, antes de los límites del plan de Amplify. No se puede desbocar: un usuario registrado tiene 80 llamadas a la IA al día, un visitante de la demo 30, toda la demo 1.500, y una alarma de AWS Budgets vigila la cuenta.
+¿Y si crece?
+
+| Personas activas | Bedrock, al costo medido | Plan de Amplify | Todo, al mes |
+| --- | --- | --- | --- |
+| Hoy | centavos | Basic, 0 dólares | **centavos** |
+| 100 | 0,72 dólares | Pro, 20 + 6,50 | **≈ 27 dólares** |
+| 1.000 | 7,24 dólares | Pro, 20 + 6,50 | **≈ 34 dólares** |
+| 10.000 | 72,41 dólares | Pro Plus, 45 + 13 | **≈ 130 dólares** (1,3 centavos por persona) |
+| 100.000 | 724,12 dólares | supera las visitas de los planes publicados | sólo Bedrock; el resto necesita una prueba de carga |
+
+Bedrock está medido; el plan sale de los [precios de Amplify](https://aws.amazon.com/amplify/pricing/) para una base de datos que nunca duerme (730 horas, a media unidad hasta 1.000 personas y a una entera con 10.000). Basic alcanza mientras esté despierta menos de 200 horas al mes; si se pasa, se pausa, nunca cobra.
+
+No se puede desbocar: un usuario registrado tiene 80 llamadas a la IA al día, un visitante de la demo 30, toda la demo 1.500, y una alarma de AWS Budgets vigila la cuenta.
 
 **Cobrado por la app según AWS Cost Explorer, del 1 al 19 de diciembre**, con todas las pruebas en vivo, evaluaciones y visitas a la demo incluidas: **0,02 dólares**, todo de Bedrock. Narrar y subtitular el video con Amazon Polly y Amazon Transcribe costó otros 0,62.
 

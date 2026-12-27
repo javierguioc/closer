@@ -134,16 +134,32 @@ keep consistent.
 ## What it costs to run
 
 Hosting, Postgres, sign-in and the Data API run on the **AWS Amplify free tier (Basic plan): $0**. The
-only metered part is Bedrock:
+only metered part is Bedrock, and I stopped guessing it: every AI call writes one log line with its wait,
+who answered (the model or the stand-in rules), its tokens and its price. Never the text, the amounts or
+the person. These are averages from 31 calls to the live app on December 27:
 
-| Part | Price | Per active user per month |
-| --- | --- | --- |
-| Nova Lite: about 30 agent messages (≈2,500 tokens in, 200 out each) plus 60 logs | $0.06 / $0.24 per 1M tokens in / out | ≈ $0.007 |
-| Titan Text Embeddings v2: about 60 notes | $0.02 per 1M tokens | < $0.0001 |
-| **Total** | | **≈ $0.01** |
+| What a person does | A call costs | Times a month | A month |
+| --- | --- | --- | --- |
+| Logs in a sentence | $0.000055 | 60 | $0.0033 |
+| Asks Closer AI | $0.000110 | 30 | $0.0033 |
+| Reads a receipt photo | $0.000162 | 4 | $0.0006 |
+| **One active person** | | | **$0.0072** |
 
-That is about **$1 a month for 100 active users, $10 for 1,000 and $100 for 10,000**, before the Amplify
-plan limits. It can't run away: a signed-in user gets 80 AI calls a day, a demo visitor 30, the whole
+What if it grows?
+
+| Active people | Bedrock, at the measured rate | Amplify plan | Everything, a month |
+| --- | --- | --- | --- |
+| Today | cents | Basic, $0 | **cents** |
+| 100 | $0.72 | Pro, $20 + $6.50 | **≈ $27** |
+| 1,000 | $7.24 | Pro, $20 + $6.50 | **≈ $34** |
+| 10,000 | $72.41 | Pro Plus, $45 + $13 | **≈ $130** (1.3 cents a person) |
+| 100,000 | $724.12 | past the published plans' requests | Bedrock alone; the rest needs a load test |
+
+Bedrock is measured; the plan is worked out from [Amplify's prices](https://aws.amazon.com/amplify/pricing/) for a
+backend that never sleeps (730 hours, at half a unit up to 1,000 people and a whole one at 10,000). Basic is
+enough while the backend is awake under 200 hours a month; past that it pauses, it never bills.
+
+It can't run away: a signed-in user gets 80 AI calls a day, a demo visitor 30, the whole
 demo 1,500, and an AWS Budgets alarm watches the account.
 
 **Billed for the app by AWS Cost Explorer, December 1–19**, every live check, evaluation and demo visit

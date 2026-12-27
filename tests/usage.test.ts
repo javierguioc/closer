@@ -7,7 +7,7 @@ import { metered, spend, type Spend } from '@/lib/ai/meter'
 import type { AiPort } from '@/lib/ai/port'
 import { dollars } from '@/lib/ai/prices'
 import type { AiCall } from '@/lib/server/watch'
-import { HABIT, percentile, perPerson, readCall, summary } from '../scripts/usage-math.mjs'
+import { HABIT, pace, percentile, perPerson, readCall, summary } from '../scripts/usage-math.mjs'
 
 vi.mock('next/headers', () => ({
   cookies: async () => ({ getAll: () => [] }),
@@ -146,6 +146,10 @@ describe('the report', () => {
     expect(s).toMatchObject({ calls: 5, unpriced: 1, why: { too_many: 1 } })
   })
 
+  it('says where the month ends at this pace', () => {
+    expect(pace(5, new Date('2026-12-16T12:00:00Z'))).toBeCloseTo(10, 6)
+    expect(pace(0, new Date('2026-12-16T12:00:00Z'))).toBe(0)
+  })
   it('prices a person only when every habit has been measured', () => {
     const { routes } = summary([call({ usd: 0.0002 }), call({ route: 'parse', usd: 0.0001 }), call({ route: 'receipt', usd: 0.0003 })])
     expect(perPerson(routes)).toBeCloseTo(0.0002 * HABIT.agent + 0.0001 * HABIT.parse + 0.0003 * HABIT.receipt, 9)

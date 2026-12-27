@@ -66,6 +66,13 @@ export function perPerson(routes, habit = HABIT) {
   return total
 }
 
+/** What a month's allowance looks like at this pace: used so far, and where the whole month ends. */
+export function pace(used, now = new Date()) {
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+  const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)
+  return used / ((now.getTime() - start) / (end - start))
+}
+
 function mean(xs) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
 }

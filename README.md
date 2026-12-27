@@ -19,7 +19,7 @@
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
 | **Evidence** | 300+ automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [104/104 checks](docs/proof/e2e-live.md) in 32 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
-| **Cost** | $0 on the Amplify free tier, plus about $0.01 of Bedrock per active user a month, capped per user and per demo visitor; billed so far for the app: $0.02 |
+| **Cost** | $0 on the Amplify free tier, plus $0.007 of Bedrock per active user a month ([measured call by call](#what-it-costs-to-run)), capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
 Expense trackers are boring because they look backwards. Closer looks **forward** — **for you,
@@ -184,11 +184,27 @@ npm run deploy:production   # after checking the preview
 
 ## What it costs to run
 
-| Part | Cost |
-|---|---|
-| Amplify Gen 3, Basic plan (hosting, Postgres, sign-in, Data API) | $0 |
-| Bedrock, Nova Lite (≈30 agent messages a month per active user) | ≈ $0.01 per user per month |
-| Bedrock, Titan Text Embeddings v2 | ≈ $0.0001 per user per month |
+Every AI call writes down its tokens and its price, and `node scripts/usage.mjs` adds them up. Measured on 31
+calls to the live app (Dec 27, 2026):
+
+| What a person does | A call costs | Times a month | A month |
+|---|---|---|---|
+| Logs in a sentence | $0.000055 | 60 | $0.0033 |
+| Asks Closer AI | $0.000110 | 30 | $0.0033 |
+| Reads a receipt photo | $0.000162 | 4 | $0.0006 |
+| **One active person** | | | **$0.0072** |
+
+| Active people | Bedrock, at the measured rate | Amplify plan | Everything, a month |
+|---|---|---|---|
+| Today | cents | Basic, $0 | **cents** |
+| 100 | $0.72 | Pro, $20 + $6.50 | **≈ $27** |
+| 1,000 | $7.24 | Pro, $20 + $6.50 | **≈ $34** |
+| 10,000 | $72.41 | Pro Plus, $45 + $13 | **≈ $130** (1.3 cents a person) |
+| 100,000 | $724.12 | past the published plans' requests | Bedrock alone; the rest needs a load test |
+
+Bedrock is measured; the plan is worked out from [Amplify's prices](https://aws.amazon.com/amplify/pricing/) for a
+backend that never sleeps (730 hours, at half a unit up to 1,000 people and a whole one at 10,000). Basic is
+enough while the backend is awake under 200 hours a month; past that it pauses, it never bills.
 
 Spend is capped per user and per demo visitor each day; see [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
