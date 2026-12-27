@@ -1,11 +1,11 @@
-# End to end on the live app (2026-12-26)
+# End to end on the live app (2026-12-27)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-31 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+32 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**101 of 101 checks passed**, in 35 s.
+**104 of 104 checks passed**, in 37 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -68,6 +68,9 @@ expense does to today), not only that a page loads.
 | A day that slipped | phone | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 25 was forgiven. Your next free day: Jan 1.» |
 | A day that slipped | phone | A second one in the same week ends it | ✅ | yesterday and two days before it, both empty: the streak starts again today, at 1 |
 | A day that slipped | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| The daily reminder | phone | The demo says what it does and what it takes | ✅ | the card, the public key, and a route that answers nobody but the clock |
+| The daily reminder | phone | A push wakes the phone and shows no figures | ✅ | «How was today? One line is enough: tell Closer what you spent.» |
+| The daily reminder | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | A bank statement | computer | What would count twice arrives unticked, with the reason | ✅ | 7 of 10 ticked; a purchase already logged, a card payment and the pay are not |
 | A bank statement | computer | It adds the ticked ones, and Undo takes them all back | ✅ | Added 7. Your goal is $21.91 further away: now the number is the real one. |
 | A bank statement | computer | A Colombian bank’s file is read, and never leaves the browser | ✅ | «1.254,50» in food, a pharmacy in health; no request was sent |
@@ -82,7 +85,7 @@ expense does to today), not only that a page loads.
 | A startup | computer | The AI CFO answers with those same figures | ✅ | «… = 14.8 months», and what each 10 % cut buys |
 | A startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
-| In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en el Éxito |
+| In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en el éxito |
 | In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 169 controls |
 | Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |

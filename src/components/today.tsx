@@ -15,6 +15,7 @@ import { FREE_DAY_EVERY, nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
 import { DealCard } from './deal'
+import { ReminderAsk } from './reminder'
 import { ShareButton } from './share'
 import { RecurringCard } from './recurring'
 import { TipsCard } from './tips'
@@ -31,7 +32,7 @@ const COLUMNS = 'space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:spa
 const TIP_KEY = 'closer.tip.firstLog'
 
 export function Today() {
-  const { t, lang, goal, derived, entries, markQuiet } = useCloser()
+  const { t, lang, mode, goal, derived, entries, markQuiet } = useCloser()
   const [cut, setCut] = useState(0)
   // Today only renders in the browser (a session needs one), so localStorage is safe here.
   const [tipOpen, setTipOpen] = useState(() => !localStorage.getItem(TIP_KEY))
@@ -195,6 +196,8 @@ export function Today() {
             <div className="mt-1 text-sm text-muted">{p.leftToday >= 0 ? t.leftToday : t.overToday}</div>
           </Card>
         </div>
+
+        {todayLogged && mode === 'cloud' && <ReminderAsk />}
 
         {!todayLogged &&
           (derived.quietToday ? (

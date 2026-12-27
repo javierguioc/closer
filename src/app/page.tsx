@@ -25,6 +25,7 @@ const jsonLd = {
     'Closer AI: a money agent that answers from your own numbers and proposes actions you confirm',
     'Accounts, transfers and net worth (bank, savings, cash, investments, crypto, cards, loans)',
     'Charts: spending by month and category, income vs. spending, net worth over time, projection to the goal',
+    'Daily reminder at the hour you pick, only on the days you have not logged',
     'Works without a connection: what you log waits on your device and is saved when it is back',
     'Give-back pledge at every 10% milestone',
   ],

@@ -2,17 +2,22 @@
 // person would, comes back on another device and finds everything there. What the demo cannot prove.
 //   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
 //   npm run e2e:account                            today's flow (they take turns by date)
-//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, all
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, all
 //   The commuter loses the connection: that needs the built app, since `next dev` keeps nothing offline
 //   (npm run build with the local backend's two variables, then npm start instead of the dev server:
 //   the local backend only answers to port 3000).
+//   The forgetful one gets a real notification through the browser's push service: the built app again,
+//   started with CLOSER_PUSH_KEY and CLOSER_CLOCK_KEY (scripts/reminder-keys.mjs), and the same
+//   CLOSER_CLOCK_KEY here.
 //   npm run e2e:account -- http://localhost:3001 --shots dir --out docs/proof/e2e-account.md
 // Local stack only: it creates accounts, so it refuses any other address. The password is random,
 // never printed, and every account it made is deleted at the end. Exit code 1 if a check fails.
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { chromium } from 'playwright-core'
 
 const args = process.argv.slice(2)
@@ -405,6 +410,112 @@ const FLOWS = {
       })
     },
   },
+  forgetful: {
+    who: 'Marta, in Spanish, who asks to be reminded and gets one real notification',
+    run: async ({ device, step }) => {
+      const w = WORDS.es
+      const page = await device(PHONE, 'es-CO', { push: true })
+      const card = page.getByRole('region', { name: 'Recordatorio diario' })
+      const table = everybody()
+      const clock = async (key = process.env.CLOSER_CLOCK_KEY) => {
+        const res = await fetch(`${base}/api/reminders/run`, { method: 'POST', headers: { 'x-closer-clock': key ?? '' } })
+        return { status: res.status, ...(await res.json()) }
+      }
+      /** The rows of this device, and as if their hour had come a minute ago. */
+      const rows = async () => (await table.from('reminders').select('id,endpoint,hour,zone,next_at').eq('endpoint', address)).data ?? []
+      const strike = async () => {
+        const r = await table.from('reminders').update({ next_at: new Date(Date.now() - 60_000).toISOString() }).eq('endpoint', address).select('id')
+        expect(r.data?.length === 1, `could not move the hour: ${r.error?.message ?? 'no row'}`)
+      }
+      const shown = (close = false) =>
+        page.evaluate(async (c) => {
+          const all = await (await navigator.serviceWorker.ready).getNotifications()
+          const seen = all.map((n) => `${n.title} ${n.body}`)
+          if (c) all.forEach((n) => n.close())
+          return seen
+        }, close)
+      let address = ''
+      await step('Creates the account and a goal', async () => {
+        await signUp(page, w, 'es', 'Marta')
+        await page.getByRole('button', { name: /viaje de mi vida/i }).click()
+        await type(page, w.target, '5.000')
+        await type(page, w.income, '3.000')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        return ring(page)
+      })
+      await step('Asks to be reminded around 9 p.m.', async () => {
+        await tab(page, w.goal)
+        await card.getByRole('combobox').selectOption('21')
+        await card.getByRole('button', { name: 'Recuérdame' }).click()
+        await card.getByText('Activo: hacia las 9').waitFor()
+        address = await page.evaluate(async () => (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.endpoint)
+        const [row] = await rows()
+        expect(row?.hour === 21 && new Date(row.next_at) > new Date(), 'the cloud did not keep it')
+        const [note] = await shown(true)
+        expect(note?.startsWith('Listo Closer te avisará hacia las 9'), `the phone showed «${note}»`)
+        return `${plain(note)} (${new URL(address).hostname})`
+      })
+      await step('Nobody without the clock’s key can set it off', async () => {
+        await strike()
+        const r = await clock('x'.repeat(40))
+        expect(r.status === 404, `it answered ${r.status}`)
+        return 'the route answers 404'
+      })
+      await step('The hour comes with nothing logged: one notification, through the real push service', async () => {
+        const r = await clock()
+        expect(r.sent === 1, JSON.stringify(r))
+        let seen = []
+        for (let i = 0; i < 60 && seen.length === 0; i++) {
+          await page.waitForTimeout(500)
+          seen = await shown()
+        }
+        expect(seen.length === 1 && seen[0].startsWith('¿Cómo te fue hoy?'), `the phone shows ${JSON.stringify(seen)}`)
+        expect(!/\d/.test(seen[0]), 'it shows a figure')
+        const again = await clock()
+        expect(again.due === 0, `asked again, the clock says ${JSON.stringify(again)}`)
+        await shown(true)
+        return `«${plain(seen[0])}», once`
+      })
+      await step('Logs her lunch: the next time the hour comes, silence', async () => {
+        await tab(page, w.today)
+        await log(page, w, 'almuerzo 14')
+        await strike()
+        const r = await clock()
+        expect(r.logged === 1 && r.sent === 0, JSON.stringify(r))
+        await page.waitForTimeout(3000)
+        expect((await shown()).length === 0, 'it reminded her anyway')
+        return 'already logged today: no notification'
+      })
+      await step('Moves it to 7 a.m. and reloads: it stays', async () => {
+        await tab(page, w.goal)
+        await card.getByRole('combobox').selectOption('7')
+        await card.getByText('Activo: hacia las 7').waitFor()
+        await page.reload()
+        await tab(page, w.goal)
+        await card.getByText('Activo: hacia las 7').waitFor()
+        const all = await rows()
+        expect(all.length === 1 && all[0].hour === 7, `${all.length} rows, at ${all[0]?.hour}`)
+        return 'one reminder, at 7 a.m.'
+      })
+      await step('Signs out: the next person on this phone gets nothing of hers', async () => {
+        await page.getByRole('button', { name: w.signOut, exact: true }).click()
+        await page.getByRole('button', { name: w.start }).first().waitFor()
+        const left = await page.evaluate(async () => Boolean(await (await navigator.serviceWorker.ready).pushManager.getSubscription()))
+        expect(!left && (await rows()).length === 0, 'the reminder is still there')
+        return 'no subscription in the browser, no row in the cloud'
+      })
+    },
+  },
+}
+
+/** Reads the local backend's reminders as the app's server does. Local stack only. */
+function everybody() {
+  if (!process.env.CLOSER_CLOCK_KEY) throw new Error('Set CLOSER_CLOCK_KEY to the key the app was started with.')
+  const state = existsSync('amplify.local.json') ? JSON.parse(readFileSync('amplify.local.json', 'utf8')) : {}
+  const url = state.local?.endpoint ?? state.endpoint ?? 'http://localhost:3001'
+  if (!['localhost', '127.0.0.1'].includes(new URL(url).hostname)) throw new Error('Only against the local backend.')
+  return createClient(url, { awsCredentialsProvider: async () => ({ accessKeyId: 'local', secretAccessKey: 'local' }) })
 }
 
 const names = Object.keys(FLOWS)
@@ -418,10 +529,19 @@ const started = Date.now()
 try {
   for (const flow of flows) {
     const contexts = []
+    const profiles = []
     const errors = []
     let current
-    const device = async (kind, locale) => {
-      const context = await browser.newContext({ ...kind, locale, colorScheme: 'dark', reducedMotion: 'reduce' })
+    const device = async (kind, locale, { push = false } = {}) => {
+      const look = { ...kind, locale, colorScheme: 'dark', reducedMotion: 'reduce' }
+      let context
+      if (push) {
+        // Private windows have no push: this device gets a profile of its own, deleted at the end.
+        const profile = mkdtempSync(join(tmpdir(), 'closer-e2e-'))
+        profiles.push(profile)
+        context = await chromium.launchPersistentContext(profile, { channel: 'chrome', ...look })
+        await context.grantPermissions(['notifications'], { origin: base })
+      } else context = await browser.newContext(look)
       context.setDefaultTimeout(20_000)
       contexts.push(context)
       current = await context.newPage()
@@ -450,6 +570,7 @@ try {
     }
     await step('No script errors', async () => expect(errors.length === 0, errors.join(' | '))).catch(() => {})
     for (const c of contexts) await c.close()
+    for (const p of profiles) rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
   }
 } finally {
   await browser.close()

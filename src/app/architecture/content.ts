@@ -70,10 +70,11 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'AWS services and what each one does',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Server-rendered Next.js, global CDN, preview and production environments.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 6 versioned migrations and owner-only row-level security on 5 tables.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 7 versioned migrations and owner-only row-level security on 6 tables.' },
       { name: 'AWS Amplify Gen 3 · Auth', role: 'Email and password sign-in; the server reads the session to admit AI calls.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'The Closer AI agent, plain-words parsing (EN/ES) and receipt photos (vision).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Re-checks the category Nova proposes against the user’s own past corrections, by meaning.' },
+      { name: 'Amazon EventBridge', role: 'The hourly clock of the daily reminder: it calls one route, which wakes the phones of whoever picked that hour and has not logged that day.' },
       { name: 'AWS Budgets · a guard outside the app', role: 'Not in the request path: a monthly alarm on Amplify and Bedrock spend, the hard ceiling behind the per-user caps.' },
     ],
     layersTitle: 'Clean architecture: dependencies point inwards',
@@ -148,7 +149,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '300+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 31 journeys on the live app, computer and phone: 101 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 32 journeys on the live app, computer and phone: 104 checks on the figures on screen, one of them spoken into the microphone.',
       'A live smoke run against Bedrock: 12 checks, from receipts to the startup CFO.',
       'WCAG AA contrast in light and dark, keyboard focus everywhere, English and Spanish.',
       'MIT licensed; the README runs it locally with no AWS account (local AI rules).',
@@ -212,10 +213,11 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'Servicios de AWS y qué hace cada uno',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Next.js armado en el servidor, CDN global, ambientes de preview y producción.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 6 migraciones versionadas y seguridad por filas sólo-dueño en 5 tablas.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 7 migraciones versionadas y seguridad por filas sólo-dueño en 6 tablas.' },
       { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con correo; el servidor lee la sesión para admitir las llamadas de IA.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'El agente Closer AI, leer palabras (EN/ES) y fotos de recibos (visión).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Revisa la categoría que propone Nova contra las correcciones pasadas del usuario, por significado.' },
+      { name: 'Amazon EventBridge', role: 'El reloj del recordatorio diario: cada hora llama una ruta, que despierta el teléfono de quien eligió esa hora y no ha registrado ese día.' },
       { name: 'AWS Budgets · un guardián fuera de la app', role: 'No está en el camino de cada petición: una alarma mensual del gasto de Amplify y Bedrock, el techo detrás de los topes por usuario.' },
     ],
     layersTitle: 'Arquitectura limpia: las dependencias apuntan hacia adentro',
@@ -290,7 +292,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 300 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 31 recorridos en la app en vivo, en computador y celular: 101 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Un Chrome real hace 32 recorridos en la app en vivo, en computador y celular: 104 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
       'Una corrida en vivo contra Bedrock: 12 chequeos, de los recibos al CFO de la startup.',
       'Contraste WCAG AA en claro y oscuro, foco de teclado en todo, inglés y español.',
       'Licencia MIT; el README lo corre en local sin cuenta de AWS (reglas de IA locales).',

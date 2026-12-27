@@ -44,11 +44,13 @@ try {
   const quiet = await a.from('quiet_days').upsert({ day: today }, { onConflict: 'owner_id,day' }).select()
   const account = await a.from('accounts').insert({ name: 'Only A', kind: 'checking', opening_balance: 100 }).select()
   const deal = await a.from('deals').insert({ start_day: today, category: 'food', usual: 100, week_limit: 80 }).select()
-  for (const [name, r] of [['goals', goal], ['entries', entry], ['quiet_days', quiet], ['accounts', account], ['deals', deal]]) {
+  const remind = (n) => ({ endpoint: `https://fcm.googleapis.com/check-${Date.now()}-${n}`, hour: 20, zone: 'America/Bogota', next_at: new Date(Date.now() + 86_400_000).toISOString() })
+  const reminder = await a.from('reminders').insert(remind(0)).select()
+  for (const [name, r] of [['goals', goal], ['entries', entry], ['quiet_days', quiet], ['accounts', account], ['deals', deal], ['reminders', reminder]]) {
     if (r.error) throw new Error(`insert ${name}: ${r.error.code} ${r.error.message}`)
   }
 
-  for (const table of ['goals', 'entries', 'quiet_days', 'accounts', 'deals']) {
+  for (const table of ['goals', 'entries', 'quiet_days', 'accounts', 'deals', 'reminders']) {
     const own = (await a.from(table).select('*')).data?.length ?? 0
     const other = (await b.from(table).select('*')).data?.length ?? 0
     const nobody = (await anon.from(table).select('*')).data?.length ?? 0
@@ -74,6 +76,16 @@ try {
   const rent = await a.from('deals').insert({ start_day: '2020-01-01', category: 'home', usual: 100, week_limit: 80 }).select()
   ok &&= Boolean(easy.error) && Boolean(rent.error)
   console.log('deal with no cut, deal on rent', easy.error && rent.error ? 'refused OK' : 'FAIL')
+
+  // The address of A's phone cannot be taken over, nor can anybody pile up devices.
+  const taken = await b.from('reminders').insert({ ...remind(0), endpoint: reminder.data[0].endpoint }).select()
+  const moved = await b.from('reminders').update({ hour: 3 }).eq('id', reminder.data[0].id).select()
+  for (let i = 1; i < 10; i++) await a.from('reminders').insert(remind(i))
+  const eleventh = await a.from('reminders').insert(remind(10)).select()
+  const limits = Boolean(taken.error) && (moved.data?.length ?? 0) === 0 && Boolean(eleventh.error)
+  ok &&= limits
+  console.log('reminder: another’s phone, an 11th device', limits ? 'refused OK' : 'FAIL')
+  await a.from('reminders').delete().neq('hour', -1)
 
   // B cannot point its own entry at A's account, nor see A's account through a transfer.
   const own = await b.from('accounts').insert({ name: 'B', kind: 'cash', opening_balance: 0 }).select()

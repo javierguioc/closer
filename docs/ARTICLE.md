@@ -32,6 +32,7 @@ comes:
   you could live without: *"$29 a month back, $348 a year · you arrive 6 days earlier"*.
 - **A deal, not a lecture.** *"A usual week of food costs you $117. Keep this one to $90."* You accept, Closer follows it for seven days, tells you how it ended, and adapts the next one.
 - **It works with no signal.** Open it in the subway and log what you spent. It waits on your phone and is saved once, when the connection is back.
+- **It reminds you only when you forget.** Pick an hour. If you have not logged by then, your phone tells you once. Amazon EventBridge keeps the time, and the notification never shows an amount.
 - **Every account in one net worth**, and your bank's CSV imported **without uploading it**: the
   browser reads the file, and what would count twice arrives unticked.
 - **Three modes on one engine:** *me*; *my family*, with spending by person; and *my startup*, where
@@ -94,8 +95,8 @@ a script opened the live site, gave Chrome a recording for a microphone and wait
 appear. **A security header is code:
 test what it allows, not only what it blocks.**
 
-That script, `npm run e2e:live`, now walks 31 journeys on a computer and a phone and checks the figures
-on screen, not just that pages load: **101 of 101 checks, in 35 seconds**.
+That script, `npm run e2e:live`, now walks 32 journeys on a computer and a phone and checks the figures
+on screen, not just that pages load: **104 of 104 checks, in 37 seconds**.
 
 ## A tip for the builder community
 
@@ -159,7 +160,7 @@ Transcribe cost another $0.62.
   so at the end.
 - **Not built yet:** bank connections, and a family goal shared across several sign-ins.
 
-**Proof you can run:** more than 300 automated tests on every push; 101 live checks in 31 journeys; 12 live AI
+**Proof you can run:** more than 300 automated tests on every push; 104 live checks in 32 journeys; 12 live AI
 checks (`npm run smoke:ai`); no WCAG 2.2 AA problem found by axe-core on 80 live screens; and the AI
 evaluation, with its first, bad scores, in [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 

@@ -4,6 +4,8 @@
 //   The rest (AI routes, the backend, sign-in) is never touched or stored here.
 const PAGES = 'closer-pages-v1'
 const FILES = 'closer-files-v1'
+// The words of the daily reminder, in the person's language (src/lib/reminder-device.ts).
+const NOTE = 'closer-note-v1'
 const PAGE_WAIT = 4000
 // Files of older versions pile up slowly; past this many, only the current ones stay.
 const MOST_FILES = 200
@@ -13,7 +15,7 @@ self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys()) if (name.startsWith('closer-') && name !== PAGES && name !== FILES) await caches.delete(name)
+      for (const name of await caches.keys()) if (name.startsWith('closer-') && name !== PAGES && name !== FILES && name !== NOTE) await caches.delete(name)
       await self.clients.claim()
     })(),
   )
@@ -76,6 +78,28 @@ self.addEventListener('message', (event) => {
       // The page that sent this opened before the worker was in charge: store it now.
       const home = await fetch('/')
       if (home.ok) await keepPage('/', home).catch(() => {})
+    })(),
+  )
+})
+
+// The daily reminder. The push carries nothing: it only says «now», and the words are already here.
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      const kept = await caches.match('/reminder-note', { cacheName: NOTE }).then((r) => r?.json()).catch(() => null)
+      const words = kept ?? { title: 'How was today?', body: 'One line is enough: tell Closer what you spent.' }
+      await self.registration.showNotification(words.title, { body: words.body, tag: 'closer-day', icon: '/icon/192' })
+    })(),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      if (open.length > 0) await open[0].focus()
+      else await self.clients.openWindow('/')
     })(),
   )
 })

@@ -232,8 +232,11 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       // rather than say «signed out» on a phone that still is.
       if (store.state.pending > 0 || store.state.waiting) await store.retry().catch(() => {})
       if (!navigator.onLine || store.state.waiting === 'offline') return false
+      const db = await backend()
+      // The next person on this browser must not get this one's reminder. Never worth waiting long for.
+      if (db && mayRemind()) await Promise.race([silence(db), new Promise((done) => setTimeout(done, 4000))])
       // From here this browser's session cookie is gone, whatever the server answers.
-      await (await backend())?.auth.signOut()
+      await db?.auth.signOut()
       store.forget()
       setSync(IN_SYNC)
     }
@@ -376,6 +379,14 @@ function modeDerived(
     startup,
   })
   return { wealth, mode, startup, runwayRatio, tips }
+}
+
+/** Without this permission there is no reminder here to turn off, and signing out need not look for one. */
+const mayRemind = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission === 'granted'
+
+/** Turns off the daily reminder on this browser, if it has one. */
+async function silence(db: NonNullable<Awaited<ReturnType<typeof backend>>>) {
+  await import('@/lib/reminder-device').then((m) => m.turnOff(db)).catch(() => {})
 }
 
 /** An answer that takes longer than this is not coming: the connection is there but does not work. */

@@ -15,6 +15,10 @@ of your own are enough.
 - **On your device.** To work without a connection, the browser keeps a copy of your own data and the changes
   that wait ([`sync.ts`](src/lib/sync.ts)). Signing out deletes both, the service worker never stores money data,
   and changes are only sent with the session of the person who made them.
+- **Reminders.** A notification never carries an amount or a goal, and the push itself is empty: the push
+  service only learns that a device should wake up. The server calls only the browsers' own push services,
+  the route that sends answers only to the clock's key ([`clock.ts`](src/lib/server/clock.ts)), and signing out
+  deletes the device's address.
 - **No bank, no real money.** Closer never asks for a bank login and never moves money. A bank's CSV is
   read in the browser and never uploaded.
 - **The model can only propose.** The server validates every action it returns, and the person confirms.

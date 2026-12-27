@@ -1,0 +1,61 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Closer's hourly clock. Amazon EventBridge calls one route of the app, which reminds whoever asked for that hour and has not logged that day.
+Parameters:
+  AppUrl:
+    Type: String
+    AllowedPattern: https://[^/]+
+    Description: The app's address, without a slash at the end.
+  ClockKey:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: The same value as the app's secret CLOSER_CLOCK_KEY.
+Resources:
+  Connection:
+    Type: AWS::Events::Connection
+    Properties:
+      Description: The key the clock shows to Closer.
+      AuthorizationType: API_KEY
+      AuthParameters:
+        ApiKeyAuthParameters:
+          ApiKeyName: x-closer-clock
+          ApiKeyValue: !Ref ClockKey
+  Route:
+    Type: AWS::Events::ApiDestination
+    Properties:
+      Description: The route that sends the due reminders.
+      ConnectionArn: !GetAtt Connection.Arn
+      HttpMethod: POST
+      InvocationEndpoint: !Sub ${AppUrl}/api/reminders/run
+      InvocationRateLimitPerSecond: 1
+  # May call that route and nothing else.
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { aws:SourceAccount: !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: call-the-route
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - { Effect: Allow, Action: events:InvokeApiDestination, Resource: !GetAtt Route.Arn }
+  EveryHour:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Closer's daily reminders, on the hour.
+      ScheduleExpression: cron(0 * * * ? *)
+      State: ENABLED
+      Targets:
+        - Id: closer
+          Arn: !GetAtt Route.Arn
+          RoleArn: !GetAtt Role.Arn
+          RetryPolicy: { MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 3000 }
+Outputs:
+  Rule:
+    Value: !Ref EveryHour

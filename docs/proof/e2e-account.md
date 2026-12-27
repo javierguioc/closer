@@ -1,10 +1,10 @@
-# A new person's first day (2026-12-26)
+# A new person's first day (2026-12-27)
 
-`npm run e2e:account -- --flow=all` created 5 new accounts through the screens, on the Amplify local
+`npm run e2e:account -- --flow=all` created 6 new accounts through the screens, on the Amplify local
 stack (the same Postgres, sign-in and row-level security that `deploy` ships), used Closer as each person
 would, and deleted them at the end. Amounts are typed key by key, the way each one writes them.
 
-**37 of 37 checks passed**, in 79 s.
+**45 of 45 checks passed**, in 105 s.
 
 ## Ana and Leo, in Spanish and pesos, writing amounts with dots
 
@@ -66,4 +66,17 @@ would, and deleted them at the end. Amounts are typed key by key, the way each o
 | Accepts it and logs a lunch | ✅ | $14 of $110 in food |
 | Opens her phone: the same deal is running | ✅ | $14 of $110 in food; $96 left for 7 days. |
 | Drops it on the phone; on the computer it is gone too | ✅ | the next offer is on both screens |
+| No script errors | ✅ |  |
+
+## Marta, in Spanish, who asks to be reminded and gets one real notification
+
+| Check | Result | What was seen |
+|---|---|---|
+| Creates the account and a goal | ✅ | 2,0 % del camino: El viaje de mi vida. $ 100 más cerca hoy. |
+| Asks to be reminded around 9 p.m. | ✅ | Listo Closer te avisará hacia las 9 p. m., sólo si no has registrado. (fcm.googleapis.com) |
+| Nobody without the clock’s key can set it off | ✅ | the route answers 404 |
+| The hour comes with nothing logged: one notification, through the real push service | ✅ | «¿Cómo te fue hoy? Una línea basta: cuéntale a Closer qué gastaste.», once |
+| Logs her lunch: the next time the hour comes, silence | ✅ | already logged today: no notification |
+| Moves it to 7 a.m. and reloads: it stays | ✅ | one reminder, at 7 a.m. |
+| Signs out: the next person on this phone gets nothing of hers | ✅ | no subscription in the browser, no row in the cloud |
 | No script errors | ✅ |  |

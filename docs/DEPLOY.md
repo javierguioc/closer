@@ -74,6 +74,23 @@ npm run deploy:production
 `npm run smoke:ai`, `scripts/eval-parse.mjs` and `video/record.mjs` read it (`scripts/owner-key.mjs`)
 and send it only to Closer's own URLs.
 
+**The daily reminder.** Two secrets and an hourly clock. Without them the app works and does not offer
+reminders. The first command writes both keys to a git-ignored file; keep it: a new push key turns off
+every reminder already asked for.
+
+```bash
+node scripts/reminder-keys.mjs .env.reminders.local
+set -a; . ./.env.reminders.local; set +a
+printf %s "$CLOSER_PUSH_KEY" | aws amplifygen3 var set CLOSER_PUSH_KEY --secret -e preview -e production
+printf %s "$CLOSER_CLOCK_KEY" | aws amplifygen3 var set CLOSER_CLOCK_KEY --secret -e preview -e production
+npm run deploy:production
+aws cloudformation deploy --template-file infra/clock.yaml --stack-name closer-clock --capabilities CAPABILITY_IAM \
+  --parameter-overrides AppUrl=https://closer.amplify.app ClockKey="$CLOSER_CLOCK_KEY" --tags Project=hackathon
+node --env-file=.env.reminders.local scripts/clock-check.mjs https://closer.amplify.app   # counts, status 200
+```
+
+To stop it: `aws cloudformation delete-stack --stack-name closer-clock`.
+
 Also create an AWS Budgets alarm:
 
 ```bash

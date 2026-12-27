@@ -440,6 +440,40 @@ const journeys = [
     },
   },
   {
+    name: 'The daily reminder',
+    devices: ['phone'],
+    run: async ({ page, step }) => {
+      await page.context().grantPermissions(['notifications'], { origin: base })
+      await open(page, '?demo&tab=goal')
+      await step('The demo says what it does and what it takes', async () => {
+        const card = page.getByRole('region', { name: 'Daily reminder' })
+        const text = (await card.innerText()).replace(/\s+/g, ' ')
+        expect(text.includes('only if you have not logged') && text.includes('Create your account'), `the card says «${text}»`)
+        const { key } = await (await fetch(`${base}/api/reminders/key`)).json()
+        expect(/^[\w-]{87}$/.test(key ?? ''), 'no public key to subscribe with')
+        const closed = await fetch(`${base}/api/reminders/run`, { method: 'POST' })
+        expect(closed.status === 404, `without the clock’s key the route answers ${closed.status}`)
+        return 'the card, the public key, and a route that answers nobody but the clock'
+      })
+      await step('A push wakes the phone and shows no figures', async () => {
+        const cdp = await page.context().newCDPSession(page)
+        const registration = new Promise((resolve) =>
+          cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => registrations[0] && resolve(registrations[0].registrationId)),
+        )
+        await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+        await cdp.send('ServiceWorker.enable')
+        await cdp.send('ServiceWorker.deliverPushMessage', { origin: base, registrationId: await registration, data: '' })
+        let shown = []
+        for (let i = 0; i < 40 && shown.length === 0; i++) {
+          await page.waitForTimeout(250)
+          shown = await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} ${n.body}`))
+        }
+        expect(shown.length === 1 && !/\d/.test(shown[0]), `it shows ${JSON.stringify(shown)}`)
+        return `«${shown[0]}»`
+      })
+    },
+  },
+  {
     name: 'A bank statement',
     devices: ['computer', 'phone'],
     run: async ({ page, step }) => {
