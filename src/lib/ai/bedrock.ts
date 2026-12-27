@@ -130,7 +130,7 @@ export class BedrockAi implements AiPort {
         {
           role: 'user',
           content: [
-            { type: 'image', image, mediaType },
+            { type: 'file', data: image, mediaType },
             { type: 'text', text: `Language for the note: ${lang}.` },
           ],
         },
