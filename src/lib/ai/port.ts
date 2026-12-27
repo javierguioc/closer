@@ -1,5 +1,6 @@
 // The one door to the AI. Routes call this port; which model answers is configuration
 // (`AI_PROVIDER=bedrock|local`), never code: the same rule Jarvis lives by — no lock-in to one AI.
+import type { IdeaRequest } from '../week'
 import type { AccountKind, Category, Currency, DealCategory, GoalMode, ParsedEntry } from '../types'
 
 export type Example = { note: string; category: Category }
@@ -99,6 +100,8 @@ export interface AiPort {
   /** The agent: a short, warm answer built only from the snapshot's numbers, plus the actions it
    * proposes (logging, transfers, accounts). The app validates every action before showing it. */
   agent(message: string, snapshot: Snapshot, history: ChatTurn[]): Promise<AgentReply>
+  /** «Your week»: one small idea from what the money went to. The figures are the app's (src/lib/week.ts). */
+  idea(request: IdeaRequest, lang: 'en' | 'es'): Promise<string>
 }
 
 export class AiUnavailable extends Error {

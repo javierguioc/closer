@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 300+ automated tests in CI · 12/12 live AI checks (`npm run smoke:ai`) · [104/104 checks](docs/proof/e2e-live.md) in 32 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 300+ automated tests in CI · 13/13 live AI checks (`npm run smoke:ai`) · [110/110 checks](docs/proof/e2e-live.md) in 34 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Cost** | $0 on the Amplify free tier, plus $0.007 of Bedrock per active user a month ([measured call by call](#what-it-costs-to-run)), capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
 
@@ -47,6 +47,9 @@ every day it shows you:
   set up; tick what you could live without and see the money a year and the days it takes off your goal
 - 🤝 **the deal of the week** — one small cut taken from your own usual week («food costs you $117; keep this one
   to $90»); you accept, Closer follows it for seven days, tells you how it ended and adapts the next one
+- 🗓️ **your week, told without asking** — every seven days: what brought you closer, what pushed you back and one
+  thing to try. The code writes the figures; Closer AI adds an idea drawn from what you bought («keep the concert,
+  and have the movie night at home»)
 - 📴 **it works with no signal** — open it in the subway, log what you spent, look at every tab; what you add
   waits on the phone and is saved, once, when the connection is back
 - 🔔 **a daily reminder, if you want it** — at the hour you pick, only on the days you have not logged, and
@@ -122,6 +125,7 @@ Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        
 | Schema: grants, row level security, owner-only policies, value checks; a trigger refuses entries that point at someone else's account | [`migrations/`](migrations) |
 | Payments that repeat: the same note on a monthly or weekly beat; a habit is not a bill | [`src/lib/recurring.ts`](src/lib/recurring.ts) |
 | The deal of the week: a usual week is the median of the last four; after a miss, half the cut; a week with too little logged is «can't tell», never «kept» | [`src/lib/deal.ts`](src/lib/deal.ts) |
+| Your week: figures and sentences from code; the model gets a category and what was bought, never an amount, and an idea with a figure, a scolding or a money product is thrown away | [`src/lib/week.ts`](src/lib/week.ts) |
 | Data in three places: demo (memory), local (browser), cloud (Amplify Data API) | [`src/lib/store.ts`](src/lib/store.ts) |
 | Daily reminder: an hourly clock (Amazon EventBridge, [`infra/clock.yaml`](infra/clock.yaml)) calls one route; it takes each due reminder before sending it, so nobody gets two, and the push is empty: the words are already on the phone | [`src/lib/server/clock.ts`](src/lib/server/clock.ts), [`src/lib/server/push.ts`](src/lib/server/push.ts) |
 | Offline: a service worker keeps the app; every change is queued on the device, then sent with an id of its own, so a lost answer never saves it twice; one person's queue never leaves with another's session | [`public/sw.js`](public/sw.js), [`src/lib/sync.ts`](src/lib/sync.ts) |
@@ -159,10 +163,10 @@ npm run verify         # lint + types + 300+ unit tests + production build (CI r
   amounts the way they write them, signs out and comes back on another device: [45 of 45
   checks](docs/proof/e2e-account.md). The first run read «1,250.50» as 125,050; the demo had never
   asked anyone to type an amount.
-- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 32 journeys on
+- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 34 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [104 of 104 checks, in 37 s](docs/proof/e2e-live.md).
+  every screen fits and every button can be tapped. [110 of 110 checks, in 38 s](docs/proof/e2e-live.md).
 - **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 80 screens, the three
   modes, light and dark, phone and computer.
 - **Speed**: the landing is a small page of its own; the app, the sign-in and the backend client load after
@@ -184,23 +188,24 @@ npm run deploy:production   # after checking the preview
 
 ## What it costs to run
 
-Every AI call writes down its tokens and its price, and `node scripts/usage.mjs` adds them up. Measured on 31
+Every AI call writes down its tokens and its price, and `node scripts/usage.mjs` adds them up. Measured on 96
 calls to the live app (Dec 27, 2026):
 
 | What a person does | A call costs | Times a month | A month |
 |---|---|---|---|
 | Logs in a sentence | $0.000055 | 60 | $0.0033 |
-| Asks Closer AI | $0.000110 | 30 | $0.0033 |
+| Asks Closer AI | $0.000111 | 30 | $0.0033 |
 | Reads a receipt photo | $0.000162 | 4 | $0.0006 |
-| **One active person** | | | **$0.0072** |
+| Gets the week's idea | $0.000020 | 4 | $0.0001 |
+| **One active person** | | | **$0.0073** |
 
 | Active people | Bedrock, at the measured rate | Amplify plan | Everything, a month |
 |---|---|---|---|
 | Today | cents | Basic, $0 | **cents** |
-| 100 | $0.72 | Pro, $20 + $6.50 | **≈ $27** |
-| 1,000 | $7.24 | Pro, $20 + $6.50 | **≈ $34** |
-| 10,000 | $72.41 | Pro Plus, $45 + $13 | **≈ $130** (1.3 cents a person) |
-| 100,000 | $724.12 | past the published plans' requests | Bedrock alone; the rest needs a load test |
+| 100 | $0.73 | Pro, $20 + $6.50 | **≈ $27** |
+| 1,000 | $7.33 | Pro, $20 + $6.50 | **≈ $34** |
+| 10,000 | $73.28 | Pro Plus, $45 + $13 | **≈ $130** (1.3 cents a person) |
+| 100,000 | $732.84 | past the published plans' requests | Bedrock alone; the rest needs a load test |
 
 Bedrock is measured; the plan is worked out from [Amplify's prices](https://aws.amazon.com/amplify/pricing/) for a
 backend that never sleeps (730 hours, at half a unit up to 1,000 people and a whole one at 10,000). Basic is

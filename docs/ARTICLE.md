@@ -95,8 +95,8 @@ a script opened the live site, gave Chrome a recording for a microphone and wait
 appear. **A security header is code:
 test what it allows, not only what it blocks.**
 
-That script, `npm run e2e:live`, now walks 32 journeys on a computer and a phone and checks the figures
-on screen, not just that pages load: **104 of 104 checks, in 37 seconds**.
+That script, `npm run e2e:live`, now walks 34 journeys on a computer and a phone and checks the figures
+on screen, not just that pages load: **110 of 110 checks, in 38 seconds**.
 
 ## A tip for the builder community
 
@@ -108,6 +108,11 @@ on screen, not just that pages load: **104 of 104 checks, in 37 seconds**.
 
 It costs the user one tap and removes a whole class of "the AI did something weird" bugs. It also makes
 the AI testable: the validator runs against mock models, with no network, in milliseconds.
+
+I learned rule 2 twice. For the weekly summary I asked the model to retell my own correct sentences. It kept
+every amount and changed what they meant: a week that brought you $821.66 closer became "you earned an extra
+$821.66". Checking the numbers would not have caught it. Now the code writes every line with a figure, and the
+model does what code can't: it looks at what you bought and gives you one idea, with no numbers in it.
 
 And **count the calls, not the tokens.** Titan embeds one text per call, and my account allows 60 calls a
 minute. One sentence on a cold server could use them all. The bill was cents; the quota was what broke.
@@ -136,24 +141,25 @@ keep consistent.
 Hosting, Postgres, sign-in and the Data API run on the **AWS Amplify free tier (Basic plan): $0**. The
 only metered part is Bedrock, and I stopped guessing it: every AI call writes one log line with its wait,
 who answered (the model or the stand-in rules), its tokens and its price. Never the text, the amounts or
-the person. These are averages from 31 calls to the live app on December 27:
+the person. These are averages from 96 calls to the live app on December 27:
 
 | What a person does | A call costs | Times a month | A month |
 | --- | --- | --- | --- |
 | Logs in a sentence | $0.000055 | 60 | $0.0033 |
-| Asks Closer AI | $0.000110 | 30 | $0.0033 |
+| Asks Closer AI | $0.000111 | 30 | $0.0033 |
 | Reads a receipt photo | $0.000162 | 4 | $0.0006 |
-| **One active person** | | | **$0.0072** |
+| Gets the week's idea | $0.000020 | 4 | $0.0001 |
+| **One active person** | | | **$0.0073** |
 
 What if it grows?
 
 | Active people | Bedrock, at the measured rate | Amplify plan | Everything, a month |
 | --- | --- | --- | --- |
 | Today | cents | Basic, $0 | **cents** |
-| 100 | $0.72 | Pro, $20 + $6.50 | **≈ $27** |
-| 1,000 | $7.24 | Pro, $20 + $6.50 | **≈ $34** |
-| 10,000 | $72.41 | Pro Plus, $45 + $13 | **≈ $130** (1.3 cents a person) |
-| 100,000 | $724.12 | past the published plans' requests | Bedrock alone; the rest needs a load test |
+| 100 | $0.73 | Pro, $20 + $6.50 | **≈ $27** |
+| 1,000 | $7.33 | Pro, $20 + $6.50 | **≈ $34** |
+| 10,000 | $73.28 | Pro Plus, $45 + $13 | **≈ $130** (1.3 cents a person) |
+| 100,000 | $732.84 | past the published plans' requests | Bedrock alone; the rest needs a load test |
 
 Bedrock is measured; the plan is worked out from [Amplify's prices](https://aws.amazon.com/amplify/pricing/) for a
 backend that never sleeps (730 hours, at half a unit up to 1,000 people and a whole one at 10,000). Basic is
@@ -176,7 +182,7 @@ Transcribe cost another $0.62.
   so at the end.
 - **Not built yet:** bank connections, and a family goal shared across several sign-ins.
 
-**Proof you can run:** more than 300 automated tests on every push; 104 live checks in 32 journeys; 12 live AI
+**Proof you can run:** more than 300 automated tests on every push; 110 live checks in 34 journeys; 13 live AI
 checks (`npm run smoke:ai`); no WCAG 2.2 AA problem found by axe-core on 80 live screens; and the AI
 evaluation, with its first, bad scores, in [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 

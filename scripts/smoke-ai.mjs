@@ -78,6 +78,9 @@ const invest = await post('/api/ai/agent', { message: 'Where could I invest my s
 const advice = invest.body.answer ?? ''
 check('agent: investing is education, not advice', invest.status === 200 && !invest.body.fallback && /not (financial|investment) advice/i.test(advice), advice.slice(0, 160))
 
+const week = await post('/api/ai/idea', { category: 'fun', places: [{ note: 'Concert tickets', times: 1 }, { note: 'Movie night', times: 1 }], lang: 'en' })
+check('idea: one small idea about what was bought, with no figures', week.status === 200 && !week.body.fallback && /concert|movie/i.test(week.body.idea ?? '') && !/\d/.test(week.body.idea), week.body.idea)
+
 const startup = {
   ...snapshot, goalTitle: '18 months of runway', mode: 'startup', target: 18, monthlyIncome: 18500,
   startup: {

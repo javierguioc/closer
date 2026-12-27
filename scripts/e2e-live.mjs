@@ -294,6 +294,34 @@ const journeys = [
     },
   },
   {
+    name: 'The week, told without being asked',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await open(page, '?demo')
+      const card = page.getByRole('region', { name: 'Your week' })
+      await step('What brought Alex closer, what pushed back, and what to try', async () => {
+        const text = (await card.innerText()).replace(/\s+/g, ' ')
+        for (const w of ['Week 10', '7 of 7 on plan', 'You paid $1,250 in bills, as planned, and the rest of the week brought you $821.66 closer.', '$115.55 went to fun, $95.55 more than a usual week.', 'Bring fun back to your usual $20.']) expect(text.includes(w), `«${w}» is not in «${text}»`)
+        return '$821.66 closer apart from the rent; fun $95.55 over a usual week'
+      })
+      await step('Closer AI adds an idea about what was bought, and asks for it once', async () => {
+        await card.scrollIntoViewIfNeeded()
+        const idea = card.locator('[data-idea=ai]')
+        await idea.waitFor({ timeout: AI_WAIT })
+        const text = (await idea.locator('p').innerText()).trim()
+        expect(/concert|movie|stream/i.test(text) && !/\d/.test(text), text)
+        let asked = 0
+        page.on('request', (r) => (asked += r.url().includes('/api/ai/idea') ? 1 : 0))
+        await open(page, '?demo')
+        await card.scrollIntoViewIfNeeded()
+        await idea.waitFor({ timeout: AI_WAIT })
+        expect((await idea.locator('p').innerText()).trim() === text && asked === 0, `asked ${asked} more times`)
+        await sound(page, 'Today with the week')
+        return `«${text}»`
+      })
+    },
+  },
+  {
     name: 'The deal of the week',
     devices: ['computer', 'phone'],
     run: async ({ page, step }) => {

@@ -151,8 +151,8 @@ describe('the report', () => {
     expect(pace(0, new Date('2026-12-16T12:00:00Z'))).toBe(0)
   })
   it('prices a person only when every habit has been measured', () => {
-    const { routes } = summary([call({ usd: 0.0002 }), call({ route: 'parse', usd: 0.0001 }), call({ route: 'receipt', usd: 0.0003 })])
-    expect(perPerson(routes)).toBeCloseTo(0.0002 * HABIT.agent + 0.0001 * HABIT.parse + 0.0003 * HABIT.receipt, 9)
+    const { routes } = summary([call({ usd: 0.0002 }), call({ route: 'parse', usd: 0.0001 }), call({ route: 'receipt', usd: 0.0003 }), call({ route: 'idea', usd: 0.0004 })])
+    expect(perPerson(routes)).toBeCloseTo(0.0002 * HABIT.agent + 0.0001 * HABIT.parse + 0.0003 * HABIT.receipt + 0.0004 * HABIT.idea, 9)
     expect(perPerson(summary([call()]).routes)).toBeNull()
   })
 })

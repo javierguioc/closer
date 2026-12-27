@@ -61,7 +61,7 @@ Entonces medí también todo lo demás, y cada vez que miré en un lugar nuevo e
 
 La última es mi favorita. El registro por voz tenía pruebas unitarias, y yo lo había probado con un sustituto del reconocedor de voz. Nadie le había preguntado al de verdad. Mi propio encabezado de seguridad decía `microphone=()`: *ninguna página puede usar el micrófono, ni siquiera esta*. Ningún error en los registros, nada en rojo en las pruebas automáticas. Solo se vio cuando un script abrió el sitio en vivo, le dio a Chrome una grabación como micrófono y esperó a que aparecieran las palabras. **Un encabezado de seguridad es código: prueba lo que permite, no solo lo que bloquea.**
 
-Ese script, `npm run e2e:live`, hoy recorre 32 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **104 de 104 comprobaciones, en 37 segundos**.
+Ese script, `npm run e2e:live`, hoy recorre 34 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **110 de 110 comprobaciones, en 38 segundos**.
 
 ## Un consejo para la comunidad
 
@@ -72,6 +72,8 @@ Ese script, `npm run e2e:live`, hoy recorre 32 trayectos en computador y teléfo
 3. Muestra una tarjeta de Confirmar.
 
 Le cuesta un toque a la persona y elimina toda una clase de errores del tipo «la IA hizo algo raro». Además hace que la IA se pueda probar: el validador corre contra modelos simulados, sin red, en milisegundos.
+
+La regla 2 la aprendí dos veces. Para el resumen de la semana le pedí al modelo que contara a su manera mis propias frases, que ya eran correctas. Conservó cada monto y cambió lo que decían: una semana que te acercó 821,66 dólares se volvió «ganaste 821,66 dólares extra». Revisar los números no lo habría detectado. Ahora el código escribe cada línea que lleva una cifra, y el modelo hace lo que el código no puede: mira en qué gastaste y te da una idea, sin ningún número.
 
 Y **cuenta las llamadas, no los tokens.** Titan procesa un texto por llamada, y mi cuenta permite 60 llamadas por minuto. Una sola frase en un servidor recién encendido podía gastarlas todas. La factura eran centavos; lo que se rompió fue el límite. Ahora los vectores de las categorías vienen incluidos en la app, y se comparan máximo 8 notas anteriores.
 
@@ -87,24 +89,25 @@ Qué haría distinto: escribir la evaluación de la IA y el recorrido en vivo de
 
 ## Cuánto cuesta tenerlo funcionando
 
-El alojamiento, Postgres, el inicio de sesión y la Data API corren en el **nivel gratuito de AWS Amplify (plan Basic): 0 dólares**. Lo único que se cobra por uso es Bedrock, y dejé de adivinarlo: cada llamada a la IA escribe una línea con su espera, quién respondió (el modelo o las reglas de respaldo), sus tokens y su precio. Nunca el texto, los montos ni la persona. Estos son promedios de 31 llamadas a la app en vivo el 27 de diciembre:
+El alojamiento, Postgres, el inicio de sesión y la Data API corren en el **nivel gratuito de AWS Amplify (plan Basic): 0 dólares**. Lo único que se cobra por uso es Bedrock, y dejé de adivinarlo: cada llamada a la IA escribe una línea con su espera, quién respondió (el modelo o las reglas de respaldo), sus tokens y su precio. Nunca el texto, los montos ni la persona. Estos son promedios de 96 llamadas a la app en vivo el 27 de diciembre:
 
 | Qué hace una persona | Cuesta cada vez | Veces al mes | Al mes |
 | --- | --- | --- | --- |
 | Registra con una frase | 0,000055 dólares | 60 | 0,0033 |
-| Le pregunta a Closer AI | 0,000110 dólares | 30 | 0,0033 |
+| Le pregunta a Closer AI | 0,000111 dólares | 30 | 0,0033 |
 | Lee la foto de un recibo | 0,000162 dólares | 4 | 0,0006 |
-| **Una persona activa** | | | **0,0072 dólares** |
+| Recibe la idea de la semana | 0,000020 dólares | 4 | 0,0001 |
+| **Una persona activa** | | | **0,0073 dólares** |
 
 ¿Y si crece?
 
 | Personas activas | Bedrock, al costo medido | Plan de Amplify | Todo, al mes |
 | --- | --- | --- | --- |
 | Hoy | centavos | Basic, 0 dólares | **centavos** |
-| 100 | 0,72 dólares | Pro, 20 + 6,50 | **≈ 27 dólares** |
-| 1.000 | 7,24 dólares | Pro, 20 + 6,50 | **≈ 34 dólares** |
-| 10.000 | 72,41 dólares | Pro Plus, 45 + 13 | **≈ 130 dólares** (1,3 centavos por persona) |
-| 100.000 | 724,12 dólares | supera las visitas de los planes publicados | sólo Bedrock; el resto necesita una prueba de carga |
+| 100 | 0,73 dólares | Pro, 20 + 6,50 | **≈ 27 dólares** |
+| 1.000 | 7,33 dólares | Pro, 20 + 6,50 | **≈ 34 dólares** |
+| 10.000 | 73,28 dólares | Pro Plus, 45 + 13 | **≈ 130 dólares** (1,3 centavos por persona) |
+| 100.000 | 732,84 dólares | supera las visitas de los planes publicados | sólo Bedrock; el resto necesita una prueba de carga |
 
 Bedrock está medido; el plan sale de los [precios de Amplify](https://aws.amazon.com/amplify/pricing/) para una base de datos que nunca duerme (730 horas, a media unidad hasta 1.000 personas y a una entera con 10.000). Basic alcanza mientras esté despierta menos de 200 horas al mes; si se pasa, se pausa, nunca cobra.
 
@@ -120,7 +123,7 @@ No se puede desbocar: un usuario registrado tiene 80 llamadas a la IA al día, u
 - **Las respuestas sobre inversión son educación, no asesoría.** La app quita cualquier cifra que el modelo invente y lo aclara al final.
 - **Todavía no está hecho:** conexión con bancos, ni una meta familiar compartida entre varias cuentas.
 
-**Pruebas que puedes correr:** más de 300 pruebas automáticas en cada cambio; 104 comprobaciones en vivo en 32 recorridos; 12 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
+**Pruebas que puedes correr:** más de 300 pruebas automáticas en cada cambio; 110 comprobaciones en vivo en 34 recorridos; 13 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
 ## Categoría
 

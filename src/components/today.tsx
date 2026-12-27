@@ -20,6 +20,7 @@ import { ShareButton } from './share'
 import { RecurringCard } from './recurring'
 import { TipsCard } from './tips'
 import { LogBox } from './log'
+import { WeekCard } from './week'
 import { useCloser } from './closer-context'
 import { Counter } from './motion-ui'
 import { Card, Flame, focusRing, Pill, Ring } from './ui'
@@ -264,6 +265,8 @@ export function Today() {
             </div>
           </div>
         </Card>
+
+        <WeekCard />
 
         <RecurringCard />
 

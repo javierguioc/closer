@@ -1,7 +1,7 @@
 // The sums behind scripts/usage.mjs, apart so the tests can run them (tests/usage.test.ts).
 
 /** What an active person does in a month, for the cost per person. Said out loud in every report. */
-export const HABIT = { parse: 60, agent: 30, receipt: 4 }
+export const HABIT = { parse: 60, agent: 30, receipt: 4, idea: 4 }
 
 /** One log event → the AI call it tells, or null. The line comes alone or inside the host's `message`. */
 export function readCall(raw) {

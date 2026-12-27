@@ -22,6 +22,9 @@ of your own are enough.
 - **No bank, no real money.** Closer never asks for a bank login and never moves money. A bank's CSV is
   read in the browser and never uploaded.
 - **The model can only propose.** The server validates every action it returns, and the person confirms.
+- **What the AI sees.** What you type or ask, with a few of your past notes and the figures of your goal. The idea
+  in «Your week» is asked for by itself, and gets only a category and up to four notes of what you bought in it,
+  never an amount ([`week.ts`](src/lib/week.ts)).
 - **AI routes are capped** per user, per demo visitor and for the whole demo
   ([`guard.ts`](src/lib/server/guard.ts)).
 - **The logs don't know you.** Each AI call writes one line: the route, how long it took, who answered, the

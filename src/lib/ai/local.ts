@@ -6,6 +6,7 @@ import { eachTotal, formatMoney, oneDecimal, parseAmounts, SPLIT } from '../mone
 import { LIABILITY_KINDS, type AccountKind, type ParsedEntry } from '../types'
 import { soundsLikeIncome, words } from '../words'
 import { dealReply, recurringFacts } from './agent'
+import { ownIdea, type IdeaRequest } from '../week'
 import { AiUnavailable, type AgentAction, type AgentReply, type AiPort, type ChatTurn, type Example, type Snapshot } from './port'
 
 type Acc = Snapshot['accounts'][number]
@@ -35,6 +36,10 @@ const ASKING = words(/\?\s*$|^(what|how|where|when|why|which|can|should|do|does|
 
 export class LocalAi implements AiPort {
   readonly name = 'local'
+
+  async idea(request: IdeaRequest, lang: 'en' | 'es'): Promise<string> {
+    return ownIdea(request, lang)
+  }
 
   async parse(text: string, _lang: 'en' | 'es', examples: Example[]): Promise<ParsedEntry[]> {
     const out: ParsedEntry[] = []

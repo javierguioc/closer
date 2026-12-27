@@ -16,6 +16,7 @@ import { backend, CloudStore, emptySnapshot, localStore, MemoryStore, type Snaps
 import { openCloud, SyncedStore, type SyncState } from '@/lib/sync'
 import { startupMetrics, type StartupMetrics } from '@/lib/startup'
 import { dailyTips, type Tip } from '@/lib/tips'
+import { weekReview, type WeekReview } from '@/lib/week'
 import { goalMode, type Account, type Category, type Entry, type Goal, type GoalMode } from '@/lib/types'
 
 export type Mode = 'demo' | 'local' | 'cloud'
@@ -45,6 +46,8 @@ type Derived = {
   recurring: Recurring[]
   /** The deal of the week: the one running, how the last ended, the next to offer (null for a startup). */
   deal: DealBoard | null
+  /** The last whole week of the goal, told (null for a startup, or with too little logged). */
+  week: WeekReview | null
 }
 
 type Ctx = {
@@ -95,6 +98,8 @@ export function useCloser(): Ctx {
 }
 
 const LANG_KEY = 'closer.lang'
+/** The week's idea from Closer AI, kept on this device until the session ends. */
+export const WEEK_KEY = 'closer.week'
 const IN_SYNC: SyncState = { pending: 0, waiting: null, refused: 0 }
 /** How often a waiting change is tried again while the page is open. */
 const TRY_AGAIN = 15_000
@@ -180,6 +185,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
 
   const exit = useCallback(() => {
     localStorage.removeItem(MODE_KEY)
+    localStorage.removeItem(WEEK_KEY)
     setStore(null)
     setData(emptySnapshot())
   }, [])
@@ -269,6 +275,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       },
       recurring: recurring(data.entries, today),
       deal: goalMode(goal) === 'startup' ? null : dealBoard({ deals: data.deals, entries: data.entries, quiet: data.quiet, today, series, remaining: p.remaining }),
+      week: goalMode(goal) === 'startup' ? null : weekReview(goal, data.entries, data.quiet, today),
       ...modeDerived(goal, data, today, p, series, lang),
     }
   }, [data, today, lang])

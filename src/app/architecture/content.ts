@@ -149,8 +149,8 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '300+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 32 journeys on the live app, computer and phone: 104 checks on the figures on screen, one of them spoken into the microphone.',
-      'A live smoke run against Bedrock: 12 checks, from receipts to the startup CFO.',
+      'A real Chrome walks 34 journeys on the live app, computer and phone: 110 checks on the figures on screen, one of them spoken into the microphone.',
+      'A live smoke run against Bedrock: 13 checks, from receipts to the startup CFO.',
       'Every AI call logs its wait, who answered (the model or the stand-in rules), its tokens and its price; never the text, the amounts or the person.',
       'WCAG AA contrast in light and dark, keyboard focus everywhere, English and Spanish.',
       'MIT licensed; the README runs it locally with no AWS account (local AI rules).',
@@ -293,8 +293,8 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 300 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 32 recorridos en la app en vivo, en computador y celular: 104 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
-      'Una corrida en vivo contra Bedrock: 12 chequeos, de los recibos al CFO de la startup.',
+      'Un Chrome real hace 34 recorridos en la app en vivo, en computador y celular: 110 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Una corrida en vivo contra Bedrock: 13 chequeos, de los recibos al CFO de la startup.',
       'Cada llamada a la IA anota su espera, quién respondió (el modelo o las reglas de respaldo), sus tokens y su precio; nunca el texto, los montos ni la persona.',
       'Contraste WCAG AA en claro y oscuro, foco de teclado en todo, inglés y español.',
       'Licencia MIT; el README lo corre en local sin cuenta de AWS (reglas de IA locales).',
