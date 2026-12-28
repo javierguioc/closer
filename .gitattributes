@@ -1,0 +1,2 @@
+# Amplify compares an applied migration byte by byte: the same line ends on every machine.
+migrations/*.sql text eol=lf
