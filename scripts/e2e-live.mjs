@@ -708,13 +708,15 @@ const journeys = [
         await page.waitForFunction(() => !window.location.href.includes('token'))
         return 'nothing to copy or leak from the address bar'
       })
-      await step('A fingerprint that opens no account is told so, on this very address', async () => {
+      await step('A fingerprint that opens no account is told so, on the address it belongs to', async () => {
         // An empty reader. If the backend's passkeys belonged to another address, the browser would
-        // refuse with another error, and the screen with another sentence.
+        // refuse with another error, and the screen with another sentence. Each deployment also has an
+        // address of its own, which no passkey belongs to: there, the preview's own address is checked.
+        const home = /^https:\/\/[a-z0-9]+--closer\.amplify\.app$/.test(base) ? 'https://preview-fm62--closer.amplify.app' : base
         const cdp = await page.context().newCDPSession(page)
         await cdp.send('WebAuthn.enable')
         await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })
-        await page.goto(`${base}/?lang=en`)
+        await page.goto(`${home}/?lang=en`)
         await page.getByRole('button', { name: 'Start my journey' }).first().click()
         await form.getByRole('button', { name: 'Sign in', exact: true }).click()
         await form.getByRole('button', { name: 'Use fingerprint or face' }).click()
