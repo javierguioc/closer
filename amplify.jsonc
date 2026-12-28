@@ -17,7 +17,8 @@
       },
       "plugins": {
         "magicLink": {
-          "enabled": true
+          "enabled": true,
+          "expiresIn": 3600
         }
       }
     }

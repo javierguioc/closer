@@ -2,7 +2,8 @@
 // person would, comes back on another device and finds everything there. What the demo cannot prove.
 //   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
 //   npm run e2e:account                            today's flow (they take turns by date)
-//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, lockedout, all
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, lockedout, late, all
+//   Late takes 12 minutes (--wait=N changes them), so it only runs when asked for by name.
 //   The commuter loses the connection: that needs the built app, since `next dev` keeps nothing offline
 //   (npm run build with the local backend's two variables, then npm start instead of the dev server:
 //   the local backend only answers to port 3000).
@@ -657,6 +658,33 @@ const FLOWS = {
       })
     },
   },
+  late: {
+    who: 'Iris, in Spanish, who reads the email later than she meant to',
+    run: async ({ device, step }) => {
+      const w = WORDS.es
+      const page = await device(COMPUTER, 'es-CO')
+      const email = `iris-${Date.now()}@example.com`
+      const minutes = Number(option('wait') ?? 12)
+      let letter
+      await step('Asks for a link, and the screen says how long it lasts', async () => {
+        await toSignIn(page, w, 'es')
+        await page.locator('form[data-step]').getByRole('button', { name: 'Mejor envíame un enlace' }).click()
+        await type(page, w.email, email)
+        emails.push(email)
+        await submit(page, 'Envíame el enlace')
+        const said = await sees(page, 'El enlace sirve una vez, por una hora.')
+        letter = await mailTo(email)
+        return said
+      })
+      await step(`Opens it ${minutes} minutes later on the phone, and is in`, async () => {
+        await new Promise((done) => setTimeout(done, minutes * 60_000))
+        const phone = await device(PHONE, 'es-CO')
+        await phone.goto(letter.link)
+        await phone.getByRole('button', { name: /viaje de mi vida/i }).waitFor()
+        return 'the first question: the goal'
+      })
+    },
+  },
 }
 
 /** Reads the local backend's reminders as the app's server does. Local stack only. */
@@ -668,10 +696,10 @@ function everybody() {
   return createClient(url, { awsCredentialsProvider: async () => ({ accessKeyId: 'local', secretAccessKey: 'local' }) })
 }
 
-const names = Object.keys(FLOWS)
+const names = Object.keys(FLOWS).filter((f) => f !== 'late')
 const wanted = option('flow') ?? names[Math.floor(Date.now() / 86_400_000) % names.length]
 const flows = wanted === 'all' ? names : [wanted]
-for (const f of flows) if (!FLOWS[f]) throw new Error(`No flow «${f}»: ${names.join(', ')} or all.`)
+for (const f of flows) if (!FLOWS[f]) throw new Error(`No flow «${f}»: ${Object.keys(FLOWS).join(', ')} or all.`)
 
 if (shots) mkdirSync(shots, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
