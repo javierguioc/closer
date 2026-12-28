@@ -34,7 +34,9 @@ const outcome = await release({
   fingerprint: () => createHash('sha256').update(git('rev-parse', 'HEAD') + git('diff', 'HEAD', '--', '.', ':!docs') + git('status', '--porcelain', '--', '.', ':!docs')).digest('hex'),
   rehearse: async () => {
     deploy('preview')
-    return about('preview', 'deployment', 'get').DomainName
+    // Pull requests build on the preview too: take the one uploaded from here, not whichever came last.
+    const mine = about('preview', 'deployment', 'list').deployments.find((d) => d.SourceConfig?.ManualUploadSource)
+    return about('preview', 'deployment', 'get', '--id', mine.DeploymentId).DomainName
   },
   check: async (url) => {
     // A new address takes up to a minute to reach every edge.
