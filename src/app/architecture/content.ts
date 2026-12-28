@@ -149,7 +149,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '300+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 36 journeys on the live app, computer and phone: 118 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 36 journeys on the live app, computer and phone: 120 checks on the figures on screen, one of them spoken into the microphone.',
       'A live smoke run against Bedrock: 13 checks, from receipts to the startup CFO.',
       'Every AI call logs its wait, who answered (the model or the stand-in rules), its tokens and its price; never the text, the amounts or the person.',
       'WCAG AA contrast in light and dark, keyboard focus everywhere, English and Spanish.',
