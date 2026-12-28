@@ -132,6 +132,23 @@ still works, but Closer AI answers with its rules.
 To go back by hand: `aws amplifygen3 rollback --env production`. A web rollback does not roll back the
 database, so a migration must also suit the version before it.
 
+### A pull request gets its own page
+
+The repository is connected to Amplify, so a pull request from the branch `next` builds on the preview and
+gets a comment and a check with its own URL. Nothing else deploys by itself: a push, or a merge into `main`,
+does not reach production. That is still `npm run release`.
+
+```bash
+aws amplifygen3 app edit --app closer --git https://github.com/<owner>/closer --git-branch main
+aws amplifygen3 env edit --app closer --env production --deploy-on-push disable
+aws amplifygen3 env edit --app closer --env preview --git-branch next --deploy-on-push disable \
+  --deploy-on-pull-request enable
+```
+
+Run the three together: the first one alone makes every push to `main` go live unchecked. Only `next`,
+because each git branch gets a database of its own, which counts toward the free plan until
+`branch delete`. Pull requests from forks never build: the app has a backend.
+
 ## 6. Watch it
 
 Every AI call writes one line to the runtime log (`src/lib/server/watch.ts`): route, wait, who answered (the
