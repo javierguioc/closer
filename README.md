@@ -189,6 +189,8 @@ aws amplifygen3 integration connect bedrock --name closer_ai --app closer --env 
 npm run release             # preview → every live check → production → every check again
 ```
 
+A pull request from `next` gets its own page to try. Pushes and merges never reach production by themselves.
+
 ## What it costs to run
 
 Every AI call writes down its tokens and its price, and `node scripts/usage.mjs` adds them up. Measured on 96
