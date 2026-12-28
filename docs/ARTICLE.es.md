@@ -84,6 +84,7 @@ Y **cuenta las llamadas, no los tokens.** Titan procesa un texto por llamada, y 
 - **Un número que mira hacia adelante le gana a una gráfica que mira hacia atrás.** «125,57 dólares más cerca hoy» es la frase que se queda.
 - **Que cada quien vea solo lo suyo es una decisión de la base de datos, no de la pantalla.** Escribí primero las políticas por fila, así que cada función posterior nació privada.
 - **Las pruebas unitarias prueban el código; solo la app en vivo prueba el producto.** 200 pruebas unitarias estaban en verde mientras la voz estaba muerta.
+- **Prueba tu red de seguridad antes de necesitarla.** Apagué la publicación automática de Amplify para revisar cada versión antes de que alguien la viera. Dañé una palabra a propósito y la publicación sí se detuvo, pero por otra razón: Closer AI no tenía permiso para llamar a Bedrock. Una versión creada con la publicación automática apagada no lo recibía, ni siquiera después de publicarla. Ahora cada versión pasa primero todos los chequeos en el entorno de prueba, y la palabra dañada se queda ahí.
 
 Qué haría distinto: escribir la evaluación de la IA y el recorrido en vivo desde el primer día, antes de ajustar cualquier instrucción. Y empezar con un solo tipo de usuario; los tres modos con un mismo motor funcionaron, pero triplicaron los datos de demostración que hay que mantener coherentes.
 

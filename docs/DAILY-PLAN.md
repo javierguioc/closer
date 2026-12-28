@@ -11,8 +11,8 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 **Rules for every day**
 
 1. One commit (or a small series) that leaves `main` green: `npm run verify` locally, CI on GitHub.
-2. If users can see the change, it goes to production the same day (`npm run deploy:production`)
-   and gets a live check (`npm run smoke:ai -- https://closer.amplify.app` when AI is involved).
+2. If users can see the change, it goes to production the same day with `npm run release`,
+   which checks it on the preview first and on the live app after.
 3. `docs/USE-CASES.md` gets a new row or new evidence. A case only reaches 100 with live proof.
 4. Days marked **(you)** need Javier: recording, publishing, anything signed with your name.
 
@@ -31,7 +31,7 @@ week is buffer, not panic. Every day names the judging criterion it moves (each 
 | 11 | Fri Dec 25 | ✅ Sentences typed the way people type (`eval-parse --messy`): 16 of 28 right on the live app, 28 after. Incomes with an accent were expenses, zeros got lost, and a correction now holds for the same place. Rest. Optional: fix whatever the audit found. | — |
 | 12 | Sat Dec 26 | ✅ The line of the day (`src/lib/cheer.ts`): one sentence under the ring, a different one each day, built by code from your own numbers; a bad day says what is still yours, and rent day is not a bad day. And the deal of the week (`src/lib/deal.ts`, UC-40), the idea shared by the winners of AWS's previous contest: advice that comes back to ask how it went. And Closer without a connection (`src/lib/sync.ts`, UC-41), the other thing a winner had. And a streak that forgives one missed day a week (UC-06), because the day after a slip is the day people quit. And the daily reminder (UC-42): one push at the hour you pick, only if you forgot, on Amazon EventBridge. And, live on Dec 27, observability: one line per AI call with its wait, who answered, tokens and price (`src/lib/server/watch.ts`), a report that adds them up (`scripts/usage.mjs`), and the measured cost, $0.0073 per active person a month, on `/architecture`, in the README and in the article. | INN · CRA |
 | 13 | Sun Dec 27 | ✅ Done early, on Dec 23: import a bank statement (CSV). Read by rules in the browser instead of by Nova, so the file is never uploaded; the user reviews every row, then confirms. | USE |
-| 14 | Mon Dec 28 | ✅ Done early, on Dec 27 (UC-43): «Your week», every seven days of the goal: what got you closer, what pushed you back, one thing to try. The code writes the three lines, because the model kept the amounts and changed their meaning; Closer AI adds one idea from what was bought. Also on Dec 27 (UC-44): a new password for whoever forgot it, and signing in with a link to the email; a check found two buttons too small to tap, fixed. | USE · STO |
+| 14 | Mon Dec 28 | ✅ Done early, on Dec 27 (UC-43): «Your week», every seven days of the goal: what got you closer, what pushed you back, one thing to try. The code writes the three lines, because the model kept the amounts and changed their meaning; Closer AI adds one idea from what was bought. Also on Dec 27 (UC-44): a new password for whoever forgot it, and signing in with a link to the email; a check found two buttons too small to tap, fixed. And `npm run release`: nothing reaches the public before every live check passes on the preview. | USE · STO |
 | 15 | Tue Dec 29 | Hardening: the per-user AI caps move from server memory into Postgres, so they hold across instances; a friendly retry UI and an offline queue for logging. | CRA |
 | 16 | Wed Dec 30 | Prompt evals: a fixed set of agent questions with expected answers (`tests/evals/`), run against Bedrock by one command, with the report saved. | CRA · INN |
 | 17 | Thu Dec 31 | Light day: article v2 with the real numbers (cost, latency, tests) and fresh screenshots. | STO |

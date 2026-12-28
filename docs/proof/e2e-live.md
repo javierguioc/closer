@@ -1,4 +1,4 @@
-# End to end on the live app (2026-12-27)
+# End to end on the live app (2026-12-28)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
 36 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
@@ -45,10 +45,10 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | computer | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and stream or watch a movie at home.» |
+| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home instead.» |
 | The week, told without being asked | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | phone | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and stream or watch a movie at home.» |
+| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home instead.» |
 | The week, told without being asked | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The deal of the week | computer | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
 | The deal of the week | computer | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |

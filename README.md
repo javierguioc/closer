@@ -186,7 +186,7 @@ npm run verify         # lint + types + 300+ unit tests + production build (CI r
 ```bash
 npm run deploy:preview      # aws amplifygen3 deploy → preview URL
 aws amplifygen3 integration connect bedrock --name closer_ai --app closer --env preview --env production
-npm run deploy:production   # after checking the preview
+npm run release             # preview → every live check → production → every check again
 ```
 
 ## What it costs to run

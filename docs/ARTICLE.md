@@ -131,6 +131,10 @@ A production deploy takes under a minute.
   so every later feature was private by default.
 - **Unit tests prove the code; only the live app proves the product.** 200 unit tests were green while
   voice was dead.
+- **Try your safety net before you need it.** I turned Amplify's auto-promote off, to check each version before
+  anyone saw it. I broke a word on purpose, and the release did stop, but for another reason: Closer AI had
+  no permission to call Bedrock. A build made with auto-promote off did not get it, not even after promoting
+  it. Now a release passes every live check on the preview first, and the broken word stops there.
 
 What I'd do differently: write the AI evaluation and the live walk-through on day one, before tuning any
 prompt. And start with one persona; three modes on one engine worked, but they tripled the demo data to

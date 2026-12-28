@@ -65,7 +65,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'Every AI request hits a Next.js route that first admits the caller (signed-in user or demo) under a daily cap, and validates the body.',
       'The route calls one AiPort. In production it is the Bedrock adapter: Amazon Nova Lite turns plain words and receipt photos into entries, proposes each one’s category and powers the Closer AI agent; Amazon Titan Text Embeddings v2 re-checks that category against the user’s own past corrections and keeps theirs when it is closer.',
       'If the model fails, the local-rules adapter answers instead, so the user always gets a result. The agent only proposes actions; the server validates them and nothing runs until the user taps Confirm.',
-      'On every push, GitHub Actions runs lint, the type checker, 300+ tests and the build. Deploys go through the Agent Toolkit for AWS and its Amplify skill.',
+      'On every push, GitHub Actions runs lint, the type checker, 300+ tests and the build. A release goes to the preview first, passes every live check there, and only then reaches the public; if anything fails after that, the version before comes back.',
     ],
     servicesTitle: 'AWS services and what each one does',
     services: [
@@ -209,7 +209,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'Cada petición de IA llega a una ruta de Next.js que primero admite a quien llama (usuario o demo) con un tope diario y valida el cuerpo.',
       'La ruta llama a un AiPort. En producción es el adaptador de Bedrock: Amazon Nova Lite convierte palabras y fotos de recibos en movimientos, propone la categoría de cada uno y mueve al agente Closer AI; Amazon Titan Text Embeddings v2 revisa esa categoría contra las correcciones pasadas del usuario y se queda con la suya cuando está más cerca.',
       'Si el modelo falla, responde el adaptador de reglas locales, así que siempre hay respuesta. El agente sólo propone acciones; el servidor las valida y nada corre hasta que el usuario toca Confirmar.',
-      'En cada push, GitHub Actions corre lint, el verificador de tipos, más de 300 pruebas y el build. Los despliegues van por el Agent Toolkit for AWS y su skill de Amplify.',
+      'En cada push, GitHub Actions corre lint, el verificador de tipos, más de 300 pruebas y el build. Una versión nueva va primero al entorno de prueba, pasa ahí todos los chequeos en vivo y sólo entonces llega al público; si algo falla después, vuelve la anterior.',
     ],
     servicesTitle: 'Servicios de AWS y qué hace cada uno',
     services: [

@@ -67,8 +67,8 @@ the secret there is no owner. Create one and keep it only in the git-ignored `.e
 ```bash
 node -e "require('fs').writeFileSync('.env.owner.local', 'CLOSER_OWNER_KEY=' + require('crypto').randomBytes(32).toString('base64url') + '\n')"
 node -e "process.stdout.write(require('fs').readFileSync('.env.owner.local','utf8').trim().split('=')[1])" \
-  | aws amplifygen3 var set CLOSER_OWNER_KEY --secret --env production
-npm run deploy:production
+  | aws amplifygen3 var set CLOSER_OWNER_KEY --secret --env preview --env production
+npm run release
 ```
 
 `npm run smoke:ai`, `scripts/eval-parse.mjs` and `video/record.mjs` read it (`scripts/owner-key.mjs`)
@@ -83,7 +83,7 @@ node scripts/reminder-keys.mjs .env.reminders.local
 set -a; . ./.env.reminders.local; set +a
 printf %s "$CLOSER_PUSH_KEY" | aws amplifygen3 var set CLOSER_PUSH_KEY --secret -e preview -e production
 printf %s "$CLOSER_CLOCK_KEY" | aws amplifygen3 var set CLOSER_CLOCK_KEY --secret -e preview -e production
-npm run deploy:production
+npm run release
 aws cloudformation deploy --template-file infra/clock.yaml --stack-name closer-clock --capabilities CAPABILITY_IAM \
   --parameter-overrides AppUrl=https://closer.amplify.app ClockKey="$CLOSER_CLOCK_KEY" --tags Project=hackathon
 node --env-file=.env.reminders.local scripts/clock-check.mjs https://closer.amplify.app   # counts, status 200
@@ -111,14 +111,26 @@ aws budgets create-budget --account-id <id> --budget '{"BudgetName":"closer","Bu
 
 ## 5. Production
 
-Only after the preview checks out, and with the maintainer's go-ahead:
+With the maintainer's go-ahead:
 
 ```bash
-npm run deploy:production   # aws amplifygen3 deploy -e production
+npm run release
 ```
 
-Roll back with `aws amplifygen3 deployment rollback` (see the aws-amplify skill). A web rollback
-does not roll back the database.
+It deploys to the preview, runs every live check there (`smoke:ai` and `e2e:live`), and only if all pass
+deploys the same files to production and runs them again on the public address. A version that fails the
+first round never reaches anyone; if the second fails, the version before comes back in seconds. Tried on
+2026-12-27 with a word broken on purpose: it stopped on the preview
+([`scripts/release-steps.mjs`](../scripts/release-steps.mjs), `tests/release.test.ts`). The checks use the owner's
+key, which the preview needs too.
+
+Two things Amplify Gen 3 offers for this do not work here, as of that day: its gradual rollout asks for a paid
+plan, and a build made with auto-promote off reaches Bedrock without permission («no session policy allows the
+bedrock:InvokeModel action»), even after `deployment promote`. Keep auto-promote on: with it off, the app
+still works, but Closer AI answers with its rules.
+
+To go back by hand: `aws amplifygen3 rollback --env production`. A web rollback does not roll back the
+database, so a migration must also suit the version before it.
 
 ## 6. Watch it
 

@@ -38,5 +38,5 @@ evidence) and `docs/DEPLOY.md` (how it ships). The `aws-amplify` skill of the Ag
   applied migration; never disable RLS.
 - **English and Spanish** for every string the user sees (`src/lib/i18n.ts`); English default.
 - **No real personal data** anywhere: the demo person, Alex, is invented. No secrets in the repo.
-- **Deploys:** `npm run deploy:preview` freely; `npm run deploy:production` only with the
-  maintainer's go-ahead.
+- **Deploys:** `npm run deploy:preview` freely; `npm run release` (preview, every live check, production,
+  the checks again) only with the maintainer's go-ahead. Never turn auto-promote off (docs/DEPLOY.md §5).
