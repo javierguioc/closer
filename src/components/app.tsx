@@ -65,6 +65,11 @@ function Shell({ builtOn }: { builtOn: string }) {
     if (came.kind === 'reset' || !mode) queueMicrotask(() => setArrival(came))
   }, [ready, mode])
 
+  useEffect(() => {
+    // They are in: the email did its job. Signing out later shows the landing, not a used link's screen.
+    if (mode) queueMicrotask(() => setArrival(null))
+  }, [mode])
+
   const shown = useRef(screen)
   useEffect(() => {
     // Every new screen starts at its top, wherever the previous one was scrolled to (the first

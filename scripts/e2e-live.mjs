@@ -708,6 +708,22 @@ const journeys = [
         await page.waitForFunction(() => !window.location.href.includes('token'))
         return 'nothing to copy or leak from the address bar'
       })
+      await step('A fingerprint that opens no account is told so, on this very address', async () => {
+        // An empty reader. If the backend's passkeys belonged to another address, the browser would
+        // refuse with another error, and the screen with another sentence.
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('WebAuthn.enable')
+        await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })
+        await page.goto(`${base}/?lang=en`)
+        await page.getByRole('button', { name: 'Start my journey' }).first().click()
+        await form.getByRole('button', { name: 'Sign in', exact: true }).click()
+        await form.getByRole('button', { name: 'Use fingerprint or face' }).click()
+        await form.getByRole('alert').waitFor()
+        const said = await form.getByRole('alert').innerText()
+        expect(said.startsWith('It was not completed.'), said)
+        await sound(page, 'sign in with a fingerprint')
+        return `«${said}»`
+      })
     },
   },
   {

@@ -1,10 +1,11 @@
 'use client'
 // Sign up and sign in with Amplify Gen 3: email and password, a link to the person's email instead of
-// a password, and a new password for whoever forgot theirs. Shown only when the build has a backend.
-import { Loader2, MailCheck } from 'lucide-react'
+// a password, the fingerprint or face of the device, and a new password for whoever forgot theirs. Shown only when the build has a backend.
+import { Fingerprint, Loader2, MailCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { type Arrival, returnUrl } from '@/lib/arrival'
+import { canPasskey, closeStrangers, passwordRenewed, signInWithKey, usedHere } from '@/lib/passkey'
 import { backend } from '@/lib/store'
 
 import { useCloser } from './closer-context'
@@ -31,7 +32,7 @@ const WAIT_S = 60
 export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?: Arrival | null }) {
   const { t, lang, startCloud, startDemo } = useCloser()
   const words = t.auth
-  const [step, setStep] = useState<Step>(arrival?.kind === 'reset' ? 'renew' : arrival ? 'link' : 'up')
+  const [step, setStep] = useState<Step>(arrival?.kind === 'reset' ? 'renew' : arrival ? 'link' : usedHere() ? 'in' : 'up')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -78,14 +79,38 @@ export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?:
         if (code === 'INVALID_TOKEN') setStep('forgot')
         return
       }
+      if (step === 'in') {
+        // Someone else's way in must not outlive this sign-in; if it cannot be closed now, the
+        // Goal tab lists it and the next sign-in tries again.
+        const proven = Boolean((res.data as { user?: { emailVerified?: boolean } } | null)?.user?.emailVerified)
+        await closeStrangers(db, proven).catch(() => {})
+      }
       if (step === 'up' || step === 'in') await startCloud()
       else if (step === 'renew') {
+        passwordRenewed()
         go('in')
         setDone(words.saved)
       } else {
         setDone(step === 'link' ? words.linkSent : words.resetSent)
         setWait(WAIT_S)
       }
+    } catch {
+      setError(navigator.onLine ? t.errorGeneric : t.errors.network)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const touch = async () => {
+    setBusy(true)
+    setError(null)
+    setDone(null)
+    try {
+      const db = await backend()
+      if (!db) return
+      const problem = await signInWithKey(db)
+      if (problem) setError(t.passkey.problems[problem])
+      else await startCloud()
     } catch {
       setError(navigator.onLine ? t.errorGeneric : t.errors.network)
     } finally {
@@ -134,6 +159,11 @@ export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?:
           <Button type="submit" className="w-full" disabled={busy || (step !== 'renew' && !email) || (withPassword && password.length < 8) || (byEmail && wait > 0)}>
             {busy && <Loader2 size={16} className="animate-spin" aria-hidden />} {byEmail && done ? (wait > 0 ? words.againIn.replace('{n}', String(wait)) : words.again) : action}
           </Button>
+          {step === 'in' && canPasskey() && (
+            <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void touch()}>
+              <Fingerprint size={18} className="text-brand-2" aria-hidden /> {t.passkey.signIn}
+            </Button>
+          )}
           {step === 'in' && (
             <button type="button" className={quiet} onClick={() => go('forgot')}>
               {words.forgot}

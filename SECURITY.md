@@ -16,6 +16,12 @@ of your own are enough.
   address as soon as it reads it ([`arrival.ts`](src/lib/arrival.ts)). Asking for a new password answers the same whether
   or not the email has an account, and choosing one signs every other device out. The first sign-in link proves the
   address is yours, so it removes a password set before that: someone who signed up with your email is left outside.
+- **Fingerprint or face.** The device keeps the secret and never sends it; the backend stores the public half, tied to
+  this one address, so a copy of the page elsewhere gets nothing. A passkey outlives a password: on 2026-12-28 we
+  tried to keep one in an account opened with somebody else's email, and it still worked after the owner chose a new
+  password. So Closer only offers it once the email is proven, and signing in to an account whose email is not
+  proven, or right after choosing a new password, closes every passkey it had ([`passkey.ts`](src/lib/passkey.ts)).
+  Turning it on needs a sign-in from the last 24 hours, and the Goal tab lists every device that can open the account.
 - **On your device.** To work without a connection, the browser keeps a copy of your own data and the changes
   that wait ([`sync.ts`](src/lib/sync.ts)). Signing out deletes both, the service worker never stores money data,
   and changes are only sent with the session of the person who made them.

@@ -52,6 +52,8 @@ every day it shows you:
   and have the movie night at home»)
 - 🔑 **no password needed, and a way back if you forget it** — a link to your email signs you in on any device; a new
   password signs the others out (Amplify Gen 3 auth, in English and Spanish)
+- 👆 **open it with your fingerprint or your face** — turn it on once and type nothing again; every device that can
+  open the account is on a list, each with its own way out (Amplify Gen 3 passkeys)
 - 📴 **it works with no signal** — open it in the subway, log what you spent, look at every tab; what you add
   waits on the phone and is saved, once, when the connection is back
 - 🔔 **a daily reminder, if you want it** — at the hour you pick, only on the days you have not logged, and
@@ -104,7 +106,7 @@ and set `AI_PROVIDER=bedrock`.
 ```
 Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        Amazon Bedrock
  ├─ goal, ring, streak, forecast  ──►  ├─ hosting: static landing + API routes ─►  ├─ Nova Lite: Closer AI agent,
- ├─ accounts, net worth, insights      ├─ sign-in (email + password)              │   «25 mil» → entries, receipts
+ ├─ accounts, net worth, insights      ├─ sign-in (password, link, passkey)         │   «25 mil» → entries, receipts
  ├─ Closer AI: propose → you confirm   └─ Postgres + Data API, row level security  └─ Titan Embeddings v2: categorizer
  └─ demo mode (no sign-up)
 ```

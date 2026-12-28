@@ -1,8 +1,51 @@
 {
   "name": "closer",
+  // Sign-in is the same everywhere but for one thing: a passkey (fingerprint, face or PIN) belongs to
+  // one web address. A block under "env" replaces the whole "auth" below, so each one repeats it;
+  // tests/auth-config.test.ts keeps the three alike.
   "env": {
-    "preview": {},
-    "production": {}
+    "preview": {
+      "backend": {
+        "auth": {
+          "appName": "Closer",
+          "emailAndPassword": {
+            "enabled": true
+          },
+          "plugins": {
+            "magicLink": {
+              "enabled": true,
+              "expiresIn": 3600
+            },
+            "passkey": {
+              "enabled": true,
+              "rpId": "preview-fm62--closer.amplify.app",
+              "origins": ["https://preview-fm62--closer.amplify.app"]
+            }
+          }
+        }
+      }
+    },
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "Closer",
+          "emailAndPassword": {
+            "enabled": true
+          },
+          "plugins": {
+            "magicLink": {
+              "enabled": true,
+              "expiresIn": 3600
+            },
+            "passkey": {
+              "enabled": true,
+              "rpId": "closer.amplify.app",
+              "origins": ["https://closer.amplify.app"]
+            }
+          }
+        }
+      }
+    }
   },
   "deploy": {
     "install": "npm ci",
@@ -19,6 +62,10 @@
         "magicLink": {
           "enabled": true,
           "expiresIn": 3600
+        },
+        "passkey": {
+          "enabled": true,
+          "rpId": "localhost"
         }
       }
     }

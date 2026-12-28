@@ -2,7 +2,7 @@
 // person would, comes back on another device and finds everything there. What the demo cannot prove.
 //   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
 //   npm run e2e:account                            today's flow (they take turns by date)
-//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, lockedout, late, all
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, lockedout, touch, late, all
 //   Late takes 12 minutes (--wait=N changes them), so it only runs when asked for by name.
 //   The commuter loses the connection: that needs the built app, since `next dev` keeps nothing offline
 //   (npm run build with the local backend's two variables, then npm start instead of the dev server:
@@ -115,6 +115,15 @@ async function wealth(page, w) {
 const same = (seen, wanted) => {
   for (const [name, value] of Object.entries(wanted)) expect(seen[name] === value, `${name}: ${seen[name]} on screen, ${value} expected`)
   return Object.entries(wanted).map(([n, v]) => `${n} ${v}`).join(' · ')
+}
+
+/** Gives this device a fingerprint reader of its own, empty; the answer moves the finger. */
+async function reader(page) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  const options = { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true }
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options })
+  return { finger: (mine) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: mine }) }
 }
 
 /** The newest email the local mail catcher holds for that address, once there are more than `seen`. */
@@ -655,6 +664,110 @@ const FLOWS = {
         await other.goto(`${base}/?signin=link&lang=en`)
         await at(other, 'link')
         return sees(other, 'That link did not sign you in')
+      })
+    },
+  },
+  touch: {
+    who: 'Leo, in Spanish, who opens Closer with a fingerprint',
+    run: async ({ device, step }) => {
+      const w = WORDS.es
+      const page = await device(COMPUTER, 'es-CO')
+      const sensor = await reader(page)
+      const renewed = randomBytes(18).toString('base64url')
+      const card = (p) => p.getByRole('region', { name: 'Huella o rostro' })
+      const touch = (p) => p.locator('form[data-step]').getByRole('button', { name: 'Usar huella o rostro' }).click()
+      const leave = async (p) => {
+        await tab(p, w.goal)
+        await p.getByRole('button', { name: w.signOut, exact: true }).click()
+        await p.getByRole('button', { name: w.start }).first().waitFor()
+      }
+      let email, before
+      await step('Creates the account and a goal', async () => {
+        email = await signUp(page, w, 'es', 'Leo')
+        await page.getByRole('button', { name: /viaje de mi vida/i }).click()
+        await type(page, w.target, '12.000.000')
+        await type(page, w.saved, '3.000.000')
+        await type(page, w.income, '6.000.000')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        return (before = await ring(page))
+      })
+      await step('Closer asks first whether the email is really theirs', async () => {
+        await tab(page, w.goal)
+        await card(page).getByRole('button', { name: 'Confirmar mi correo' }).click()
+        await sees(page, `Enviamos un enlace a ${email}.`)
+        const letter = await mailTo(email)
+        await page.goto(letter.link)
+        await card(page).getByRole('button', { name: 'Activarlo aquí' }).waitFor()
+        return `«${letter.subject}», and back on the same card`
+      })
+      await step('Turns it on: the device is on the list', async () => {
+        await card(page).getByRole('button', { name: 'Activarlo aquí' }).click()
+        return plain(await card(page).getByRole('list').innerText())
+      })
+      await step('Turning it on twice changes nothing', async () => {
+        await card(page).getByRole('button', { name: 'Agregar este dispositivo' }).click()
+        const said = await sees(page, 'Este dispositivo ya está activado.')
+        expect((await card(page).getByRole('listitem').count()) === 1, 'the device is listed twice')
+        return said
+      })
+      await step('Signs out and comes back with the finger, typing nothing: the goal is there', async () => {
+        await leave(page)
+        await toSignIn(page, w, 'es')
+        await touch(page)
+        const seen = await ring(page)
+        expect(seen === before, `«${before}» became «${seen}»`)
+        await page.reload()
+        expect((await ring(page)) === before, 'a reload lost the session')
+        return seen
+      })
+      await step('Another finger does not open it', async () => {
+        await leave(page)
+        await toSignIn(page, w, 'es')
+        await sensor.finger(false)
+        await touch(page)
+        const said = await sees(page, 'No se completó.')
+        await sensor.finger(true)
+        return said
+      })
+      const phone = await device(PHONE, 'es-CO')
+      await reader(phone)
+      await step('A phone that never turned it on does not open it either', async () => {
+        await toSignIn(phone, w, 'es')
+        await phone.locator('form[data-step]').getByRole('button', { name: w.signIn, exact: true }).click()
+        await touch(phone)
+        return sees(phone, 'No se completó.')
+      })
+      await step('Chooses a new password on the phone: the list is empty there', async () => {
+        await phone.locator('form[data-step]').getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click()
+        await type(phone, w.email, email)
+        await submit(phone, 'Envíame el enlace')
+        await sees(phone, 'Si ese correo tiene cuenta')
+        await phone.goto((await mailTo(email, 1)).link)
+        await type(phone, 'Contraseña nueva', renewed)
+        await submit(phone, 'Guardar la contraseña')
+        await sees(phone, 'Contraseña cambiada.')
+        await type(phone, w.email, email)
+        await type(phone, w.password, renewed)
+        await submit(phone, w.signIn)
+        expect((await ring(phone)) === before, 'the goal is not there')
+        await tab(phone, w.goal)
+        await card(phone).getByRole('button', { name: 'Activarlo aquí' }).and(phone.locator(':enabled')).waitFor()
+        expect((await card(phone).getByRole('listitem').count()) === 0, 'a device is still listed')
+        return 'no devices'
+      })
+      await step('The computer’s fingerprint is closed too, and the screen says what to do', async () => {
+        await touch(page)
+        return sees(page, 'Este dispositivo ya no puede abrir una cuenta.')
+      })
+      await step('Turns it on in the phone and takes it away: the finger stops working', async () => {
+        await card(phone).getByRole('button', { name: 'Activarlo aquí' }).click()
+        await card(phone).getByRole('button', { name: /^Quitar / }).click()
+        await card(phone).getByRole('list').waitFor({ state: 'detached' })
+        await leave(phone)
+        await toSignIn(phone, w, 'es')
+        await touch(phone)
+        return sees(phone, 'Este dispositivo ya no puede abrir una cuenta.')
       })
     },
   },

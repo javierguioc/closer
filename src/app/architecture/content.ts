@@ -59,7 +59,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     flowTitle: 'The same diagram, in words',
     flow: [
       'The browser loads Closer from AWS Amplify Hosting: server-rendered Next.js 16 with React 19, cached at the edge.',
-      'Sign-in is a password or a link to your email, from Amplify Gen 3 auth, which also sends the link to choose a new password; the session cookie is checked on the server.',
+      'Sign-in is a password, a link to your email, or your fingerprint or face (a passkey), from Amplify Gen 3 auth, which also sends the link to choose a new password; the session cookie is checked on the server.',
       'Goals, accounts, entries and quiet days go through the Amplify Data API into Postgres. Row-level security lets each person read and write only their own rows; a trigger refuses an entry that points at someone else’s account.',
       'With no connection the app still opens: a service worker keeps its files, and each change waits in a queue on the device. Writes carry their own id, so one whose answer was lost is sent again and saved once.',
       'Every AI request hits a Next.js route that first admits the caller (signed-in user or demo) under a daily cap, and validates the body.',
@@ -70,8 +70,8 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'AWS services and what each one does',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Server-rendered Next.js, global CDN, preview and production environments.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 7 versioned migrations and owner-only row-level security on 6 tables.' },
-      { name: 'AWS Amplify Gen 3 · Auth', role: 'Email and password sign-in; the server reads the session to admit AI calls.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 8 versioned migrations and row-level security on all 7 tables.' },
+      { name: 'AWS Amplify Gen 3 · Auth', role: 'Sign-in with a password, an email link or a passkey; the server reads the session to admit AI calls.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'The Closer AI agent, plain-words parsing (EN/ES) and receipt photos (vision).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Re-checks the category Nova proposes against the user’s own past corrections, by meaning.' },
       { name: 'Amazon EventBridge', role: 'The hourly clock of the daily reminder: it calls one route, which wakes the phones of whoever picked that hour and has not logged that day.' },
@@ -203,7 +203,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     flowTitle: 'El mismo diagrama, en palabras',
     flow: [
       'El navegador carga Closer desde AWS Amplify Hosting: Next.js 16 con React 19 armado en el servidor y en caché en el borde.',
-      'El inicio de sesión es con contraseña o con un enlace al correo, de Amplify Gen 3, que también envía el enlace para elegir una contraseña nueva; la cookie de sesión se revisa en el servidor.',
+      'El inicio de sesión es con contraseña, con un enlace al correo o con tu huella o tu rostro (una passkey), de Amplify Gen 3, que también envía el enlace para elegir una contraseña nueva; la cookie de sesión se revisa en el servidor.',
       'Metas, cuentas, movimientos y días tranquilos van por la Data API de Amplify a Postgres. La seguridad por filas deja a cada persona leer y escribir sólo sus filas; un trigger rechaza un movimiento que apunte a la cuenta de otro.',
       'Sin conexión la app también abre: un service worker guarda sus archivos y cada cambio espera en una cola del dispositivo. Cada escritura lleva su propio id: si la respuesta se perdió, se envía de nuevo y se guarda una sola vez.',
       'Cada petición de IA llega a una ruta de Next.js que primero admite a quien llama (usuario o demo) con un tope diario y valida el cuerpo.',
@@ -214,7 +214,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'Servicios de AWS y qué hace cada uno',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Next.js armado en el servidor, CDN global, ambientes de preview y producción.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 7 migraciones versionadas y seguridad por filas sólo-dueño en 6 tablas.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 8 migraciones versionadas y seguridad por filas en las 7 tablas.' },
       { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con correo; el servidor lee la sesión para admitir las llamadas de IA.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'El agente Closer AI, leer palabras (EN/ES) y fotos de recibos (visión).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Revisa la categoría que propone Nova contra las correcciones pasadas del usuario, por significado.' },

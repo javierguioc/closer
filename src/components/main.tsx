@@ -13,6 +13,7 @@ import { FamilyCard } from './family'
 import { Logo, Toggles } from './landing'
 import { burst } from './motion-ui'
 import { Onboarding } from './onboarding'
+import { PasskeyCard } from './passkey'
 import { ReminderCard } from './reminder'
 import { Today } from './today'
 import { Button, Card, focusRing } from './ui'
@@ -141,6 +142,7 @@ function Screens() {
                 <Onboarding initial={goal} onDone={() => go('home')} />
                 {goal?.mode === 'startup' && <StartupSettings key={goal.id} />}
                 <ReminderCard />
+                <PasskeyCard />
                 <Card className="flex flex-col items-center gap-2">
                   <Button variant="ghost" onClick={() => void signOut().catch(() => false).then((out) => setStuck(!out))}>
                     {mode === 'demo' ? t.exitDemo : t.signOut}
