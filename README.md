@@ -172,7 +172,7 @@ npm run verify         # lint + types + 300+ unit tests + production build (CI r
 - **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 38 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [124 of 124 checks, in 39 s](docs/proof/e2e-live.md).
+  every screen fits and every button can be tapped. [124 of 124 checks, in 42 s](docs/proof/e2e-live.md).
 - **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 80 screens, the three
   modes, light and dark, phone and computer.
 - **Speed**: the landing is a small page of its own; the app, the sign-in and the backend client load after

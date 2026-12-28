@@ -1,11 +1,11 @@
 # End to end on the live app (2026-12-28)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-36 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+38 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**120 of 120 checks passed**, in 39 s.
+**124 of 124 checks passed**, in 42 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -45,10 +45,10 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | computer | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and watch a movie at home instead of streaming.» |
+| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home with friends.» |
 | The week, told without being asked | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | phone | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and watch a movie at home instead of streaming.» |
+| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home instead.» |
 | The week, told without being asked | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The deal of the week | computer | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
 | The deal of the week | computer | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |
@@ -93,17 +93,17 @@ expense does to today), not only that a page loads.
 | In Spanish | phone | The app speaks Spanish, numbers included | ✅ | 31,0 % del camino: Cuota inicial de mi primera casa. $ 125,57 más cerca hoy. |
 | In Spanish | phone | «25 mil» is $ 25.000, in the right category | ✅ | 🍽️ Comida 🚕 Transporte 🏠 Hogar 🛍️ Compras 🎉 Diversión 💊 Salud 🧾 Servicios 📚 Aprendizaje 💛 Dar ✨ Otro 👥 Nómina 💻 Software 📣 Marketing 🧑‍💻 Contratistas 🏛️ Impuestos −$ 25.000 mercado en el éxito |
 | In Spanish | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 169 controls |
+| Every screen of Alex | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 177 controls |
 | Every screen of Alex | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 169 controls |
+| Every screen of Alex | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 177 controls |
 | Every screen of Alex | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 177 controls |
+| Every screen of the family | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 185 controls |
 | Every screen of the family | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 177 controls |
+| Every screen of the family | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 185 controls |
 | Every screen of the family | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
+| Every screen of the startup | computer | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 189 controls |
 | Every screen of the startup | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 181 controls |
+| Every screen of the startup | phone | All five tabs and the agent fit, with named controls | ✅ | Today, Activity, Insights, Wealth, Goal and Closer AI: 189 controls |
 | Every screen of the startup | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Without a connection | computer | After one visit, Closer opens with the network cut | ✅ | the page was loaded again with no network: 31.0% of the way: Down payment for my first home |
 | Without a connection | computer | It still reads a sentence and moves the goal | ✅ | «lunch 14 and uber 9.50»: food and transport, $102.07 closer today |
@@ -115,6 +115,10 @@ expense does to today), not only that a page loads.
 | Without a connection | phone | Every tab opens and Closer AI answers with its rules | ✅ | five tabs; «You kept the last one: $25.» |
 | Without a connection | phone | Back online, the notice goes away by itself | ✅ | nothing to press |
 | Without a connection | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| From the demo to one of their own | computer | «Start mine» goes from the demo to the account screen, and back means the landing | ✅ | one tap; a reload no longer opens the demo |
+| From the demo to one of their own | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| From the demo to one of their own | phone | «Start mine» goes from the demo to the account screen, and back means the landing | ✅ | one tap; a reload no longer opens the demo |
+| From the demo to one of their own | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Someone who forgot the password | computer | Asking for a new one answers the same whether or not the email has an account | ✅ | «If that email has an account, the link is on its way.» |
 | Someone who forgot the password | computer | A link that signs nobody in says so and offers another | ✅ | «Ese enlace no inició tu sesión»; the address is clean again |
 | Someone who forgot the password | computer | A password link opens its own screen, and the token leaves the address | ✅ | nothing to copy or leak from the address bar |

@@ -61,7 +61,7 @@ Entonces medí también todo lo demás, y cada vez que miré en un lugar nuevo e
 
 La última es mi favorita. El registro por voz tenía pruebas unitarias, y yo lo había probado con un sustituto del reconocedor de voz. Nadie le había preguntado al de verdad. Mi propio encabezado de seguridad decía `microphone=()`: *ninguna página puede usar el micrófono, ni siquiera esta*. Ningún error en los registros, nada en rojo en las pruebas automáticas. Solo se vio cuando un script abrió el sitio en vivo, le dio a Chrome una grabación como micrófono y esperó a que aparecieran las palabras. **Un encabezado de seguridad es código: prueba lo que permite, no solo lo que bloquea.**
 
-Ese script, `npm run e2e:live`, hoy recorre 38 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **124 de 124 comprobaciones, en 39 segundos**.
+Ese script, `npm run e2e:live`, hoy recorre 38 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **124 de 124 comprobaciones, en 42 segundos**.
 
 ## Un consejo para la comunidad
 

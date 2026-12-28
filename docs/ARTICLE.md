@@ -96,7 +96,7 @@ appear. **A security header is code:
 test what it allows, not only what it blocks.**
 
 That script, `npm run e2e:live`, now walks 38 journeys on a computer and a phone and checks the figures
-on screen, not just that pages load: **124 of 124 checks, in 39 seconds**.
+on screen, not just that pages load: **124 of 124 checks, in 42 seconds**.
 
 ## A tip for the builder community
 
