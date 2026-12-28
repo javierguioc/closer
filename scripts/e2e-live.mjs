@@ -679,6 +679,23 @@ const journeys = [
     },
   },
   {
+    // It stops at the account screen: no account is made on the live app.
+    name: 'From the demo to one of their own',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step }) => {
+      await step('«Start mine» goes from the demo to the account screen, and back means the landing', async () => {
+        await open(page, '?demo')
+        await page.getByRole('button', { name: 'Start mine' }).click()
+        await page.locator('form[data-step="up"]').waitFor()
+        expect(!page.url().includes('demo'), page.url())
+        await sound(page, 'create account')
+        await page.getByRole('button', { name: /Back$/ }).click()
+        await page.getByRole('button', { name: 'Start my journey' }).first().waitFor()
+        return 'one tap; a reload no longer opens the demo'
+      })
+    },
+  },
+  {
     // No account is made here: the address belongs to nobody, and the backend sends it nothing.
     name: 'Someone who forgot the password',
     devices: ['computer', 'phone'],

@@ -5,4 +5,12 @@
 
 export const MODE_KEY = 'closer.mode'
 
+/** The address without what opens the demo: a reload then keeps the person where they went next. */
+export function withoutDemo(href: string): string {
+  const url = new URL(href)
+  if (!url.searchParams.has('demo')) return href
+  for (const key of ['demo', 'tab', 'agent']) url.searchParams.delete(key)
+  return url.toString()
+}
+
 export const BOOT_SCRIPT = `(function(){try{var m=localStorage.getItem('${MODE_KEY}'),p=new URLSearchParams(location.search);if(location.pathname==='/'&&(p.has('demo')||p.has('signin')||p.has('reset')||p.has('amplifygen3_code')||m==='local'||m==='cloud'))document.documentElement.dataset.boot='1'}catch(e){}})()`

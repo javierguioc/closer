@@ -67,7 +67,7 @@ function useReminder() {
 }
 
 export function ReminderCard() {
-  const { t, lang, mode } = useCloser()
+  const { t, lang, mode, join } = useCloser()
   const r = t.reminder
   const { state, busy, failed, on, off, move } = useReminder()
   const [picked, setPicked] = useState(DEFAULT_HOUR)
@@ -82,7 +82,14 @@ export function ReminderCard() {
       </h2>
       <p className="mt-1 text-sm text-muted">{r.lead}</p>
       {why ? (
-        <p className="mt-3 rounded-2xl bg-fill/8 px-4 py-3 text-sm">{why}</p>
+        <div className="mt-3 rounded-2xl bg-fill/8 px-4 py-3 text-sm">
+          <p>{why}</p>
+          {mode === 'demo' && (
+            <Button className="mt-3" onClick={join}>
+              {t.signUp}
+            </Button>
+          )}
+        </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm">

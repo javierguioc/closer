@@ -33,10 +33,9 @@ export function App({ builtOn }: { builtOn: string }) {
 }
 
 function Shell({ builtOn }: { builtOn: string }) {
-  const { mode, goal, ready, startLocal } = useCloser()
-  const [wantsAuth, setWantsAuth] = useState(false)
+  const { mode, goal, ready, joining, join, stopJoining } = useCloser()
   const [arrival, setArrival] = useState<Arrival | null>(null)
-  const screen = !mode ? ((wantsAuth || arrival) && hasBackend() ? 'auth' : 'landing') : !goal ? 'onboarding' : 'main'
+  const screen = !mode ? ((joining || arrival) && hasBackend() ? 'auth' : 'landing') : !goal ? 'onboarding' : 'main'
 
   useEffect(() => {
     // While the visitor reads the landing, bring the app: the demo then opens without a wait.
@@ -84,7 +83,7 @@ function Shell({ builtOn }: { builtOn: string }) {
         arrival={arrival}
         onBack={() => {
           setArrival(null)
-          setWantsAuth(false)
+          stopJoining()
         }}
       />
     )
@@ -97,7 +96,7 @@ function Shell({ builtOn }: { builtOn: string }) {
           <Opening />
         </div>
         <div className="landing">
-          <Landing builtOn={builtOn} onStart={() => (hasBackend() ? setWantsAuth(true) : void startLocal())} />
+          <Landing builtOn={builtOn} onStart={join} />
         </div>
       </>
     )

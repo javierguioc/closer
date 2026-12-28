@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { type Arrival, returnUrl } from '@/lib/arrival'
 import { canPasskey, closeStrangers, passwordRenewed, signInWithKey, usedHere } from '@/lib/passkey'
 import { backend } from '@/lib/store'
+import { leavingSettled } from '@/lib/sync'
 
 import { useCloser } from './closer-context'
 import { Button, Card } from './ui'
@@ -62,6 +63,7 @@ export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?:
       const db = await backend()
       if (!db) return
       const { auth } = db
+      await leavingSettled()
       const back = (kind: Arrival['kind']) => returnUrl(window.location.origin, kind, lang)
       const ask = {
         up: () => auth.signUp.email({ email, password, name: name || email.split('@')[0] }),
@@ -108,6 +110,7 @@ export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?:
     try {
       const db = await backend()
       if (!db) return
+      await leavingSettled()
       const problem = await signInWithKey(db)
       if (problem) setError(t.passkey.problems[problem])
       else await startCloud()

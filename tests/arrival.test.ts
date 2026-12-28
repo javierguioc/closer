@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { arrivalOf, returnUrl, withoutArrival } from '@/lib/arrival'
-import { BOOT_SCRIPT } from '@/lib/boot'
+import { BOOT_SCRIPT, withoutDemo } from '@/lib/boot'
 
 describe('coming back from one of Closer’s emails', () => {
   it('knows a sign-in link and a password link from an ordinary visit', () => {
@@ -32,5 +32,11 @@ describe('coming back from one of Closer’s emails', () => {
     }
     for (const search of ['?signin=link', '?reset=1&token=a', '?amplifygen3_code=a', '?demo']) expect(boots(search)).toBe(true)
     expect(boots('?lang=es')).toBe(false)
+  })
+  it('leaves the demo out of the address, and nothing else', () => {
+    expect(withoutDemo('https://closer.test/?demo=family&tab=goal&agent&lang=es')).toBe('https://closer.test/?lang=es')
+    expect(withoutDemo('https://closer.test/?demo')).toBe('https://closer.test/')
+    // Without a demo there is nothing to clean: another page's «tab» stays.
+    expect(withoutDemo('https://closer.test/?tab=goal#faq')).toBe('https://closer.test/?tab=goal#faq')
   })
 })

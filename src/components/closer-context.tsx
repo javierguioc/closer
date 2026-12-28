@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { arrivalOf } from '@/lib/arrival'
 import { netWorth, type NetWorth } from '@/lib/accounts'
-import { MODE_KEY } from '@/lib/boot'
+import { MODE_KEY, withoutDemo } from '@/lib/boot'
 import { demoFor, isoToday, type DemoPersona } from '@/lib/demo'
 import { addDays } from '@/lib/dates'
 import { dealBoard, type DealBoard, type DealOffer } from '@/lib/deal'
@@ -13,8 +13,8 @@ import { forecast, type Forecast } from '@/lib/forecast'
 import { DICTS, type Dict, type Lang } from '@/lib/i18n'
 import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress, type Streak } from '@/lib/progress'
 import { recurring, type Recurring } from '@/lib/recurring'
-import { backend, CloudStore, emptySnapshot, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
-import { openCloud, SyncedStore, type SyncState } from '@/lib/sync'
+import { backend, CloudStore, emptySnapshot, hasBackend, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
+import { doneLeaving, finishLeaving, openCloud, startLeaving, SyncedStore, type SyncState } from '@/lib/sync'
 import { startupMetrics, type StartupMetrics } from '@/lib/startup'
 import { dailyTips, type Tip } from '@/lib/tips'
 import { weekReview, type WeekReview } from '@/lib/week'
@@ -67,6 +67,13 @@ type Ctx = {
   startLocal: () => Promise<void>
   startCloud: () => Promise<void>
   exit: () => void
+  /** Someone wants their own Closer: the account screen is open. */
+  joining: boolean
+  /** Leaves the demo for one's own Closer: the session this browser already has, or the account screen. */
+  join: () => void
+  stopJoining: () => void
+  /** Who the money was for in the demo just left, to start there. */
+  like: GoalMode
   /** Ends the session. False, with nothing changed, when there is no connection to end it with. */
   signOut: () => Promise<boolean>
   /** No connection right now (or nobody answers). */
@@ -114,6 +121,10 @@ export function CloserProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(true)
   const [sync, setSync] = useState<SyncState>(IN_SYNC)
   const [synced, setSynced] = useState(0)
+  const [joining, setJoining] = useState(false)
+  const [like, setLike] = useState<GoalMode>('personal')
+  // The latest answer, for a session that opens a moment after it was asked for.
+  const wantsIn = useRef(false)
   const today = isoToday()
   // Set once the user opens a session themselves, so restoring the saved one never overrides it.
   const chosen = useRef(false)
@@ -122,6 +133,8 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     chosen.current = true
     // Read first, then switch: a slow or failed load never shows an empty app.
     const snapshot = await s.load()
+    wantsIn.current = false
+    setJoining(false)
     setStore(s)
     setData(snapshot)
     localStorage.setItem(MODE_KEY, s.mode)
@@ -139,6 +152,7 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     if (!db) return open(localStore())
     const s = await openCloud(new CloudStore(db), db.auth, setSync)
     if (!s) throw new Error('sign_in')
+    doneLeaving()
     await open(s)
   }, [open])
 
@@ -154,6 +168,10 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       setLangState(lang)
       const came = arrivalOf(window.location.search)
       try {
+        // Someone tapped «Sign out» and closed the page before the answer. A link from an email is a
+        // new session: nothing to end.
+        if (came?.kind === 'link') doneLeaving()
+        else finishLeaving(async () => (await backend())?.auth.signOut()).catch(() => {})
         // A shared link straight into the demo: /?demo (with &tab=wealth to open a tab).
         const persona = params.get('demo')
         if (params.has('demo') && !chosen.current) {
@@ -190,9 +208,32 @@ export function CloserProvider({ children }: { children: ReactNode }) {
   const exit = useCallback(() => {
     localStorage.removeItem(MODE_KEY)
     localStorage.removeItem(WEEK_KEY)
+    window.history.replaceState(null, '', withoutDemo(window.location.href))
     setStore(null)
     setData(emptySnapshot())
   }, [])
+
+  const stopJoining = useCallback(() => {
+    wantsIn.current = false
+    setJoining(false)
+  }, [])
+
+  const demoOf = store?.mode === 'demo' ? goalMode(data.goal) : null
+  const join = useCallback(() => {
+    if (demoOf) setLike(demoOf)
+    if (!hasBackend()) return void startLocal()
+    exit()
+    wantsIn.current = true
+    setJoining(true)
+    // Looking at the demo does not sign anyone out: whoever has a session goes straight to it.
+    const back = async () => {
+      const db = await backend()
+      await finishLeaving(async () => db?.auth.signOut())
+      const s = db && (await openCloud(new CloudStore(db), db.auth, setSync))
+      if (s && wantsIn.current) await open(s)
+    }
+    back().catch(() => {})
+  }, [demoOf, exit, open, startLocal])
 
   useEffect(() => {
     const heard = () => setOnline(navigator.onLine)
@@ -245,8 +286,11 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       const db = await backend()
       // The next person on this browser must not get this one's reminder. Never worth waiting long for.
       if (db && mayRemind()) await Promise.race([silence(db), new Promise((done) => setTimeout(done, 4000))])
-      // From here this browser's session cookie is gone, whatever the server answers.
-      await db?.auth.signOut()
+      startLeaving()
+      localStorage.removeItem(MODE_KEY)
+      // A page that is closing gets an error here, not an answer: then it stays to do.
+      const answer = await db?.auth.signOut()
+      if (!answer?.error) doneLeaving()
       store.forget()
       setSync(IN_SYNC)
     }
@@ -331,6 +375,10 @@ export function CloserProvider({ children }: { children: ReactNode }) {
     startLocal,
     startCloud,
     exit,
+    joining,
+    join,
+    stopJoining,
+    like,
     signOut,
     offline: !online || sync.waiting === 'offline',
     sync,

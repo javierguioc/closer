@@ -1,10 +1,10 @@
-# A new person's first day (2026-12-27)
+# A new person's first day (2026-12-28)
 
-`npm run e2e:account -- --flow=all` created 7 new accounts through the screens, on the Amplify local
+`npm run e2e:account -- --flow=all` created 9 new accounts through the screens, on the Amplify local
 stack (the same Postgres, sign-in and row-level security that `deploy` ships), used Closer as each person
 would, and deleted them at the end. Amounts are typed key by key, the way each one writes them.
 
-**57 of 57 checks passed**, in 174 s.
+**76 of 76 checks passed**, in 205 s.
 
 ## Ana and Leo, in Spanish and pesos, writing amounts with dots
 
@@ -96,4 +96,33 @@ would, and deleted them at the end. Amounts are typed key by key, the way each o
 | The link took the password’s place, as the screen said; creating one again works | ✅ | 26,7 % del camino: El viaje de mi vida. $ 200.000 más cerca hoy. |
 | Sam, new, comes in with a link and no password, in English | ✅ | «Your sign-in link» opens the first question: the goal |
 | A link that signs nobody in says so | ✅ | That link did not sign you in |
+| No script errors | ✅ |  |
+
+## Leo, in Spanish, who opens Closer with a fingerprint
+
+| Check | Result | What was seen |
+|---|---|---|
+| Creates the account and a goal | ✅ | 26,7 % del camino: El viaje de mi vida. $ 200.000 más cerca hoy. |
+| Closer asks first whether the email is really theirs | ✅ | «Verifica tu correo electrónico», and back on the same card |
+| Turns it on: the device is on the list | ✅ | Windows · desde el 28 de dic de 2026 |
+| Turning it on twice changes nothing | ✅ | Este dispositivo ya está activado. |
+| Signs out and comes back with the finger, typing nothing: the goal is there | ✅ | 26,7 % del camino: El viaje de mi vida. $ 200.000 más cerca hoy. |
+| Another finger does not open it | ✅ | No se completó. |
+| A phone that never turned it on does not open it either | ✅ | No se completó. |
+| Chooses a new password on the phone: the list is empty there | ✅ | no devices |
+| The computer’s fingerprint is closed too, and the screen says what to do | ✅ | Este dispositivo ya no puede abrir una cuenta. |
+| Turns it on in the phone and takes it away: the finger stops working | ✅ | Este dispositivo ya no puede abrir una cuenta. |
+| No script errors | ✅ |  |
+
+## Eli, in English, who tries the demo first and then wants their own
+
+| Check | Result | What was seen |
+|---|---|---|
+| In the family demo, «Start mine» opens the account screen | ✅ | the address no longer opens the demo |
+| Creates it: the app says whose it is, and starts with a family | ✅ | Your account: Eli’s email; «For my family» already picked |
+| Sets the goal; the demo is nowhere, not even after a reload | ✅ | 10.2% of the way: My own home. $100 closer today. |
+| Looks at the demo again: «Start mine» goes back to their own, with nothing to type | ✅ | 10.2% of the way: My own home. $100 closer today. |
+| The Goal tab says whose account it is; signing out works | ✅ | back on the landing |
+| Taps «Sign out» and reloads before the server answers: out all the same | ✅ | the account screen, twice |
+| From the reminder card in the demo there is a way in too | ✅ | the account screen |
 | No script errors | ✅ |  |

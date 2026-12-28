@@ -2,7 +2,7 @@
 // person would, comes back on another device and finds everything there. What the demo cannot prove.
 //   npm run local                                  (in another terminal: Postgres and sign-in in Docker)
 //   npm run e2e:account                            today's flow (they take turns by date)
-//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, lockedout, touch, late, all
+//   npm run e2e:account -- --flow=family           one of: family, traveller, startup, saver, commuter, forgetful, lockedout, touch, curious, late, all
 //   Late takes 12 minutes (--wait=N changes them), so it only runs when asked for by name.
 //   The commuter loses the connection: that needs the built app, since `next dev` keeps nothing offline
 //   (npm run build with the local backend's two variables, then npm start instead of the dev server:
@@ -482,6 +482,9 @@ const FLOWS = {
         return `${plain(note)} (${new URL(address).hostname})`
       })
       await step('Nobody without the clock’s key can set it off', async () => {
+        // The push service takes a moment to know a new device: asked within a second, it may say
+        // «gone». Nobody asks to be reminded one second before the hour.
+        await page.waitForTimeout(5000)
         await strike()
         const r = await clock('x'.repeat(40))
         expect(r.status === 404, `it answered ${r.status}`)
@@ -768,6 +771,93 @@ const FLOWS = {
         await toSignIn(phone, w, 'es')
         await touch(phone)
         return sees(phone, 'Este dispositivo ya no puede abrir una cuenta.')
+      })
+    },
+  },
+  curious: {
+    who: 'Eli, in English, who tries the demo first and then wants their own',
+    run: async ({ device, step }) => {
+      const w = WORDS.en
+      const page = await device(PHONE, 'en-US')
+      const mine = (p) => p.getByRole('button', { name: 'Start mine' })
+      const yours = (p, email) => sees(p, `Your account: ${email}`)
+      let email, before
+      await step('In the family demo, «Start mine» opens the account screen', async () => {
+        await page.goto(`${base}/?demo=family`)
+        await ring(page)
+        await mine(page).click()
+        await page.locator('form[data-step="up"]').waitFor()
+        return new URL(page.url()).search || 'the address no longer opens the demo'
+      })
+      await step('Creates it: the app says whose it is, and starts with a family', async () => {
+        email = `eli-${Date.now()}@example.com`
+        await type(page, w.name, 'Eli')
+        await type(page, w.email, email)
+        await type(page, w.password, password)
+        emails.push(email)
+        await submit(page, w.signUp)
+        await page.getByRole('radio', { name: /family/i, checked: true }).waitFor()
+        await yours(page, email)
+        return 'Your account: Eli’s email; «For my family» already picked'
+      })
+      await step('Sets the goal; the demo is nowhere, not even after a reload', async () => {
+        await page.getByRole('button', { name: /home/i }).first().click()
+        await type(page, w.target, '60,000')
+        await type(page, w.saved, '6,000')
+        await type(page, w.income, '3,000')
+        await page.getByRole('button', { name: w.next }).click()
+        await page.getByRole('button', { name: w.go }).click()
+        before = await ring(page)
+        await page.reload()
+        const after = await ring(page)
+        expect(before === after, `«${before}» became «${after}»`)
+        expect((await mine(page).count()) === 0, 'the demo bar is on screen')
+        return after
+      })
+      await step('Looks at the demo again: «Start mine» goes back to their own, with nothing to type', async () => {
+        await page.goto(`${base}/?demo`)
+        const demo = await ring(page)
+        expect(demo !== before, 'the demo did not open')
+        await mine(page).click()
+        await mine(page).waitFor({ state: 'detached' })
+        const seen = await ring(page)
+        expect(seen === before, `«${before}» became «${seen}»`)
+        return seen
+      })
+      await step('The Goal tab says whose account it is; signing out works', async () => {
+        await tab(page, w.goal)
+        await yours(page, email)
+        await page.getByRole('button', { name: w.signOut, exact: true }).click()
+        await page.getByRole('button', { name: w.start }).first().waitFor()
+        return 'back on the landing'
+      })
+      await step('Taps «Sign out» and reloads before the server answers: out all the same', async () => {
+        await signIn(page, w, 'en', email, password)
+        await ring(page)
+        let slow = true
+        await page.route(/sign-out/, async (r) => {
+          if (slow) await new Promise((done) => setTimeout(done, 1500))
+          await r.continue().catch(() => {})
+        })
+        await tab(page, w.goal)
+        await page.getByRole('button', { name: w.signOut, exact: true }).click()
+        await page.waitForTimeout(100)
+        slow = false
+        await page.goto(base)
+        await page.getByRole('button', { name: w.start }).first().click()
+        await page.locator('form[data-step="up"]').waitFor()
+        await page.waitForTimeout(1000)
+        await page.reload()
+        await page.getByRole('button', { name: w.start }).first().click()
+        await page.waitForTimeout(1000)
+        await page.locator('form[data-step="up"]').waitFor()
+        return 'the account screen, twice'
+      })
+      await step('From the reminder card in the demo there is a way in too', async () => {
+        await page.goto(`${base}/?demo&tab=goal`)
+        await page.getByRole('button', { name: w.signUp, exact: true }).click()
+        await page.locator('form[data-step="up"]').waitFor()
+        return 'the account screen'
       })
     },
   },

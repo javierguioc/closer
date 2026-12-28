@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CloudError, CloudStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
-import { openCloud, SyncedStore, type SyncState } from '@/lib/sync'
+import { finishLeaving, openCloud, startLeaving, SyncedStore, type SyncState } from '@/lib/sync'
 import type { Entry } from '@/lib/types'
 
 const lunch = (over: Partial<Entry> = {}): Omit<Entry, 'id'> => ({ date: '2026-12-26', kind: 'expense', amount: 14, category: 'food', note: 'lunch', source: 'text', ...over })
@@ -204,6 +204,33 @@ describe('openCloud', () => {
     expect((await openCloud(cloud, down, () => {}))?.user).toBe('ana')
     expect(await openCloud(cloud, session(null), () => {})).toBeNull()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('leaving without waiting for the answer', () => {
+  it('ends the session the next time, once, and forgets the copy', async () => {
+    const storage = box()
+    storage.setItem('closer.cloud.user', 'ana')
+    storage.setItem('closer.cloud.copy.ana', '{}')
+    const end = vi.fn(async () => ({ error: null }))
+    await finishLeaving(end, storage)
+    expect(end).not.toHaveBeenCalled() // nobody left: the session is not touched
+
+    startLeaving(storage)
+    await Promise.all([finishLeaving(end, storage), finishLeaving(end, storage)])
+    await finishLeaving(end, storage)
+    expect(end).toHaveBeenCalledTimes(1)
+    expect(storage.getItem('closer.cloud.copy.ana')).toBeNull()
+    expect(storage.getItem('closer.cloud.user')).toBeNull()
+  })
+
+  it('stays to do while nobody answers', async () => {
+    const storage = box()
+    startLeaving(storage)
+    await expect(finishLeaving(async () => ({ error: new Error('offline') }), storage)).rejects.toThrow('offline')
+    const end = vi.fn(async () => undefined)
+    await finishLeaving(end, storage)
+    expect(end).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -2,7 +2,7 @@
 // The app itself, once there is a session: the five tabs, with Closer AI docked beside them. It is
 // a separate download from the landing, and the tabs behind the first one load right after it.
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { ChartColumn, CloudCheck, CloudOff, Compass, Landmark, PenLine, Target, WifiOff } from 'lucide-react'
+import { ChartColumn, CloudCheck, CloudOff, Compass, Landmark, PenLine, Target, WifiOff, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 
@@ -17,6 +17,7 @@ import { PasskeyCard } from './passkey'
 import { ReminderCard } from './reminder'
 import { Today } from './today'
 import { Button, Card, focusRing } from './ui'
+import { Who } from './who'
 
 const loadInsights = () => import('./insights')
 const loadWealth = () => import('./wealth')
@@ -69,7 +70,7 @@ function Connection() {
 type Tab = AgentTab
 
 function Screens() {
-  const { t, mode, exit, signOut, celebrate, clearCelebrate, goal } = useCloser()
+  const { t, mode, exit, join, signOut, celebrate, clearCelebrate, goal } = useCloser()
   const [tab, setTab] = useState<Tab>(() => {
     // A shared link can open a tab: /?demo&tab=insights
     const wanted = new URLSearchParams(window.location.search).get('tab')
@@ -104,9 +105,14 @@ function Screens() {
       {mode === 'demo' && (
         <div role="note" className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-2 text-xs text-amber-100">
           <span>{goal?.mode === 'family' ? t.demoBannerFamily : goal?.mode === 'startup' ? t.demoBannerStartup : t.demoBanner}</span>
-          <button onClick={exit} className={`-my-1 -mr-2 min-h-9 shrink-0 rounded-md px-2 font-semibold underline ${focusRing}`}>
-            {t.exitDemo}
-          </button>
+          <span className="-my-1 -mr-3 flex shrink-0 items-center">
+            <button onClick={join} className={`min-h-9 rounded-xl bg-amber-300 px-3 font-bold text-amber-950 hover:bg-amber-200 ${focusRing}`}>
+              {t.startMine}
+            </button>
+            <button onClick={exit} aria-label={t.exitDemo} title={t.exitDemo} className={`grid h-9 w-9 place-items-center rounded-xl ${focusRing}`}>
+              <X size={16} aria-hidden />
+            </button>
+          </span>
         </div>
       )}
       <header className="mb-4 flex items-center justify-between">
@@ -144,6 +150,7 @@ function Screens() {
                 <ReminderCard />
                 <PasskeyCard />
                 <Card className="flex flex-col items-center gap-2">
+                  <Who />
                   <Button variant="ghost" onClick={() => void signOut().catch(() => false).then((out) => setStuck(!out))}>
                     {mode === 'demo' ? t.exitDemo : t.signOut}
                   </Button>
@@ -182,14 +189,15 @@ function Screens() {
       <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-28 bg-gradient-to-t from-bg via-bg/90 to-transparent" />
       <nav aria-label={t.tabsLabel} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {/* Room at the end for the Closer AI button, docked here rather than floating over content;
-            the bar's empty edges let taps through to it. */}
-        <div className="pointer-events-auto mr-[4.25rem] grid grid-cols-5 rounded-3xl border border-fill/10 bg-panel-2/95 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-xl">
+            the bar's empty edges let taps through to it. Each tab is as wide as its word needs:
+            «Patrimonio» does not fit in a fifth of a small phone. */}
+        <div className="pointer-events-auto mr-[4.25rem] flex rounded-3xl border border-fill/10 bg-panel-2/95 p-1.5 shadow-2xl shadow-black/30 backdrop-blur-xl">
           {tabs.map((x) => (
             <button
               key={x.id}
               onClick={() => go(x.id)}
               aria-current={tab === x.id ? 'page' : undefined}
-              className={`relative flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold transition ${focusRing} ${tab === x.id ? 'text-ink' : 'text-muted hover:text-ink'}`}
+              className={`relative flex flex-auto flex-col items-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] font-semibold transition ${focusRing} ${tab === x.id ? 'text-ink' : 'text-muted hover:text-ink'}`}
             >
               {tab === x.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-2xl bg-fill/10" transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }} />}
               <x.icon size={20} className="relative" aria-hidden />

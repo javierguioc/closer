@@ -115,9 +115,7 @@ export class SyncedStore implements Store {
   /** Signing out: this browser forgets the copy. Changes still waiting stay for the same person. */
   forget() {
     this.copy = null
-    this.box.removeItem(copyKey(this.user))
-    this.box.removeItem(LAST_USER)
-    if (this.queue().length === 0) this.box.removeItem(queueKey(this.user))
+    forgetPerson(this.user, this.box)
   }
 
   async saveGoal(goal: Goal) {
@@ -253,6 +251,40 @@ export class SyncedStore implements Store {
     }
   }
 }
+
+function forgetPerson(user: string, box: Box) {
+  box.removeItem(copyKey(user))
+  box.removeItem(LAST_USER)
+  if ((box.getItem(queueKey(user)) ?? '[]') === '[]') box.removeItem(queueKey(user))
+}
+
+const LEAVING = 'closer.leaving'
+
+/** Written down before the server is asked to end the session: whoever taps «Sign out» and closes
+ *  the page at once has left, even if the answer never came back to this browser. */
+export const startLeaving = (box: Box = localStorage) => box.setItem(LEAVING, '1')
+
+/** A new session began here: there is nothing left to end. */
+export const doneLeaving = (box: Box = localStorage) => box.removeItem(LEAVING)
+
+/** Ends the session of someone who left without waiting for it. Throws when nobody answers, and
+ *  then it is still to do. */
+export function finishLeaving(end: () => Promise<{ error?: unknown } | null | undefined | void>, box: Box = localStorage): Promise<void> {
+  if (ending) return ending
+  if (!box.getItem(LEAVING)) return Promise.resolve()
+  const user = box.getItem(LAST_USER)
+  if (user) forgetPerson(user, box)
+  const go = async () => {
+    const answer = await end()
+    if (answer && answer.error) throw answer.error
+    doneLeaving(box)
+  }
+  return (ending = go().finally(() => (ending = null)))
+}
+let ending: Promise<void> | null = null
+
+/** A new sign-in waits for this: a late «session ended» would take the new session with it. */
+export const leavingSettled = () => (ending ?? Promise.resolve()).catch(() => {})
 
 type Auth = {
   getSession(): Promise<{ data: { session: { user: { id: string } } | null }; error: unknown }>

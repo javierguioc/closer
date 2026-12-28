@@ -10,6 +10,7 @@ import { GOAL_MODES, goalMode, KINDS_BY_MODE, type Currency, type Goal, type Goa
 
 import { useCloser } from './closer-context'
 import { Button, Card, focusRing } from './ui'
+import { Who } from './who'
 
 const TEMPLATES: { kind: GoalKind; emoji: string; target: Record<Currency, number> }[] = [
   { kind: 'million', emoji: '💎', target: { USD: 1_000_000, COP: 1_000_000_000, MXN: 10_000_000, EUR: 1_000_000 } },
@@ -29,9 +30,9 @@ const MODE_EMOJI: Record<GoalMode, string> = { personal: '🙋', family: '👨�
 const INCOME: Record<Currency, number> = { USD: 3_500, COP: 4_500_000, MXN: 25_000, EUR: 2_800 }
 
 export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?: () => void }) {
-  const { t, lang, saveGoal } = useCloser()
+  const { t, lang, saveGoal, mode: place, like, signOut } = useCloser()
   const [step, setStep] = useState(initial ? 1 : 0)
-  const [mode, setMode] = useState<GoalMode>(goalMode(initial))
+  const [mode, setMode] = useState<GoalMode>(initial ? goalMode(initial) : like)
   const [members, setMembers] = useState((initial?.members ?? []).join(', '))
   const [currency, setCurrency] = useState<Currency>(initial?.currency ?? (lang === 'es' ? 'COP' : 'USD'))
   const [kind, setKind] = useState<GoalKind>(initial?.kind ?? 'million')
@@ -96,6 +97,14 @@ export function Onboarding({ initial, onDone }: { initial?: Goal | null; onDone?
   return (
     <Root className={initial ? '' : 'mx-auto max-w-lg px-5 pb-24 pt-10'}>
       {!initial && step > 0 && <h1 className="sr-only">{t.pickGoal}</h1>}
+      {!initial && place === 'cloud' && (
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Who />
+          <button onClick={() => void signOut().catch(() => {})} className={`min-h-9 shrink-0 rounded-xl px-2 text-sm text-muted underline hover:text-ink ${focusRing}`}>
+            {t.signOut}
+          </button>
+        </div>
+      )}
       <div className="mb-6 flex gap-1.5" role="progressbar" aria-label={t.pickGoal} aria-valuemin={1} aria-valuemax={3} aria-valuenow={step + 1}>
         {[0, 1, 2].map((i) => (
           <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'btn-glow' : 'bg-fill/10'}`} />
