@@ -5,7 +5,7 @@
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**118 of 118 checks passed**, in 40 s.
+**120 of 120 checks passed**, in 39 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
@@ -45,10 +45,10 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | computer | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home with friends instead.» |
+| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and watch a movie at home instead of streaming.» |
 | The week, told without being asked | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | phone | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home with friends instead.» |
+| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and watch a movie at home instead of streaming.» |
 | The week, told without being asked | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The deal of the week | computer | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
 | The deal of the week | computer | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |
@@ -118,10 +118,12 @@ expense does to today), not only that a page loads.
 | Someone who forgot the password | computer | Asking for a new one answers the same whether or not the email has an account | ✅ | «If that email has an account, the link is on its way.» |
 | Someone who forgot the password | computer | A link that signs nobody in says so and offers another | ✅ | «Ese enlace no inició tu sesión»; the address is clean again |
 | Someone who forgot the password | computer | A password link opens its own screen, and the token leaves the address | ✅ | nothing to copy or leak from the address bar |
+| Someone who forgot the password | computer | A fingerprint that opens no account is told so, on the address it belongs to | ✅ | «It was not completed. Try again, or sign in another way.» |
 | Someone who forgot the password | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | Someone who forgot the password | phone | Asking for a new one answers the same whether or not the email has an account | ✅ | «If that email has an account, the link is on its way.» |
 | Someone who forgot the password | phone | A link that signs nobody in says so and offers another | ✅ | «Ese enlace no inició tu sesión»; the address is clean again |
 | Someone who forgot the password | phone | A password link opens its own screen, and the token leaves the address | ✅ | nothing to copy or leak from the address bar |
+| Someone who forgot the password | phone | A fingerprint that opens no account is told so, on the address it belongs to | ✅ | «It was not completed. Try again, or sign in another way.» |
 | Someone who forgot the password | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The architecture page | computer | It loads and fits, in both languages | ✅ | 6 controls checked |
 | The architecture page | computer | No errors in the browser | ✅ | console, requests and scripts clean |

@@ -46,6 +46,7 @@ Status: ✅ done · 🟡 in progress · ⬜ to do · 🔒 needs the maintainer (
 - ✅ Migrations: tables + grants + RLS + owner policies (applied on the first `local run`/`deploy`); accounts, transfers, value updates and labels, with a trigger against foreign accounts
 - ⬜ Seed for local dev (optional: the demo covers it)
 - ✅ Policy check script (two users see only their rows)
+- ✅ Sign-in by password, by a link to the email, and by fingerprint or face (passkeys), each environment with its own address
 
 ## 5. Quality
 - ✅ Unit tests (vitest): progress, streak, forecast, amount parser, local AI adapter
