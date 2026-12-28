@@ -30,7 +30,9 @@ of your own are enough.
   in «Your week» is asked for by itself, and gets only a category and up to four notes of what you bought in it,
   never an amount ([`week.ts`](src/lib/week.ts)).
 - **AI routes are capped** per user, per demo visitor and for the whole demo
-  ([`guard.ts`](src/lib/server/guard.ts)).
+  ([`guard.ts`](src/lib/server/guard.ts)). The count is one for every server, in a Postgres table that only the
+  server's role can reach. It holds a keyed hash that changes every day, never an address or a user id, and past
+  days are deleted ([`ai-book.ts`](src/lib/server/ai-book.ts)).
 - **The logs don't know you.** Each AI call writes one line: the route, how long it took, who answered, the
   tokens and the price. Never the person, their words, their amounts or their address, not even from an error
   ([`watch.ts`](src/lib/server/watch.ts)); a test looks for them.

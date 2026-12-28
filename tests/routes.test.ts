@@ -8,6 +8,21 @@ const state = vi.hoisted(() => ({
   user: null as { id: string } | null,
   headers: new Headers(),
   authOptions: [] as Record<string, unknown>[],
+  // Postgres's count, as `take_ai_call` keeps it: it outlives a server, which is the point.
+  book: new Map<string, number>(),
+  bookDown: false,
+  taken: [] as { fn: string; args: Record<string, unknown> }[],
+}))
+
+vi.mock('@aws-amplifygen3/backend-client-js', () => ({
+  createClient: () => ({
+    rpc: async (fn: string, args: { p_caller: string; p_cap: number; p_shared?: string; p_shared_cap?: number }) => {
+      state.taken.push({ fn, args })
+      if (state.bookDown) return { data: null, error: { code: 'PGRST000', message: 'no database for 203.0.113.7' } }
+      const take = (who: string, cap: number) => (state.book.get(who) ?? 0) < cap && !!state.book.set(who, (state.book.get(who) ?? 0) + 1)
+      return { data: take(args.p_caller, args.p_cap) && (args.p_shared === undefined || take(args.p_shared, args.p_shared_cap!)), error: null }
+    },
+  }),
 }))
 
 vi.mock('next/headers', () => ({
@@ -92,6 +107,9 @@ beforeEach(() => {
   state.user = null
   state.headers = new Headers()
   state.authOptions = []
+  state.book.clear()
+  state.bookDown = false
+  state.taken = []
 })
 
 afterEach(() => {
@@ -232,6 +250,65 @@ describe('the guard', () => {
     vi.resetModules()
     const second = await routes()
     expect((await second.parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+  })
+})
+
+describe('one count for every server', () => {
+  const visitor = { 'x-forwarded-for': '203.0.113.7' }
+
+  it('a second server knows what the first one counted', async () => {
+    withBackend()
+    vi.stubEnv('AI_DEMO_DAILY', '2')
+    state.headers = new Headers(visitor)
+    expect((await (await routes()).parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    vi.resetModules()
+    expect((await (await routes()).parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    vi.resetModules()
+    const third = await (await routes()).parse(demo({ text: 'uber 12k' }))
+    expect(third.status).toBe(429)
+    expect(await third.json()).toEqual({ error: 'too_many' })
+  })
+
+  it('the whole demo shares a cap across servers; a signed-in person is outside it', async () => {
+    withBackend()
+    vi.stubEnv('AI_DEMO_GLOBAL_DAILY', '1')
+    state.headers = new Headers(visitor)
+    expect((await (await routes()).parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    vi.resetModules()
+    state.headers = new Headers({ 'x-forwarded-for': '198.51.100.2' })
+    state.user = { id: 'user-1' }
+    const { parse } = await routes()
+    expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(429)
+    expect((await parse(json({ text: 'uber 12k' }))).status).toBe(200)
+    expect(state.taken.at(-1)!.args).not.toHaveProperty('p_shared')
+  })
+
+  it('the table never learns an address or a user id', async () => {
+    withBackend()
+    vi.stubEnv('CLOSER_OWNER_KEY', 'k'.repeat(40))
+    state.headers = new Headers(visitor)
+    state.user = { id: 'user-1' }
+    const { parse } = await routes()
+    await parse(demo({ text: 'uber 12k' }))
+    await parse(json({ text: 'uber 12k' }))
+    expect(state.taken).toHaveLength(2)
+    expect(JSON.stringify(state.taken)).not.toMatch(/203\.0\.113|user-1/)
+    const { alias } = await import('@/lib/server/ai-book')
+    expect(alias('demo:203.0.113.7', '2026-12-28', 'a')).not.toBe(alias('demo:203.0.113.7', '2026-12-29', 'a'))
+    expect(alias('demo:203.0.113.7', '2026-12-28', 'a')).not.toBe(alias('demo:203.0.113.7', '2026-12-28', 'b'))
+  })
+
+  it('with the database down the app still answers, under this server’s own count, and the log says why', async () => {
+    withBackend()
+    state.bookDown = true
+    vi.stubEnv('AI_DEMO_DAILY', '1')
+    state.headers = new Headers(visitor)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { parse } = await routes()
+    expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(200)
+    expect((await parse(demo({ text: 'uber 12k' }))).status).toBe(429)
+    expect(log).toHaveBeenCalledWith('{"event":"ai_count","error":"count_pgrst000"}')
+    expect(JSON.stringify(log.mock.calls)).not.toContain('203.0.113.7')
   })
 })
 

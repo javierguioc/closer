@@ -56,7 +56,9 @@ the playground, so the account has access before the app calls them.
 **Spend guard.** The AI routes cap calls per user and per demo visitor each day (`AI_USER_DAILY`,
 `AI_DEMO_DAILY`, `AI_DEMO_GLOBAL_DAILY`). The per-visitor demo cap keys on the first
 `x-forwarded-for` address, which a client can forge, so it is best effort; the global demo cap
-and the per-user cap are the real ceilings.
+and the per-user cap are the real ceilings. The count lives in Postgres (`take_ai_call`), so it holds
+however many servers are running; if the database does not answer in 1.5 s, each server counts on its own
+and logs `ai_count`.
 
 **The owner's key.** Live checks, evaluations and the video's recording should not spend the
 visitors' allowance. A request with the header `x-closer-owner` equal to the secret

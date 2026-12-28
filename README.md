@@ -123,7 +123,7 @@ Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        
 | **Categorizer** — Titan embeddings; nearest neighbour against the user's own past entries first (it learns from every correction, wins over the model on a clear match, and the entry says «Learned from your …»), then category prototypes | [`src/lib/ai/bedrock.ts`](src/lib/ai/bedrock.ts) |
 | Spanish money words («25 mil», «1,5 millones», «3 lucas») | [`src/lib/money.ts`](src/lib/money.ts) |
 | Logging by voice: the browser's own speech recognition writes into the log box (no service, no cost) | [`src/lib/speech.ts`](src/lib/speech.ts), [`src/components/log.tsx`](src/components/log.tsx) |
-| AI routes: sign-in check, per-user and demo daily caps, fallback to rules when Bedrock fails | [`src/app/api/ai/`](src/app/api/ai), [`src/lib/server/guard.ts`](src/lib/server/guard.ts) |
+| AI routes: sign-in check, per-user and demo daily caps counted in Postgres (one count for every server), fallback to rules when Bedrock fails | [`src/app/api/ai/`](src/app/api/ai), [`src/lib/server/guard.ts`](src/lib/server/guard.ts), [`ai-book.ts`](src/lib/server/ai-book.ts) |
 | Schema: grants, row level security, owner-only policies, value checks; a trigger refuses entries that point at someone else's account | [`migrations/`](migrations) |
 | Payments that repeat: the same note on a monthly or weekly beat; a habit is not a bill | [`src/lib/recurring.ts`](src/lib/recurring.ts) |
 | The deal of the week: a usual week is the median of the last four; after a miss, half the cut; a week with too little logged is «can't tell», never «kept» | [`src/lib/deal.ts`](src/lib/deal.ts) |

@@ -39,7 +39,7 @@ Status: ✅ done · 🟡 in progress · ⬜ to do · 🔒 needs the maintainer (
 - ✅ `/api/ai/receipt`: photo → expense (Nova Lite vision)
 - ✅ `/api/ai/categorize`: Titan Embeddings v2 + nearest neighbour over the user's own history (pgvector later, if it pays)
 - ✅ `/api/ai/agent`: grounded answer + proposed actions, validated on the server (`sanitizeActions`)
-- ✅ Auth check + per-user daily cap on every AI route; demo cap
+- ✅ Auth check + per-user daily cap on every AI route; demo cap; one count for every server, in Postgres
 
 ## 4. Backend (Amplify Gen 3)
 - ✅ `amplify.jsonc` (deploy + backend, sign-in on)

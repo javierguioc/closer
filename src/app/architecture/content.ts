@@ -141,7 +141,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     securityTitle: 'Security and privacy',
     security: [
       'Owner-only row-level security on goals, accounts, entries, quiet days, deals and reminders; cross-user writes are refused.',
-      'AI runs only on the server; per-user and demo daily caps, plus an AWS Budgets alarm.',
+      'AI runs only on the server; per-user and demo daily caps, counted in Postgres so they hold however many servers run, plus an AWS Budgets alarm.',
       'Model output is validated before anything is applied; the user confirms every action.',
       'A Content-Security-Policy lets the page call only its own origin and the backend; no other site can frame it.',
       'Closer never connects to a bank and never moves real money. The demo lives in the browser.',
@@ -285,7 +285,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     securityTitle: 'Seguridad y privacidad',
     security: [
       'Seguridad por filas sólo-dueño en metas, cuentas, movimientos, días tranquilos, tratos y recordatorios; las escrituras cruzadas se rechazan.',
-      'La IA corre sólo en el servidor; topes diarios por usuario y para el demo, más una alarma de AWS Budgets.',
+      'La IA corre sólo en el servidor; topes diarios por usuario y para el demo, contados en Postgres para que valgan con cualquier cantidad de servidores, más una alarma de AWS Budgets.',
       'La salida del modelo se valida antes de aplicar nada; la persona confirma cada acción.',
       'Una Content-Security-Policy sólo deja que la página llame a su propio origen y al backend; ningún otro sitio puede incrustarla.',
       'Closer nunca se conecta a un banco ni mueve dinero real. El demo vive en el navegador.',

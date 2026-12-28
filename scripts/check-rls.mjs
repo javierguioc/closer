@@ -87,6 +87,15 @@ try {
   console.log('reminder: another’s phone, an 11th device', limits ? 'refused OK' : 'FAIL')
   await a.from('reminders').delete().neq('hour', -1)
 
+  // Nobody but the server sees, raises or resets the day's AI calls.
+  const count = []
+  for (const who of [a, anon]) {
+    count.push(await who.rpc('take_ai_call', { p_caller: 'me', p_cap: 1 }), await who.from('ai_calls').select('*'), await who.from('ai_calls').delete().neq('used', -1).select())
+  }
+  const closed = count.every((r) => r.error?.code === '42501')
+  ok &&= closed
+  console.log('the count of AI calls', closed ? 'closed OK' : `FAIL ${count.map((r) => r.error?.code ?? 'answered')}`)
+
   // B cannot point its own entry at A's account, nor see A's account through a transfer.
   const own = await b.from('accounts').insert({ name: 'B', kind: 'cash', opening_balance: 0 }).select()
   const sneak = await b

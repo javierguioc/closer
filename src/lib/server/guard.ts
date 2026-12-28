@@ -8,6 +8,7 @@ import 'server-only'
 import { createServerAuth } from '@aws-amplifygen3/auth-js/server'
 import { cookies, headers } from 'next/headers'
 
+import { takeCall } from './ai-book'
 import { sameSecret } from './secret'
 
 export type Caller = { id: string; kind: 'user' | 'demo' | 'dev' | 'owner' }
@@ -17,8 +18,9 @@ const DEMO_DAILY = Number(process.env.AI_DEMO_DAILY ?? 30)
 const DEMO_GLOBAL_DAILY = Number(process.env.AI_DEMO_GLOBAL_DAILY ?? 1500)
 const OWNER_DAILY = Number(process.env.AI_OWNER_DAILY ?? 1000)
 
-// Per server instance: enough to stop a loop or a curious script; the hard ceiling on spend is
-// the AWS Budgets alarm described in the README.
+// The count lives in Postgres, one for every server. This one, per server, is for when there is no
+// backend or it does not answer: still enough to stop a loop or a curious script. The hard ceiling on
+// spend is the AWS Budgets alarm described in the README.
 const counts = new Map<string, number>()
 let countsDay = ''
 
@@ -33,22 +35,38 @@ export class Refused extends Error {
 
 export async function admit(request: Request): Promise<Caller> {
   const caller = await identify(request)
+  const id = `${caller.kind}:${caller.id}`
+  const cap = caller.kind === 'demo' ? DEMO_DAILY : caller.kind === 'owner' ? OWNER_DAILY : USER_DAILY
+  const sharedCap = caller.kind === 'demo' ? DEMO_GLOBAL_DAILY : undefined
+  if (!(await fits(id, cap, sharedCap))) throw new Refused(429, 'too_many')
+  return caller
+}
+
+async function fits(caller: string, cap: number, sharedCap?: number): Promise<boolean> {
+  const url = process.env.AMPLIFY_BACKEND_URL
+  if (url) {
+    try {
+      return await takeCall(url, { caller, cap, sharedCap })
+    } catch (e) {
+      // A count that is down must not take the app down with it.
+      console.error(JSON.stringify({ event: 'ai_count', error: e instanceof Error && /^[a-z0-9_]{3,30}$/.test(e.message) ? e.message : 'unknown' }))
+    }
+  }
+  return fitsHere(caller, cap, sharedCap)
+}
+
+function fitsHere(caller: string, cap: number, sharedCap?: number): boolean {
   const day = new Date().toISOString().slice(0, 10)
   if (day !== countsDay) {
     counts.clear()
     countsDay = day
   }
-  const key = `${caller.kind}:${caller.id}`
-  const used = (counts.get(key) ?? 0) + 1
-  const limit = caller.kind === 'demo' ? DEMO_DAILY : caller.kind === 'owner' ? OWNER_DAILY : USER_DAILY
-  if (used > limit) throw new Refused(429, 'too_many')
-  if (caller.kind === 'demo') {
-    const all = (counts.get('demo:*') ?? 0) + 1
-    if (all > DEMO_GLOBAL_DAILY) throw new Refused(429, 'too_many')
-    counts.set('demo:*', all)
-  }
-  counts.set(key, used)
-  return caller
+  const used = (counts.get(caller) ?? 0) + 1
+  const all = (counts.get('demo:*') ?? 0) + 1
+  if (used > cap || (sharedCap !== undefined && all > sharedCap)) return false
+  if (sharedCap !== undefined) counts.set('demo:*', all)
+  counts.set(caller, used)
+  return true
 }
 
 async function identify(request: Request): Promise<Caller> {
