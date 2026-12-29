@@ -4,7 +4,7 @@
 
 *Hecho para el concurso AWS Amplify Your Ideas. Categoría: **#daily-life-enhancement** (mejorar la vida diaria).*
 
-**Pruébalo ya, sin registrarte:** https://closer.amplify.app · **Código (MIT):** https://github.com/javierguioc/closer · **Video (menos de 3 minutos):** https://youtu.be/YJ6lNboz3CU
+**Pruébalo ya, sin registrarte:** https://closer.amplify.app · **Código (MIT):** https://github.com/javierguioc/closer · **Video (menos de 3 minutos):** se enlaza al enviar
 
 ![Closer en un computador: 31,0 % del camino a la cuota inicial, 125,57 dólares más cerca hoy y la fecha de llegada](screenshots/today.jpg)
 
@@ -135,6 +135,6 @@ No se puede desbocar: un usuario registrado tiene 80 llamadas a la IA al día, u
 
 - **App en vivo:** https://closer.amplify.app. Toca **Try it as Alex**, o abre [la familia](https://closer.amplify.app/?demo=family) o [la startup](https://closer.amplify.app/?demo=startup).
 - **Código (MIT):** https://github.com/javierguioc/closer
-- **Video de demostración:** https://youtu.be/YJ6lNboz3CU
+- **Video de demostración:** se enlaza al enviar
 
 #AWSAmplifyCompetition #daily-life-enhancement

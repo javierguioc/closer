@@ -75,7 +75,7 @@ person a month**. The breakdown and the table from 100 to 100,000 people are in 
 - [x] Agent Toolkit for AWS with the `aws-amplify` skill installed (`docs/proof/`)
 - [ ] App on Amplify Gen 3, Basic plan, live at a public URL through Feb 12, 2027
 - [ ] Public GitHub repo, MIT license, README that lets anyone run it
-- [x] Demo video < 3 min ([on YouTube](https://youtu.be/YJ6lNboz3CU)), says the competition's name, `#AWSAmplifyCompetition` first in the description
+- [x] Demo video < 3 min (on YouTube; linked on submission), says the competition's name, `#AWSAmplifyCompetition` first in the description
 - [ ] Article 500+ words on Builder Center: problem, aha, tip, lessons, cost, category, links
 - [ ] Tag `#daily-life-enhancement`
 - [ ] Original, never published before (new repo; no code or data from private projects' history)
