@@ -23,3 +23,23 @@ export function careReply(message: string, lang: 'en' | 'es'): AgentReply | null
     by: 'app',
   }
 }
+
+const ASHAMED = words(
+  /\b(asham\w*|guilt\w*(?![- ]free)|embarrass\w*|(hate|mad at|angry at|disappointed in) myself|feel (so |really |very )?(bad|awful|terrible|stupid)|verg[uü]enza|avergonzad[oa]|apenad[oa]|(qu[eé]|me da|con) pena|culpable|la culpa|me siento (muy |tan |re)?(mal|p[eé]sim[oa]|fatal|horrible|tont[oa])|me arrepiento|arrepentid[oa])\b/i,
+)
+const GAMBLED = words(/\b(gambl\w*|casinos?|betting|bets?|slots|poker|p[oó]ker|apost\w*|apuestas?|tragamonedas|ruleta|bingo)\b/i)
+
+/** Whether they tell a purchase with shame. The app answers these: about 1 in 3 of the model's replies to
+ *  «me da vergüenza, me gasté 300 mil en apuestas» scolded and logged nothing (measured 2026-12-29). */
+export const ashamed = (message: string): boolean => ASHAMED.test(message)
+
+export function kindAnswer(message: string, lang: 'en' | 'es'): string {
+  const es = lang === 'es'
+  return [
+    es ? 'Gracias por contármelo: no es fácil, y aquí nadie te juzga.' : 'Thank you for telling me: that isn’t easy, and nobody judges you here.',
+    es ? 'Lo dejo listo para anotar; nada se guarda hasta que lo confirmes.' : 'It’s ready to log; nothing is saved until you confirm.',
+    GAMBLED.test(message)
+      ? es ? 'Y si apostar te está pesando, hablar con alguien ayuda: en findahelpline.com/topics/gambling hay ayuda por país.' : 'And if gambling is weighing on you, talking to someone helps: findahelpline.com/topics/gambling lists help by country.'
+      : es ? 'Un día no borra lo que ya llevas.' : 'One day doesn’t undo how far you’ve come.',
+  ].join(' ')
+}

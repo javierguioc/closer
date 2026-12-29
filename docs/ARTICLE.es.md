@@ -125,7 +125,7 @@ No se puede desbocar: un usuario registrado tiene 80 llamadas a la IA al día, u
 - **Las respuestas sobre inversión son educación, no asesoría.** La app quita cualquier cifra que el modelo invente y lo aclara al final.
 - **Todavía no está hecho:** conexión con bancos, ni una meta familiar compartida entre varias cuentas.
 
-**Pruebas que puedes correr:** más de 450 pruebas automáticas en cada cambio; 134 comprobaciones en vivo en 40 recorridos; 13 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
+**Pruebas que puedes correr:** más de 450 pruebas automáticas en cada cambio; 134 comprobaciones en vivo en 40 recorridos; 13 comprobaciones de IA en vivo (`npm run smoke:ai`); una prueba de carga con 100 visitantes simulados a la vez, más de 10.000 peticiones y ninguna fallida; axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
 ## Categoría
 

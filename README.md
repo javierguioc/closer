@@ -97,6 +97,7 @@ With Docker, the real backend (Postgres, sign-in, row level security) runs local
 ```bash
 npm run local          # aws amplifygen3 local run: backend in Docker + migrations + dev server
 npm run check:rls      # two throwaway users: each sees only their own rows
+npm run load:accounts  # fifty simulated people sign up and log at once: nothing lost or mixed up
 ```
 
 With AWS credentials (`aws login`), the AI runs on Amazon Bedrock: `cp .env.example .env.local`
@@ -170,7 +171,8 @@ npm run verify         # lint + types + 450+ unit tests + production build (CI r
   decided by code (`src/lib/ai/care.ts`, `src/lib/ai/agent.ts`): [48 of 48](docs/proof/eval-agent.md) on the live
   app. On questions set aside before the first run it went from [10 of 20](docs/proof/eval-agent-heldout-before.md)
   to [15](docs/proof/eval-agent-heldout.md) before anything was fixed from them, and on 18 written after most of the
-  fixes, [16](docs/proof/eval-agent-fresh.md).
+  fixes, [16](docs/proof/eval-agent-fresh.md). A purchase told with shame is answered by the app too, since the model
+  sometimes scolded: [40 of 40](docs/proof/eval-agent-shame.md) replies.
 - **A new person's first day** (`npm run e2e:account`, on the local stack): nine new people are
   created through the screens, a family in pesos, a traveller in dollars, a founder, a saver who brings a
   bank statement, a commuter who loses the signal, someone forgetful who gets a real notification, someone who
@@ -183,6 +185,10 @@ npm run verify         # lint + types + 450+ unit tests + production build (CI r
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
   every screen fits and every button can be tapped. [134 of 134 checks](docs/proof/e2e-live.md).
+- **Many at once** ([`load/`](load/README.md)): simulated visitors, never counted as users, on the preview: 100 at a time, over
+  10,000 requests, [none failed](docs/proof/load.md), and pages as quick with 100 as with 25. On the local stack, 50 people sign up
+  together and send 1,500 purchases, some twice: [every total right to the cent](docs/proof/load-accounts.md). It found that a made-up
+  address got past the demo's daily AI cap; now 60 calls at once let in exactly 30.
 - **Accessibility**: axe-core finds no WCAG 2.2 AA problem on the live app (2026-12-24): 80 screens, the three
   modes, light and dark, phone and computer.
 - **Speed**: the landing is a small page of its own; the app, the sign-in and the backend client load after

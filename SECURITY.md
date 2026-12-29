@@ -12,6 +12,8 @@ of your own are enough.
 
 - **Owner-only rows.** Every table has row-level security, and a trigger refuses entries that point at
   someone else's account ([`migrations/`](migrations)). `npm run check:rls` signs up two test users on a running backend and checks that each sees only its own.
+- **The AI's daily cap.** A visitor of the demo is the address CloudFront saw, never the one a request claims
+  ([`visitor.ts`](src/lib/server/visitor.ts)), and the count is one for every server. [`load/`](load/README.md) checks it with 60 calls in the same instant.
 - **Links by email.** Each one works once: within the hour for a new password. The page takes the token out of the
   address as soon as it reads it ([`arrival.ts`](src/lib/arrival.ts)). Asking for a new password answers the same whether
   or not the email has an account, and choosing one signs every other device out. The first sign-in link proves the

@@ -150,6 +150,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     quality: [
       '450+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
       'A real Chrome walks 40 journeys on the live app, computer and phone: 134 checks on the figures on screen, one of them spoken into the microphone.',
+      'Load tests with simulated visitors, on the preview: 100 at once, over 10,000 requests and none failed. They also send 60 AI calls in the same instant, and the visitor’s cap lets in 30.',
       'Closer AI answers a fixed set of questions, three times each, and code grades every reply: the action, the account, every amount, and what it must never say. The first run got 26 of 48 right every time; what mattered most moved from the model to the code.',
       'A live smoke run against Bedrock: 13 checks, from receipts to the startup CFO.',
       'Every AI call logs its wait, who answered (the model or the stand-in rules), its tokens and its price; never the text, the amounts or the person.',
@@ -295,6 +296,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     quality: [
       'Más de 450 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
       'Un Chrome real hace 40 recorridos en la app en vivo, en computador y celular: 134 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Pruebas de carga con visitantes simulados, en preview: 100 a la vez, más de 10.000 peticiones y ninguna falló. También mandan 60 llamadas a la IA en el mismo instante, y el tope por visitante deja pasar 30.',
       'Closer AI responde un grupo fijo de preguntas, tres veces cada una, y el código califica cada respuesta: la acción, la cuenta, cada monto y lo que nunca debe decir. En la primera corrida acertó siempre 26 de 48; lo más importante pasó del modelo al código.',
       'Una corrida en vivo contra Bedrock: 13 chequeos, de los recibos al CFO de la startup.',
       'Cada llamada a la IA anota su espera, quién respondió (el modelo o las reglas de respaldo), sus tokens y su precio; nunca el texto, los montos ni la persona.',

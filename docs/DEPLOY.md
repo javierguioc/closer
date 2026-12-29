@@ -54,9 +54,9 @@ Open the Bedrock console's model catalog once and run Nova Lite and Titan Text E
 the playground, so the account has access before the app calls them.
 
 **Spend guard.** The AI routes cap calls per user and per demo visitor each day (`AI_USER_DAILY`,
-`AI_DEMO_DAILY`, `AI_DEMO_GLOBAL_DAILY`). The per-visitor demo cap keys on the first
-`x-forwarded-for` address, which a client can forge, so it is best effort; the global demo cap
-and the per-user cap are the real ceilings. The count lives in Postgres (`take_ai_call`), so it holds
+`AI_DEMO_DAILY`, `AI_DEMO_GLOBAL_DAILY`). The per-visitor demo cap keys on
+`cloudfront-viewer-address`, which CloudFront writes over anything the client sends (an IPv6 one counts by its /64
+network); the global demo cap stays above it for someone with many real addresses. The count lives in Postgres (`take_ai_call`), so it holds
 however many servers are running; if the database does not answer in 1.5 s, each server counts on its own
 and logs `ai_count`.
 

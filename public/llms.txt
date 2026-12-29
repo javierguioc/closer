@@ -108,6 +108,7 @@ Where we chose not to use it:
 
 - Every figure: progress, forecast, net worth and runway are tested code, so a model cannot get one wrong.
 - Someone in despair: the app itself answers with help lines. No model decides that reply.
+- A purchase told with shame: the app answers with kind words written in advance and offers to log it. The model sometimes scolded.
 - Your bank statement: it is read in your browser and sent to no one.
 - Changing your data: a model only proposes. The server checks each action and you confirm it.
 

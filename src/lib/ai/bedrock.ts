@@ -12,6 +12,7 @@ import type { Category, DealCategory, ParsedEntry, SpendCategory } from '../type
 import { CATEGORIES } from '../types'
 import { asWritten } from '../money'
 import { mentionsIncome, surelyReceived } from '../words'
+import { ashamed } from './care'
 import { aboutMoney, moneyAsShown, compoundingNote, educationAnswer, educationOnly, plainReading, onlyWhatWasSaid, withoutDoneClaims, withoutDoubles, withoutOwnFigures, withoutPraise, investingFacts, runwayFacts, isInvestingQuestion, readAgentReply, withItsProposal, withoutInventedMoney } from './agent'
 import { checkedIdea, type IdeaRequest } from '../week'
 import { appReply, findAccounts, LocalAi, readableDay, yesReply } from './local'
@@ -36,7 +37,7 @@ const MEMORY_MARGIN = 0.25
 const UNSURE = 0.6
 
 /** Which category is which, for whoever files an entry: the reader of sentences and the agent. */
-const CATEGORY_RULES = `Latin American words: "mercado" is groceries (food, even at a store such as Éxito or D1), "droguería" is a pharmacy (health), "tinto" is a coffee and "corrientazo" a set lunch (food), "peaje" is a road toll (transport), "arriendo" is rent (home). D1, Ara, Olímpica and Oxxo are grocery stores (food). A book or a course is education.
+const CATEGORY_RULES = `Latin American words: "mercado" is groceries (food, even at a store such as Éxito or D1), "droguería" is a pharmacy (health), "tinto" is a coffee and "corrientazo" a set lunch (food), "peaje" is a road toll (transport), "arriendo" is rent (home), "domicilio" is food delivered (food). D1, Ara, Olímpica and Oxxo are grocery stores (food). A book or a course is education.
 Categories: food = groceries, meals, coffee, snacks (popcorn at the movies too); transport = taxi, bus, fuel, parking, tolls, flights; home = rent, furniture, the building fee ("administración"); shopping = clothes, shoes, electronics, gifts and presents; fun = movies, streaming, music, concerts, beers ("polas"), nights out ("rumba"); health = pharmacy, doctor, gym; bills = electricity, water, internet, phone; education = courses, books, tuition ("la u" is the university); giving = donations, tips, money given to family.`
 
 const ENTRY_RULES = `Return ONLY a JSON array, no prose. Each item: {"amount": number (currency units: drop thousands separators but keep cents as decimals — a receipt total "17.50" is 17.5, "$1,234.56" is 1234.56, "45.000" pesos is 45000), "note": string (2-6 words, in the user's language, naming what was bought and keeping every place or person the user names — "Lunch", "Uber ride", "Lunch at Rosa's diner", "Almuerzo donde doña Rosa" —, never words like cost or payment), "kind": "expense"|"income", "category": one of ${JSON.stringify([...CATEGORIES, 'income'])}, "confidence": number 0-1}.
@@ -234,6 +235,17 @@ export class BedrockAi implements AiPort {
   async agent(message: string, s: Snapshot, history: ChatTurn[]): Promise<AgentReply> {
     const own = (await yesReply(message, s, history)) ?? appReply(message, s)
     if (own) return own
+    if (ashamed(message)) {
+      // The app says it; the model only names what was bought, as when someone types an expense.
+      const kind = await this.rules.agent(message, s)
+      const [action] = kind.actions
+      if (kind.by === 'app' && action?.type === 'add_entries') {
+        const read = await this.parse(message, s.lang, []).catch(() => [])
+        const same = read.length === action.entries.length && read.every((e, i) => e.kind === 'expense' && e.amount === action.entries[i].amount)
+        if (same) action.entries = action.entries.map((e, i) => ({ ...e, note: read[i].note, category: read[i].category }))
+        return kind
+      }
+    }
     // The sums people ask for most, worked out here: the model said $63,500 for 95,000 − 32,000.
     const sums = { leftToSpendToday: s.allowance - s.spentToday, stillToSave: Math.max(0, s.target - s.saved), arrival: s.etaDate ? readableDay(s.etaDate, s.lang) : null }
     const { text, usage } = await generateText({

@@ -140,6 +140,7 @@ export const WHY: Record<ArchLang, WhyContent> = {
     noAi: [
       'Every figure: progress, forecast, net worth and runway are tested code, so a model cannot get one wrong.',
       'Someone in despair: the app itself answers with help lines. No model decides that reply.',
+      'A purchase told with shame: the app answers with kind words written in advance and offers to log it. The model sometimes scolded.',
       'Your bank statement: it is read in your browser and sent to no one.',
       'Changing your data: a model only proposes. The server checks each action and you confirm it.',
     ],
@@ -194,6 +195,7 @@ export const WHY: Record<ArchLang, WhyContent> = {
     noAi: [
       'En ninguna cifra: el avance, el pronóstico, el patrimonio y el runway son código probado, así que un modelo no puede equivocarlos.',
       'Con alguien desesperado: la app misma responde con líneas de ayuda. Ningún modelo decide esa respuesta.',
+      'Con un gasto contado con vergüenza: la app responde con palabras amables escritas de antemano y ofrece anotarlo. El modelo a veces regañaba.',
       'Con tu extracto del banco: se lee en tu navegador y no se envía a nadie.',
       'Para cambiar tus datos: un modelo sólo propone. El servidor revisa cada acción y tú la confirmas.',
     ],

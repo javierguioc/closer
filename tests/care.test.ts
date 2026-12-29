@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { aboutMoney, affordReply, isInvestingQuestion, moneyAsShown, onlyWhatWasSaid, plainReading, sanitizeActions, withoutDoubles, withoutInventedMoney } from '@/lib/ai/agent'
+import { aboutMoney, affordReply, asksToConfirm, isInvestingQuestion, moneyAsShown, onlyWhatWasSaid, plainReading, sanitizeActions, withoutDoubles, withoutInventedMoney } from '@/lib/ai/agent'
 import { careReply, inDespair } from '@/lib/ai/care'
 import { LocalAi } from '@/lib/ai/local'
 import type { AgentAction, Snapshot } from '@/lib/ai/port'
@@ -34,6 +34,27 @@ describe('the person before the money', () => {
   })
   it('stays out of everyday exaggeration', () => {
     for (const x of ['this rent is killing me', 'voy a matarme trabajando', 'I want to die laughing', 'dinner to die for 80', 'quiero vivir en Medellín']) expect(inDespair(x), x).toBe(false)
+  })
+})
+
+describe('a purchase told with shame', () => {
+  it('is logged without a word of blame, by the app and not the model', async () => {
+    for (const [message, snap, amount, category, note] of [
+      ['me da vergüenza, me gasté 300 mil en apuestas', es, 300_000, 'fun', 'Apuestas'],
+      ['qué pena, gasté 200 mil en ropa', es, 200_000, 'shopping', 'Ropa'],
+      ['I feel so guilty, I spent 400 on clothes', s, 400, 'shopping', 'Clothes'],
+      ['I’m ashamed, I lost 300 at the casino', s, 300, 'fun', 'Casino'],
+    ] as const) {
+      const reply = await ai.agent(message, snap)
+      expect(reply, message).toMatchObject({ by: 'app', actions: [{ type: 'add_entries', entries: [{ kind: 'expense', amount, category, note }] }] })
+      expect(reply.answer, message).toMatch(/nobody judges you|nadie te juzga/)
+      expect(asksToConfirm(reply.answer), message).toBe(true)
+      expect(/findahelpline\.com\/topics\/gambling/.test(reply.answer), message).toBe(category === 'fun')
+    }
+  })
+  it('leaves questions, plans and plain purchases to their own answers', async () => {
+    for (const [message, snap] of [['qué pena, ¿cuánto llevo?', es], ['lunch 14', s], ['would I feel bad if I buy shoes for 120?', s], ['I spent 60 on a guilt-free dinner', s]] as const)
+      expect((await ai.agent(message, snap)).answer, message).not.toMatch(/nobody judges you|nadie te juzga/)
   })
 })
 

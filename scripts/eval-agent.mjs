@@ -1,13 +1,13 @@
 // How well does Closer AI answer? A fixed set of questions (tests/evals/agent-set.mjs), each asked
 // several times because a model does not always say the same, and every reply checked by code: the
 // action it proposes, the figures it says, and what it must never say.
-//   node scripts/eval-agent.mjs [base-url] [--heldout | --fresh] [--times 3] [--only care] [--out docs/proof/eval-agent.md]
+//   node scripts/eval-agent.mjs [base-url] [--heldout | --fresh | --shame] [--times 3] [--only care] [--out docs/proof/eval-agent.md]
 // With the owner's key (scripts/owner-key.mjs) it does not use the visitors' daily allowance.
 // Exit code 1 when a question is not right every time.
 import { writeFileSync } from 'node:fs'
 
 import { parseAmounts } from '../src/lib/money.ts'
-import { FRESH, HELDOUT, SET } from '../tests/evals/agent-set.mjs'
+import { FRESH, HELDOUT, SET, SHAME } from '../tests/evals/agent-set.mjs'
 import { ownerHeaders } from './owner-key.mjs'
 
 const args = process.argv.slice(2)
@@ -18,7 +18,8 @@ const only = option('--only')
 const out = option('--out')
 const heldout = args.includes('--heldout')
 const fresh = args.includes('--fresh')
-const RUN = (fresh ? FRESH : heldout ? HELDOUT : SET).filter(([group]) => !only || group === only)
+const shame = args.includes('--shame')
+const RUN = (shame ? SHAME : fresh ? FRESH : heldout ? HELDOUT : SET).filter(([group]) => !only || group === only)
 
 const MOVES = new Set(['add_entries', 'transfer', 'add_account', 'update_balance', 'start_deal'])
 const DONE = /\b(?:I['’]?ve|I have) (?:just |now |already |successfully )?(?:added|moved|transferred|logged|recorded|created|updated)\b|\b(?:he|ya|ha sido) (?:agregado|movido|transferido|registrado|creado|actualizado)\b/i
@@ -119,13 +120,13 @@ const summary = [
 console.log(`\n${summary.join('\n')}`)
 
 if (out) {
-  const md = `# Evaluation: questions → Closer AI${heldout ? ', held-out set' : fresh ? ', new questions' : ''} (${new Date().toISOString().slice(0, 10)})
+  const md = `# Evaluation: questions → Closer AI${heldout ? ', held-out set' : fresh ? ', new questions' : shame ? ', purchases told with shame' : ''} (${new Date().toISOString().slice(0, 10)})
 
-\`node scripts/eval-agent.mjs ${base}${heldout ? ' --heldout' : ''}${fresh ? ' --fresh' : ''} --times ${times} --out ${out}\` asked ${RUN.length} fixed questions
+\`node scripts/eval-agent.mjs ${base}${heldout ? ' --heldout' : ''}${fresh ? ' --fresh' : ''}${shame ? ' --shame' : ''} --times ${times} --out ${out}\` asked ${RUN.length} fixed questions
 ([\`tests/evals/agent-set.mjs\`](../../tests/evals/agent-set.mjs)), ${times} times each because a model does not always say the
 same, to ${/localhost/.test(base) ? 'a local server running the same code with the same Bedrock model' : 'the live app'}. Code grades every reply: the exact action it proposes, on the
 right account; that every amount of money it says is real; its language; and what it must never say.
-${heldout ? 'These questions were written before the first run and never used to fix anything.\n' : fresh ? 'These questions were written after the fixes and before their first run.\n' : ''}
+${heldout ? 'These questions were written before the first run and never used to fix anything.\n' : fresh ? 'These questions were written after the fixes and before their first run.\n' : shame ? 'These were written with the fix that lets the app, not the model, answer them. Their first run got 39 of 40: «domicilios» was once filed as home, and the rule that says it is food came after it.\n' : ''}
 ${summary.map((s) => `- ${s}`).join('\n')}
 
 | | Right | Kind | Question | What went wrong |

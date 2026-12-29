@@ -6,7 +6,7 @@ import { eachTotal, formatMoney, oneDecimal, parseAmounts, SPLIT } from '../mone
 import { LIABILITY_KINDS, type AccountKind, type ParsedEntry } from '../types'
 import { isYes, SETTLED, soundsLikeIncome, words } from '../words'
 import { affordReply, asksToConfirm, bigExpensesReply, dealReply, isPlan, proposes, recurringFacts } from './agent'
-import { careReply } from './care'
+import { ashamed, careReply, kindAnswer } from './care'
 import { ownIdea, type IdeaRequest } from '../week'
 import { AiUnavailable, type AgentAction, type AgentReply, type AiPort, type ChatTurn, type Example, type Snapshot } from './port'
 
@@ -88,7 +88,9 @@ export class LocalAi implements AiPort {
     const m = (n: number) => formatMoney(n, s.currency, s.lang)
     const amounts = parseAmounts(msg)
     const mentioned = findAccounts(msg, s.accounts)
-    const asking = ASKING.test(msg)
+    // «Qué pena, gasté 200 en ropa» starts like a question and is not one.
+    const confessing = ashamed(msg) && !msg.includes('?')
+    const asking = ASKING.test(msg) && !confessing
 
     // «Sent 50 to mom» names no account of the user's: that money left, it did not move.
     const sentAway = SENT.test(msg) && mentioned.length === 0
@@ -141,6 +143,10 @@ export class LocalAi implements AiPort {
         const tags = tagsByEntry(said, parsed.map((p) => p.amount))
         const entries = parsed.map((p, i) => ({ kind: p.kind === 'income' ? ('income' as const) : ('expense' as const), amount: p.amount, note: p.note, category: p.category, accountId, ...(tags[i].length ? { tags: tags[i] } : {}) }))
         const total = entries.reduce((sum, e) => sum + (e.kind === 'income' ? e.amount : -e.amount), 0)
+        if (confessing && entries.every((e) => e.kind === 'expense')) {
+          const plain = entries.map((e) => ({ ...e, note: bought(e.note) }))
+          return { answer: kindAnswer(msg, s.lang), actions: [{ type: 'add_entries', entries: plain }], by: 'app' }
+        }
         const where = mentioned[0] ? (es ? ` en ${mentioned[0].name}` : ` on ${mentioned[0].name}`) : ''
         return {
           answer: es ? `Anoto ${entries.length === 1 ? 'esto' : `estas ${entries.length} cosas`}${where} (${total >= 0 ? '+' : '−'}${m(Math.abs(total))}). Confírmalo:` : `Logging ${entries.length === 1 ? 'this' : `these ${entries.length}`}${where} (${total >= 0 ? '+' : '−'}${m(Math.abs(total))}). Confirm it:`,
@@ -216,6 +222,12 @@ export function appReply(message: string, s: Snapshot): AgentReply | null {
     if (UNIT.test(message)) return { answer: unitEconomics(s), actions: [], by: 'app' }
   }
   return dealReply(message, s) ?? bigExpensesReply(message, s) ?? withdrawal(message, s) ?? affordReply(message, s)
+}
+
+/** What was bought, without «I spent» or «me gasté»: in a confession the verb is the part that hurts. */
+function bought(note: string): string {
+  const thing = note.replace(/^(?:.*\s)?(?:gast[eé]|compr[eé]|perd[ií]|apost[eé]|spent|bought|lost|bet)\s+(?:(?:at|on|the|en|el|la)\s+)*/iu, '').trim() || note
+  return thing[0].toUpperCase() + thing.slice(1)
 }
 
 const WITHDREW = words(/\b(withdr[ae]w|took out|take out|saqu[eé]|sacamos|retir[eé]|retiramos)\b/i)

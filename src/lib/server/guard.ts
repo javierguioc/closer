@@ -10,6 +10,7 @@ import { cookies, headers } from 'next/headers'
 
 import { takeCall } from './ai-book'
 import { sameSecret } from './secret'
+import { visitorOf } from './visitor'
 
 export type Caller = { id: string; kind: 'user' | 'demo' | 'dev' | 'owner' }
 
@@ -87,9 +88,7 @@ async function identify(request: Request): Promise<Caller> {
     throw new Refused(401, 'sign_in')
   }
   if (demo) {
-    const h = await headers()
-    const ip = (h.get('x-forwarded-for') ?? '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown'
-    return { id: ip, kind: 'demo' }
+    return { id: visitorOf(await headers()), kind: 'demo' }
   }
   // No backend configured: local development only.
   if (process.env.NODE_ENV !== 'production') return { id: 'dev', kind: 'dev' }
