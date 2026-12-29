@@ -57,11 +57,12 @@ Entonces medí también todo lo demás, y cada vez que miré en un lugar nuevo e
 | Otras 28, escritas como escribe la gente: jerga, errores y tildes | 16 bien: «gané 500 mil» era un **gasto**, porque `\b` en una expresión regular de JavaScript no ve el final de una palabra después de una tilde | 28 de 28, y 19 de 20 nuevas |
 | «Almuerzo 14 y uber 9 con mi tarjeta», una y otra vez | El botón Confirmar salió 3 de cada 8 veces: el modelo cerraba su JSON con `]` en vez de `}` | 40 de 40 |
 | «Pasa 200 de corriente a ahorros», 60 veces | Cerca de 1 respuesta de cada 60 decía *«Ya agregué la transferencia»* y no proponía nada | 240 de 240 |
+| 48 preguntas fijas a Closer AI, tres veces cada una | 26 bien todas las veces. Anotaba un plan como gasto, y a alguien que escribió que ya no quería vivir le propuso **pagar la tarjeta** | 48 de 48; esa persona ahora recibe una línea de ayuda, escrita por el código, nunca por un modelo |
 | Una frase hablada en un Chrome real | La voz **nunca había funcionado** en la app en vivo | Oye, separa y guarda los dos gastos |
 
 La última es mi favorita. El registro por voz tenía pruebas unitarias, y yo lo había probado con un sustituto del reconocedor de voz. Nadie le había preguntado al de verdad. Mi propio encabezado de seguridad decía `microphone=()`: *ninguna página puede usar el micrófono, ni siquiera esta*. Ningún error en los registros, nada en rojo en las pruebas automáticas. Solo se vio cuando un script abrió el sitio en vivo, le dio a Chrome una grabación como micrófono y esperó a que aparecieran las palabras. **Un encabezado de seguridad es código: prueba lo que permite, no solo lo que bloquea.**
 
-Ese script, `npm run e2e:live`, hoy recorre 38 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **124 de 124 comprobaciones, en 42 segundos**.
+Ese script, `npm run e2e:live`, hoy recorre 40 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **132 de 132 comprobaciones, en 43 segundos**.
 
 ## Un consejo para la comunidad
 
@@ -124,7 +125,7 @@ No se puede desbocar: un usuario registrado tiene 80 llamadas a la IA al día, u
 - **Las respuestas sobre inversión son educación, no asesoría.** La app quita cualquier cifra que el modelo invente y lo aclara al final.
 - **Todavía no está hecho:** conexión con bancos, ni una meta familiar compartida entre varias cuentas.
 
-**Pruebas que puedes correr:** más de 300 pruebas automáticas en cada cambio; 124 comprobaciones en vivo en 38 recorridos; 13 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
+**Pruebas que puedes correr:** más de 450 pruebas automáticas en cada cambio; 132 comprobaciones en vivo en 40 recorridos; 13 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
 ## Categoría
 

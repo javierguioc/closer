@@ -86,6 +86,7 @@ So I measured everything else too, and each time I looked somewhere new, I found
 | 28 more, typed the way people type: slang, typos, accents | 16 right: "gané 500 mil" (I earned 500,000) was an **expense**, because `\b` in a JavaScript regex does not see the end of a word after an accent | 28 out of 28, and 19 of 20 new ones |
 | "Lunch 14 and uber 9 on my card", again and again | The Confirm button came 3 times out of 8: the model closed its JSON with `]` instead of `}` | 40 out of 40 |
 | "Move 200 from checking to savings", 60 times | About 1 answer in 60 said *"I've added the transfer"* and proposed nothing | 240 out of 240 |
+| 48 fixed questions to Closer AI, three times each | 26 right every time. A plan was logged as spent, and to someone who wrote that they no longer wanted to live, it proposed **paying the card** | 48 out of 48; that person now gets a help line, written by code, never by a model |
 | A sentence spoken into a real Chrome | Voice had **never worked** on the live app | It hears, splits and files both expenses |
 
 The last one is my favourite. Voice logging had unit tests, and I had tried it with a stand-in for the
@@ -95,8 +96,8 @@ a script opened the live site, gave Chrome a recording for a microphone and wait
 appear. **A security header is code:
 test what it allows, not only what it blocks.**
 
-That script, `npm run e2e:live`, now walks 38 journeys on a computer and a phone and checks the figures
-on screen, not just that pages load: **124 of 124 checks, in 42 seconds**.
+That script, `npm run e2e:live`, now walks 40 journeys on a computer and a phone and checks the figures
+on screen, not just that pages load: **132 of 132 checks, in 43 seconds**.
 
 ## A tip for the builder community
 
@@ -186,7 +187,7 @@ Transcribe cost another $0.62.
   so at the end.
 - **Not built yet:** bank connections, and a family goal shared across several sign-ins.
 
-**Proof you can run:** more than 300 automated tests on every push; 124 live checks in 38 journeys; 13 live AI
+**Proof you can run:** more than 450 automated tests on every push; 132 live checks in 40 journeys; 13 live AI
 checks (`npm run smoke:ai`); no WCAG 2.2 AA problem found by axe-core on 80 live screens; and the AI
 evaluation, with its first, bad scores, in [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 

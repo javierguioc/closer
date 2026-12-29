@@ -1,23 +1,23 @@
-# End to end on the live app (2026-12-28)
+# End to end on the live app (2026-12-29)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-38 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+40 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**124 of 124 checks passed**, in 42 s.
+**132 of 132 checks passed**, in 43 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
 | A first visit | computer | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
 | A first visit | computer | The landing fits the screen, every control has a name | ✅ | 22 controls checked |
 | A first visit | computer | Spending less moves Alex’s date before any sign-up | ✅ | $15 less a day: 92 days earlier; $25: 138 |
-| A first visit | computer | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «$10 less a day gets you there 65 days sooner.» |
+| A first visit | computer | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «You started at 20.7%. 74 days later, you are at 31.0%.» |
 | A first visit | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | A first visit | phone | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
 | A first visit | phone | The landing fits the screen, every control has a name | ✅ | 18 controls checked |
 | A first visit | phone | Spending less moves Alex’s date before any sign-up | ✅ | $15 less a day: 92 days earlier; $25: 138 |
-| A first visit | phone | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «$10 less a day gets you there 65 days sooner.» |
+| A first visit | phone | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «You started at 20.7%. 74 days later, you are at 31.0%.» |
 | A first visit | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Alex logs the day | computer | A Spanish sentence becomes two expenses | ✅ | $14 in food, $9.50 in transport |
 | Alex logs the day | computer | Adding them moves today by exactly what was spent | ✅ | $125.57 − $23.50 = $102.07 closer today |
@@ -44,11 +44,19 @@ expense does to today), not only that a page loads.
 | Closer AI proposes, Alex confirms | phone | Confirm moves exactly $200, net worth stays | ✅ | Everyday checking −$200, House fund savings +$200 |
 | Closer AI proposes, Alex confirms | phone | An investing question gets education, not advice | ✅ | the answer ends with the disclaimer |
 | Closer AI proposes, Alex confirms | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Closer AI understands a yes, a plan and a bad night | computer | «Yes», typed, is the button: exactly $150 moves, once | ✅ | one yes moves it; a second one moves nothing |
+| Closer AI understands a yes, a plan and a bad night | computer | A plan is a sum, not an expense | ✅ | «$900 is your whole room to spend for 8 days ($120 a day).» |
+| Closer AI understands a yes, a plan and a bad night | computer | Someone who cannot go on gets a person to call, and no figures | ✅ | 988 and findahelpline.com, one tap away; no money in the answer |
+| Closer AI understands a yes, a plan and a bad night | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Closer AI understands a yes, a plan and a bad night | phone | «Yes», typed, is the button: exactly $150 moves, once | ✅ | one yes moves it; a second one moves nothing |
+| Closer AI understands a yes, a plan and a bad night | phone | A plan is a sum, not an expense | ✅ | «$900 is your whole room to spend for 8 days ($120 a day).» |
+| Closer AI understands a yes, a plan and a bad night | phone | Someone who cannot go on gets a person to call, and no figures | ✅ | 988 and findahelpline.com, one tap away; no money in the answer |
+| Closer AI understands a yes, a plan and a bad night | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | computer | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home with friends.» |
+| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home with friends.» |
 | The week, told without being asked | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | phone | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home instead.» |
+| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home with friends.» |
 | The week, told without being asked | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The deal of the week | computer | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
 | The deal of the week | computer | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |
@@ -68,10 +76,10 @@ expense does to today), not only that a page loads.
 | What repeats every month | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Fixing and undoing | phone | A deleted entry gives its money back, Undo takes it again | ✅ | $9.9 back after Delete, and gone again after Undo |
 | Fixing and undoing | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| A day that slipped | computer | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 27 was forgiven. Your next free day: Jan 3.» |
+| A day that slipped | computer | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 28 was forgiven. Your next free day: Jan 4.» |
 | A day that slipped | computer | A second one in the same week ends it | ✅ | yesterday and two days before it, both empty: the streak starts again today, at 1 |
 | A day that slipped | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| A day that slipped | phone | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 27 was forgiven. Your next free day: Jan 3.» |
+| A day that slipped | phone | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 28 was forgiven. Your next free day: Jan 4.» |
 | A day that slipped | phone | A second one in the same week ends it | ✅ | yesterday and two days before it, both empty: the streak starts again today, at 1 |
 | A day that slipped | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The daily reminder | phone | The demo says what it does and what it takes | ✅ | the card, the public key, and a route that answers nobody but the clock |
