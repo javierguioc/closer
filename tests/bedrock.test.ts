@@ -327,13 +327,15 @@ describe('BedrockAi.agent', () => {
       'Claro: {"answer": "Muevo 200 mil a tu ahorro.", "actions": [{"type":"transfer","fromAccountId":"a1","toAccountId":"a2","amount":200000,"note":"Ahorro"}, {"type":"transfer","fromAccountId":"a1","toAccountId":"stranger","amount":5,"note":"x"}, {"type":"delete_everything"}]}',
     )
     const ai = new BedrockAi({ model, embedder: failingEmbedder() })
-    const reply = await ai.agent('mueve 200 mil a ahorro' + 'x'.repeat(1000), snapshot, [{ role: 'user', text: 'hola' }])
+    const reply = await ai.agent('mueve 200 mil a ahorros ' + 'x'.repeat(1000), snapshot, [{ role: 'user', text: 'hola' }])
     expect(reply).toEqual({
       answer: 'Muevo 200 mil a tu ahorro.',
       actions: [{ type: 'transfer', fromAccountId: 'a1', toAccountId: 'a2', amount: 200_000, note: 'Ahorro' }],
     })
     const { system, user } = sent(model.doGenerateCalls[0])
-    expect(user).toContain(`Snapshot: ${JSON.stringify(snapshot)}`)
+    // The app's figures, and the sums people ask for most already worked out.
+    expect(user).toContain(JSON.stringify(snapshot).slice(0, -1))
+    expect(user).toContain('"leftToSpendToday":42000,"stillToSave":153200000,"arrival":"1 de marzo de 2029"')
     expect(user).toContain('"text":"hola"')
     expect(system).toContain('in Spanish')
     expect(system).toMatch(/never invent amounts/)

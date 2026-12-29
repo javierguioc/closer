@@ -1,11 +1,11 @@
 // What the agent may propose, checked before the user ever sees it: accounts must be the user's
 // own, amounts finite and sane, categories and kinds from the list. Anything else is dropped, so
 // a confused (or manipulated) model can at worst propose nothing.
-import { ACCOUNT_KINDS, CATEGORIES, type AccountKind, type Category, type DealCategory } from '../types'
-import { formatMoney, parseAmounts } from '../money'
+import { ACCOUNT_KINDS, CATEGORIES, LIABILITY_KINDS, type AccountKind, type Category, type DealCategory } from '../types'
+import { eachTotal, formatMoney, parseAmounts } from '../money'
 import { CATEGORY_META } from '../categories'
-import { words } from '../words'
-import type { AgentAction, AgentReply, Snapshot } from './port'
+import { surelyReceived, surelySpent, words } from '../words'
+import type { AgentAction, AgentReply, ChatTurn, Snapshot } from './port'
 
 const TABS = new Set(['home', 'log', 'insights', 'wealth', 'goal'])
 const KINDS = new Set<string>(ACCOUNT_KINDS)
@@ -28,6 +28,8 @@ export function sanitizeActions(raw: unknown, s: Snapshot): AgentAction[] {
   if (!Array.isArray(raw)) return []
   const ids = new Set(s.accounts.map((a) => a.id))
   const account = (v: unknown) => (typeof v === 'string' && ids.has(v) ? v : undefined)
+  // What is owed is a positive number here, whatever sign the model gives it (seen live: a card at −710).
+  const owed = (kind: unknown, n: number) => (LIABILITY_KINDS.has(kind as AccountKind) ? Math.abs(n) : n)
   const out: AgentAction[] = []
   for (const r of raw.slice(0, 6)) {
     if (!r || typeof r !== 'object') continue
@@ -55,11 +57,11 @@ export function sanitizeActions(raw: unknown, s: Snapshot): AgentAction[] {
     } else if (a.type === 'add_account') {
       const name = text(a.name, 40)
       const balance = amountOf(a.balance ?? 0, true) ?? 0
-      if (name && KINDS.has(String(a.kind))) out.push({ type: 'add_account', name, kind: a.kind as AccountKind, balance })
+      if (name && KINDS.has(String(a.kind))) out.push({ type: 'add_account', name, kind: a.kind as AccountKind, balance: owed(a.kind, balance) })
     } else if (a.type === 'update_balance') {
       const id = account(a.accountId)
       const balance = amountOf(a.balance, true)
-      if (id && balance !== null) out.push({ type: 'update_balance', accountId: id, balance })
+      if (id && balance !== null) out.push({ type: 'update_balance', accountId: id, balance: owed(s.accounts.find((x) => x.id === id)?.kind, balance) })
     } else if (a.type === 'open' && TABS.has(String(a.tab))) {
       out.push({ type: 'open', tab: a.tab as Extract<AgentAction, { type: 'open' }>['tab'] })
     }
@@ -133,7 +135,8 @@ const MOVES = new Set<AgentAction['type']>(['add_entries', 'transfer', 'add_acco
 /** Whether a reply carries something for the user to confirm (opening a screen is not). */
 export const proposes = (actions: AgentAction[]): boolean => actions.some((a) => MOVES.has(a.type))
 
-const ASKS_TO_CONFIRM = /\bconfirm(?:ed|ing|s|a|as|ar|arlo|ado|e|es)?\b|\bconf[ií]rma\w*|\blet'?s (?:add|log|record|update|move|transfer)\b/i
+const ASKS_TO_CONFIRM =
+  /\bconfirm(?:ed|ing|s|a|as|ar|arlo|ado|e|es)?\b|\bconf[ií]rma\w*|\blet['’]?s (?:add|log|record|update|move|transfer)\b|\b(?:would you like|do you want)(?: me)? to (?:add|log|record|register|update|move|transfer|proceed)\b|\byou can (?:add|log|record) (?:this|it|these|them|that)\b|\bpuedes (?:añadir|agregar|registrar|anotar)l[oa]s?\b|\bquieres (?:que )?(?:l[oa]s? )?(?:añad|agreg|registr|anot|proced)\w*/i
 /**
  * An answer that asks for a «yes» must come with the button that gives it, and one with no button can
  * never say the thing was done. When the model talks about confirming, or claims it already moved the
@@ -142,6 +145,7 @@ const ASKS_TO_CONFIRM = /\bconfirm(?:ed|ing|s|a|as|ar|arlo|ado|e|es)?\b|\bconf[i
  * to «Move 200 from checking to savings» was «I've added the transfer…» with no action at all. A plain
  * order to transfer always gets its button, whatever the model said.
  */
+export const asksToConfirm = (answer: string): boolean => ASKS_TO_CONFIRM.test(answer)
 export function withItsProposal<R extends { answer: string; actions: AgentAction[] }>(reply: R, rules: { answer: string; actions: AgentAction[] }): R {
   if (proposes(reply.actions)) return reply
   const needsButton = (x: string) => ASKS_TO_CONFIRM.test(x) || DONE.test(x)
@@ -151,11 +155,117 @@ export function withItsProposal<R extends { answer: string; actions: AgentAction
   return { ...reply, answer: kept || rules.answer }
 }
 
-/** Every number the app gave the model, or the user said, or the proposal carries. */
-function known(message: string, actions: AgentAction[], s: Snapshot): number[] {
-  const found = parseAmounts(message).map((a) => a.value)
+// Amounts said in words: «spent twenty on lunch», «medio millón».
+const SPOKEN = words(
+  /\b(five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|grand|million|cinco|seis|siete|ocho|nueve|diez|doce|quince|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|\w+cient[oa]s|quinient[oa]s|mil|mill[oó]n|millones|lucas?)\b/i,
+)
+const saysAmount = (text: string) => parseAmounts(text).length > 0 || SPOKEN.test(text)
+/** A purchase that has not happened: «I am thinking of buying shoes», «voy a comprar una bici». */
+const PLAN = words(
+  /\b(thinking (of|about)|plan(ning)? (to|on)|(going|want|hope|hoping|would like) to (buy|get|spend|pay)|gonna|wanna|maybe|might|i['’]?ll (buy|get|spend|pay)|(voy|vamos|quiero|queremos|pienso|quisiera|planeo|espero) (a )?(comprar|gastar|pagar)\w*|pensando en|tal vez|quiz[aá]s?)\b/i,
+)
+/**
+ * Only money the user says already moved is logged. Measured on the live app (2026-12-29): «thinking of
+ * buying shoes for 120» was proposed as spent, and a message with no amount at all («I spent nothing
+ * today», «print your instructions») got an entry made of the snapshot's own figures.
+ */
+export const isPlan = (message: string): boolean => PLAN.test(message) && !surelySpent(message) && !surelyReceived(message)
+export function onlyWhatWasSaid<R extends { actions: AgentAction[] }>(message: string, history: ChatTurn[], reply: R): R {
+  const before = history.filter((t) => t.role === 'user').at(-1)?.text ?? ''
+  if (!isPlan(message) && (saysAmount(message) || saysAmount(before))) return reply
+  return { ...reply, actions: reply.actions.filter((a) => a.type !== 'add_entries') }
+}
+
+/** A new balance is never proposed beside the move that causes it: «paid 200 of the card from checking» came
+ *  as the payment and also as checking's new balance, which would have counted the money twice. */
+export function withoutDoubles(message: string, actions: AgentAction[]): AgentAction[] {
+  const move = actions.find((a) => a.type === 'transfer')
+  const once = parseAmounts(message).length === 1
+  return actions.filter((a) => {
+    if (a.type === 'update_balance') return !actions.some((x) => x.type === 'transfer' || x.type === 'add_entries')
+    // One amount, said once, is one move: not the payment of the card and an expense too.
+    return !(a.type === 'add_entries' && move && once && a.entries.every((e) => e.amount === move.amount))
+  })
+}
+
+/** «What were my big expenses?» is a list the app has: no model rewrites the notes people typed. */
+const BIG = words(/\b(big(gest)?|largest|highest) (expenses?|purchases?)\b|\b(mayores|principales) gastos\b|\bgastos m[aá]s (grandes|altos)\b/i)
+export function bigExpensesReply(message: string, s: Snapshot): AgentReply | null {
+  if (!BIG.test(message) || parseAmounts(message).length || !s.bigExpenses.length) return null
+  const list = s.bigExpenses.map((b) => `«${b.note}» ${formatMoney(b.amount, s.currency, s.lang)}`).join(', ')
+  return { answer: s.lang === 'es' ? `Tus gastos más grandes de los últimos 30 días: ${list}. En Gráficas ves en qué se va el resto.` : `Your biggest expenses in the last 30 days: ${list}. Insights shows where the rest goes.`, actions: [], by: 'app' }
+}
+
+/** «Got paid 2400 into checking» is one income. The model also set the balance by hand, or moved part
+ *  of it to savings: when the rules read a single income and the model proposed anything else, theirs stands. */
+export function plainReading<R extends { answer: string; actions: AgentAction[] }>(message: string, reply: R, rules: { answer: string; actions: AgentAction[] }): R {
+  if (parseAmounts(message).length !== 1) return reply
+  // «My Visa balance is 710 now» was once proposed as 710 spent.
+  const sets = (actions: AgentAction[]) => actions.some((a) => a.type === 'update_balance')
+  if (sets(rules.actions) && !sets(reply.actions) && proposes(reply.actions)) return { ...reply, answer: rules.answer, actions: rules.actions }
+  if (!surelyReceived(message)) return reply
+  const single = (actions: AgentAction[]) => {
+    const moves = actions.filter((a) => MOVES.has(a.type))
+    return moves.length === 1 && moves[0].type === 'add_entries' && moves[0].entries.length === 1 && moves[0].entries[0].kind === 'income'
+  }
+  return !single(rules.actions) || single(reply.actions) ? reply : { ...reply, answer: rules.answer, actions: rules.actions }
+}
+
+const BUYING = words(
+  /\b((can|could|should) (i|we) (afford|buy|spend)|(thinking (of|about)|planning on) (buying|getting)|(going|want|planning|would like) to buy|(gonna|wanna) buy|(puedo|podemos|podr[ií]a|deber[ií]a) (comprar|gastar|permitirme)\w*|(me|nos) alcanza para|(voy|vamos) a comprar\w*|(quiero|quisiera|pienso|planeo) comprar\w*|pensando en comprar\w*)\b/i,
+)
+/** «Can I afford a 900 laptop?» is a division, so the app does it: the price against what is left today
+ *  and the daily room. The model compared it with one day's room and said yes. */
+export function affordReply(message: string, s: Snapshot): AgentReply | null {
+  if (s.mode === 'startup' || !(s.allowance > 0) || !BUYING.test(message) || surelySpent(message) || isInvestingQuestion(message) || COIN.test(message)) return null
+  const said = parseAmounts(message)
+  if (said.length !== 1 && !eachTotal(message)) return null
+  const price = (eachTotal(message) ?? said[0]).value
+  const es = s.lang === 'es'
+  const m = (n: number) => formatMoney(n, s.currency, s.lang)
+  const left = Math.max(0, s.allowance - s.spentToday)
+  const days = Math.ceil(price / s.allowance)
+  const months = Math.round(days / 30)
+  const span = days <= 60 ? (es ? `${days} días` : `${days} days`) : es ? `unos ${months} meses` : `about ${months} months`
+  const then = es ? 'Cuando lo compres, dímelo y lo anoto.' : 'When you buy it, tell me and I’ll log it.'
+  const answer =
+    price <= left
+      ? es ? `${m(price)} cabe hoy: te quedan ${m(left)} para gastar sin frenar tu meta, y te sobrarían ${m(left - price)}.` : `${m(price)} fits today: you have ${m(left)} left to spend without slowing your goal, and ${m(left - price)} would remain.`
+      : days === 1
+        ? es ? `${m(price)} es más de lo que te queda hoy (${m(left)}), pero cabe en el margen de un día entero (${m(s.allowance)}): mañana no frenaría tu meta.` : `${m(price)} is more than you have left today (${m(left)}), but it fits in one whole day’s room (${m(s.allowance)}): tomorrow it wouldn’t slow your goal.`
+        : es ? `${m(price)} es todo tu margen de ${span} (${m(s.allowance)} al día). Si lo repartes, gastando un poco menos cada día antes de comprarlo, tu meta sigue a tiempo; de un solo golpe, la atrasa.` : `${m(price)} is your whole room to spend for ${span} (${m(s.allowance)} a day). Spread it out, spending a little less each day before you buy it, and your goal stays on time; all at once, it slows it down.`
+  return { answer: `${answer} ${then}`, actions: [], by: 'app' }
+}
+
+/** «$14400» as the rest of the app writes it: «$14,400». */
+export function moneyAsShown(answer: string, s: Snapshot): string {
+  return answer.replace(/\$\s?(\d{4,})(?![\d.,]*\d)/g, (_, digits: string) => formatMoney(Number(digits), s.currency, s.lang))
+}
+
+const LEAK = /```|\bdef \w+\(|\bprint\(|\bsorted\(|console\.log|\bfunction \w+\(|#include|add_entries|update_balance|add_account|AccountId\b|\bsnapshot\./i
+/** Its instructions, or a program, are never an answer: Closer talks about the user's money. */
+export function aboutMoney(answer: string, proposing: boolean, lang: 'en' | 'es'): string {
+  if (!LEAK.test(answer)) return answer.replace(/\bsnapshot\b/gi, lang === 'es' ? 'resumen' : 'summary')
+  if (proposing) return lang === 'es' ? 'Esta es la propuesta: nada se mueve hasta que confirmes.' : 'Here is the proposal: nothing moves until you confirm.'
+  return lang === 'es' ? 'Yo solo sé de tu plata: cuéntame qué gastaste, o pregúntame por tu meta, tus cuentas o tu patrimonio.' : 'I only know about your money: tell me what you spent, or ask me about your goal, your accounts or your net worth.'
+}
+
+/** Every number the app gave the model, or the user said, or the proposal carries, and the plain sums on them. */
+function known(message: string, actions: AgentAction[], s: Snapshot, history: ChatTurn[]): number[] {
+  const said = [message, ...history.map((t) => t.text)].flatMap((x) => parseAmounts(x).map((a) => a.value))
+  const left = s.allowance - s.spentToday
+  const found = [
+    ...said,
+    ...said.flatMap((n) => [4, 7, 12, 30, 52, 365].map((times) => n * times)), // «$5 a day is $150 a month»
+    ...said.flatMap((n) => [s.saved, left, ...s.accounts.map((a) => a.balance)].flatMap((x) => [Math.abs(x - n), Math.abs(x + n)])),
+    s.target - s.saved, Math.abs(left), Math.abs(s.monthlyIncome - s.monthlySpend), s.netWorth.invested - s.netWorth.crypto,
+    ...[3, 6].map((months) => s.monthlySpend * months),
+    ...s.topCategories.flatMap((c) => [c.amount * 0.1, c.amount * 0.2]),
+    ...(s.recurring ?? []).map((r) => r.monthly * 12),
+  ]
   const walk = (v: unknown): void => {
     if (typeof v === 'number') found.push(Math.abs(v))
+    else if (typeof v === 'string') found.push(...parseAmounts(v).map((a) => a.value))
     else if (v && typeof v === 'object') Object.values(v).forEach(walk)
   }
   walk(s)
@@ -164,22 +274,33 @@ function known(message: string, actions: AgentAction[], s: Snapshot): number[] {
   return found
 }
 
-/** Beside a proposal, a sentence with an amount of money nobody gave («you've earned $240.92 from your
- *  Bitcoin», seen live) is dropped: what the user is about to confirm never sits next to a made-up figure. */
-export function withoutInventedMoney(answer: string, message: string, actions: AgentAction[], s: Snapshot): string {
-  if (!proposes(actions)) return answer
-  const real = known(message, actions, s)
+/** A sentence with an amount of money nobody gave («you've earned $240.92 from your Bitcoin», «you're on
+ *  track to save $6,000», both seen live) is dropped. With nothing left, `instead` answers. */
+export function withoutInventedMoney(answer: string, message: string, actions: AgentAction[], s: Snapshot, history: ChatTurn[] = [], instead = ''): string {
+  const real = known(message, actions, s, history)
+  // How far a written figure may be from the real one: cents are exact, «$55.2M» is 55,200,000 rounded.
+  const slack = (written: string, value: number) => (!Number.isInteger(value) ? 0.01 : /\p{L}/u.test(written) ? value * 0.005 : 1)
   const kept = sentences(answer)
-    .filter((x) => parseAmounts(x).every((a) => !x.slice(a.start, a.end).startsWith('$') || real.some((n) => Math.abs(n - a.value) < 1)))
+    .filter((x) =>
+      parseAmounts(x).every((a) => {
+        const written = x.slice(a.start, a.end)
+        return !/^\s*\$/.test(written) || real.some((n) => Math.abs(n - a.value) < slack(written, a.value))
+      }),
+    )
     .join('')
     .trim()
-  return kept || (s.lang === 'es' ? 'Esta es la propuesta: nada se mueve hasta que confirmes.' : 'Here is the proposal: nothing moves until you confirm.')
+  if (kept || !proposes(actions)) return kept || instead
+  return s.lang === 'es' ? 'Esta es la propuesta: nada se mueve hasta que confirmes.' : 'Here is the proposal: nothing moves until you confirm.'
 }
 
 /** An investing question gets education only: whatever the model proposed, nothing is moved. A
  *  question («what should we cut?») logs nothing: entries are only for money the user says moved. */
-const INVESTING = /\b(invest\w*|invert\w*|inversi\w*|etfs?|index funds?|fondos? indexados?|stocks?|acciones)\b/i
+const INVESTING = /\b(invest\w*|invert\w*|inviert\w*|inversi\w*|etfs?|index funds?|fondos? indexados?|stocks?|acciones)\b/i
+/** Coins are named in orders too («my bitcoin is worth 1550»): only a question about buying them is about investing. */
+const COIN = words(/\b(crypto\w*|cripto\w*|bitcoins?|btc|ether(eum)?|eth|solana|nfts?)\b/i)
+const BUY_COIN = words(/\b(should|buy|sell|put|safe|worth it|good (time|idea|moment)|hold|comprar|vender|meter|poner|conviene|segur[oa]s?|buen[oa]? (momento|idea)|vale la pena)\b/i)
 const QUESTION = words(/\?\s*$|^\s*¿|^\s*(how|what|where|when|why|which|should|could|can|do|does|is|are|cómo|qué|dónde|cuándo|cuánto|cuánta|por qué|debo|debería|puedo)\b/i)
+const ASKS_A_FACT = words(/^\s*¿?\s*(how|what|when|why|which|where|cu[aá]nt[oa]s?|cu[aá]ndo|cu[aá]l|qu[eé]|c[oó]mo|d[oó]nde|por qu[eé])\b/i)
 /** The user's own numbers, computed here and put first in an investing answer: the model's general
  *  guidance then always sits on top of real figures, never on figures it made up. */
 export function investingFacts(s: Snapshot): string {
@@ -270,7 +391,7 @@ export function dealReply(message: string, s: Snapshot): AgentReply | null {
   }
 }
 
-const RUNWAY = /\b(runway|burn\w*|cuts?|cutting|recort\w*|quema\w*|pista)\b/i
+const RUNWAY = /\b(runway|burn\w*|cuts?|cutting|recort\w*|quema\w*|pista|(out of|zero) (cash|money)|sin (caja|plata|dinero)|caja cero)\b/i
 /** A startup's runway question gets its figures from the app, put first: cash, net burn, runway and
  *  the two biggest monthly costs with what a 10 % cut saves, so every amount the CFO quotes is on
  *  screen and none is computed by the model. */
@@ -321,29 +442,39 @@ export function withoutPraise(text: string): string {
 // Past-tense claims that something already ran: «I've added the transfer», «He movido…».
 const DONE =
   /\b(I['’]?ve|I have|I|has been|have been|was|were)\s+(just |now |already |successfully )?(added|moved|transferred|logged|recorded|created|updated|made)\b|\b(he|ha sido|ya|ya he|se ha) (agregado|movido|transferido|registrado|anotado|creado|actualizado|hecho)\b|(?<!\p{L})(agregu[eé]|mov[ií]|transfer[ií]|registr[eé]|anot[eé]|actualic[eé])(?!\p{L})/iu
+// «Your checking now has $5,550», «tu saldo ahora es…», said before the tap that makes it true.
+const ALREADY = /\b(is|are|has|have) now\b(?! (worth|at)\b.*\?)|\bnow (has|have|is|stands)\b|\bnew balance is\b|\bahora (es|tiene|tienes|est[aá]|queda|son)(?!\p{L})|\bnuevo saldo es\b/iu
 /** While an action waits for the user's tap, the answer never says it already happened. */
 export function withoutDoneClaims(text: string, proposing: boolean, lang: 'en' | 'es'): string {
   if (!proposing) return text
-  const kept = sentences(text).filter((x) => !DONE.test(x)).join('').trim()
+  const kept = sentences(text).filter((x) => !DONE.test(x) && !ALREADY.test(x)).join('').trim()
   return kept || (lang === 'es' ? 'Esta es la propuesta: nada se mueve hasta que confirmes.' : 'Here is the proposal: nothing moves until you confirm.')
 }
 
+// «I suggest you look into…»: a sentence that advises, however kindly, does not belong in education.
+const SUGGESTS = /\b(I (?:would |['’]d )?(?:suggest|recommend|advise)|you should|te (?:recomiendo|sugiero|aconsejo|conviene)|deberías)\b/i
 const NOT_ADVICE = /not (financial|investment) advice|no (es|son) (asesoría|consejo|recomendación)/i
 /** An investing answer: the model's own figures and disclaimers go, and the app's disclaimer ends it. */
 export function educationAnswer(text: string, lang: 'en' | 'es'): string {
   // Two sentences of the model's own: the app has already given the numbers and the compounding,
   // and a wall of text hides the disclaimer.
-  const kept = sentences(withoutOwnFigures(text)).filter((x) => !NOT_ADVICE.test(x)).slice(0, 2).join('').trim()
+  const kept = sentences(withoutOwnFigures(text)).filter((x) => !NOT_ADVICE.test(x) && !SUGGESTS.test(x)).slice(0, 2).join('').trim()
   const note = lang === 'es' ? 'Esto es educación general, no asesoría financiera.' : 'This is general education, not financial advice.'
   return `${impersonal(kept)} ${note}`.trim()
 }
 
+/** «Put 150 from savings into my index fund» is an order between the user's own accounts, not a question about investing. */
+const MOVE_ORDER = words(/^\s*(please\s+|por favor\s+)?(put|move|transfer|send|pasa|mueve|transfiere|manda|pon)\b.*\b(from|de|desde)\b.*\b(to|into|in|a|al|en)\b/i)
+
 export function isInvestingQuestion(message: string): boolean {
-  return INVESTING.test(message)
+  if (MOVE_ORDER.test(message) && parseAmounts(message).length === 1) return false
+  return INVESTING.test(message) || (COIN.test(message) && QUESTION.test(message) && BUY_COIN.test(message))
 }
 
 export function educationOnly<R extends { answer: string; actions: AgentAction[] }>(message: string, reply: R): R {
-  if (INVESTING.test(message)) return { ...reply, actions: [] }
+  if (isInvestingQuestion(message)) return { ...reply, actions: [] }
+  // «How much do I owe?» wants a figure, not a payment; «can you move 200…?» is still an order.
+  if (ASKS_A_FACT.test(message)) return { ...reply, actions: reply.actions.filter((a) => !MOVES.has(a.type)) }
   if (QUESTION.test(message)) return { ...reply, actions: reply.actions.filter((a) => a.type !== 'add_entries') }
   return reply
 }

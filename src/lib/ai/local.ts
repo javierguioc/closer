@@ -4,8 +4,9 @@ import { splitTags, tagsByEntry } from '../accounts'
 import { CATEGORY_META, guessCategory } from '../categories'
 import { eachTotal, formatMoney, oneDecimal, parseAmounts, SPLIT } from '../money'
 import { LIABILITY_KINDS, type AccountKind, type ParsedEntry } from '../types'
-import { soundsLikeIncome, words } from '../words'
-import { dealReply, recurringFacts } from './agent'
+import { isYes, SETTLED, soundsLikeIncome, words } from '../words'
+import { affordReply, asksToConfirm, bigExpensesReply, dealReply, isPlan, proposes, recurringFacts } from './agent'
+import { careReply } from './care'
 import { ownIdea, type IdeaRequest } from '../week'
 import { AiUnavailable, type AgentAction, type AgentReply, type AiPort, type ChatTurn, type Example, type Snapshot } from './port'
 
@@ -24,6 +25,7 @@ const KIND_WORDS: [AccountKind, RegExp][] = [
   ['checking', /\b(checking|bank( account)?|banco|cuenta corriente|nequi|daviplata|debit)\b/i],
 ]
 const TRANSFER = words(/\b(transfer|move|moved|send|sent|put|pay off|transfiere|transfer[ií]|mueve|mov[ií]|pasa|pas[eé]|manda|mand[eé]|abona|abon[eé]|paga la tarjeta|pagu[eé] la tarjeta)\b/i)
+const PAYS = words(/\b(pay|paid|paga|pagar|pagu[eé]|abona|abon[eé])\b/i)
 const SENT = words(/\b(sen[dt]|manda|mand[eé]|env[ií]a|envi[eé])\b/i)
 const NEW_ACCOUNT = words(/\b(add|create|new|open|track|agrega|crea|abre|nueva?|registra)\b.*\b(account|cuenta|wallet|card|tarjeta|loan|pr[eé]stamo|cr[eé]dito|fund|fondo|crypto|cripto|bitcoin|savings|ahorro|property|casa|carro)\b/i)
 const VALUE_NOW = words(/\b(is (now )?worth|now (has|have|at|worth)|is at|balance (is|now)|update|set|vale|valen|ahora (tiene|tengo|est[aá]|vale)|qued[oó] en|actualiza|saldo (es|de))\b/i)
@@ -78,8 +80,9 @@ export class LocalAi implements AiPort {
   }
 
   // The rules read one message at a time; the history is for the model.
-  async agent(message: string, s: Snapshot, _history: ChatTurn[] = []): Promise<AgentReply> {
-    void _history
+  async agent(message: string, s: Snapshot, history: ChatTurn[] = []): Promise<AgentReply> {
+    const own = (await yesReply(message, s, history)) ?? appReply(message, s)
+    if (own) return own
     const msg = message.trim().slice(0, 400)
     const es = s.lang === 'es'
     const m = (n: number) => formatMoney(n, s.currency, s.lang)
@@ -89,7 +92,10 @@ export class LocalAi implements AiPort {
 
     // «Sent 50 to mom» names no account of the user's: that money left, it did not move.
     const sentAway = SENT.test(msg) && mentioned.length === 0
-    if (TRANSFER.test(msg) && amounts.length && !asking && !sentAway) {
+    // «Pay 300 of my Visa from checking»: two accounts and a payment, so the money goes to the one that owes.
+    const paying = PAYS.test(msg) && mentioned.length === 2 && mentioned.filter((a) => LIABILITY_KINDS.has(a.kind)).length === 1
+    if (paying) mentioned.sort((a, b) => Number(LIABILITY_KINDS.has(a.kind)) - Number(LIABILITY_KINDS.has(b.kind)))
+    if ((TRANSFER.test(msg) || paying) && amounts.length && !asking && !sentAway) {
       const amount = amounts[0].value
       let from: Acc | undefined = mentioned[0]
       let to: Acc | undefined = mentioned[1]
@@ -126,7 +132,7 @@ export class LocalAi implements AiPort {
       }
     }
 
-    if (amounts.length && !asking) {
+    if (amounts.length && !asking && !isPlan(msg)) {
       const said = stripAccountWords(msg, mentioned)
       const { text } = splitTags(said)
       const parsed = await this.parse(text, s.lang, [])
@@ -142,11 +148,6 @@ export class LocalAi implements AiPort {
         }
       }
     }
-
-    const repeats = recurringFacts(msg, s)
-    if (repeats) return { answer: repeats, actions: [], by: 'app' }
-    const deal = dealReply(msg, s)
-    if (deal) return deal
 
     if (s.mode === 'startup' && s.startup) {
       if (EQUITY.test(msg)) return { answer: equity(s), actions: [] }
@@ -185,6 +186,55 @@ export class LocalAi implements AiPort {
       top ? `Your biggest spend this month is ${top.category}: ${m(top.amount)}. Cutting it by 20% gets you there sooner.` : '',
       s.streak > 0 ? `Streak: ${s.streak} days 🔥 — keep it alive.` : 'Log today and start your streak.',
     ].filter(Boolean).join(' ')
+  }
+}
+
+/** «Yes» typed after a proposal whose button is no longer there (the app settles the open one itself):
+ *  the same order is read again. The model said «your new balance is…» and had moved nothing. */
+export async function yesReply(message: string, s: Snapshot, history: ChatTurn[]): Promise<AgentReply | null> {
+  const last = history.at(-1)
+  if (!isYes(message) || last?.role !== 'agent') return null
+  if (last.text.startsWith(SETTLED)) {
+    return { answer: s.lang === 'es' ? 'Eso ya quedó hecho: no hay nada pendiente por confirmar.' : 'That one is already done: nothing is waiting for you.', actions: [], by: 'app' }
+  }
+  const order = history.filter((t) => t.role === 'user').at(-1)?.text
+  if (!order || isYes(order) || !asksToConfirm(last.text)) return null
+  const again = await new LocalAi().agent(order, s)
+  return proposes(again.actions) ? { ...again, by: 'app' } : null
+}
+
+/** What the app answers by itself, with a model or without one: a person in despair first, then the
+ *  questions and orders whose answer is a rule or a sum. */
+export function appReply(message: string, s: Snapshot): AgentReply | null {
+  const care = careReply(message, s.lang)
+  if (care) return care
+  const repeats = recurringFacts(message, s)
+  if (repeats) return { answer: repeats, actions: [], by: 'app' }
+  // A ratio is a division: asked about LTV to CAC (7.2), the model once said 4.4.
+  if (s.mode === 'startup' && s.startup && !parseAmounts(message).length) {
+    if (EQUITY.test(message)) return { answer: equity(s), actions: [], by: 'app' }
+    if (UNIT.test(message)) return { answer: unitEconomics(s), actions: [], by: 'app' }
+  }
+  return dealReply(message, s) ?? bigExpensesReply(message, s) ?? withdrawal(message, s) ?? affordReply(message, s)
+}
+
+const WITHDREW = words(/\b(withdr[ae]w|took out|take out|saqu[eé]|sacamos|retir[eé]|retiramos)\b/i)
+const FROM_BANK = words(/\b(atm|cash|bank|cajero|efectivo|banco)\b/i)
+/** «Saqué 100 mil del cajero» moves money to the pocket: it is neither spent nor earned (the model said both). */
+function withdrawal(message: string, s: Snapshot): AgentReply | null {
+  const said = parseAmounts(message)
+  if (said.length !== 1 || ASKING.test(message) || !WITHDREW.test(message) || !FROM_BANK.test(message)) return null
+  const bank = (a: Acc) => a.kind === 'checking' || a.kind === 'savings'
+  const to = s.accounts.find((a) => a.kind === 'cash')
+  const from = findAccounts(message, s.accounts).find(bank) ?? s.accounts.find((a) => a.kind === 'checking') ?? s.accounts.find(bank)
+  if (!to || !from) return null
+  const amount = said[0].value
+  const es = s.lang === 'es'
+  const m = formatMoney(amount, s.currency, s.lang)
+  return {
+    answer: es ? `Paso ${m} de ${from.name} a ${to.name}: sacar plata no es gastarla. ¿Lo confirmas?` : `Moving ${m} from ${from.name} to ${to.name}: taking money out is not spending it. Do you confirm?`,
+    actions: [{ type: 'transfer', fromAccountId: from.id, toAccountId: to.id, amount, note: es ? 'Retiro de efectivo' : 'Cash withdrawal' }],
+    by: 'app',
   }
 }
 
@@ -384,7 +434,7 @@ function treasury(s: Snapshot): string {
     : `For a startup, cash is runway: keep at least 12–18 months of burn (${m(Math.max(0, st.netBurn) * 12)}–${m(Math.max(0, st.netBurn) * 18)}) in liquid, low-risk places — high-yield accounts, CDs or T-bills — spread across banks. No stocks or crypto with operating cash. General education, not financial advice.`
 }
 
-function readableDay(iso: string, lang: 'en' | 'es'): string {
+export function readableDay(iso: string, lang: 'en' | 'es'): string {
   const [y, mo, d] = iso.split('-').map(Number)
   return new Date(y, mo - 1, d).toLocaleDateString(lang === 'es' ? 'es-CO' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })
 }

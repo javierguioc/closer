@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { allTags, signedOpening } from '@/lib/accounts'
 import type { AgentAction, AgentReply, ChatTurn, Snapshot } from '@/lib/ai/port'
+import { isYes, SETTLED } from '@/lib/words'
 import { CATEGORY_META } from '@/lib/categories'
 import { addDays } from '@/lib/dates'
 import { errorMessage } from '@/lib/i18n'
@@ -122,7 +123,22 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
 
   const ask = async (q: string) => {
     if (!q.trim() || busy) return
-    const history: ChatTurn[] = msgs.filter((x) => x.role !== 'error').map((x) => ({ role: x.role === 'user' ? 'user' : 'agent', text: x.text }))
+    const history: ChatTurn[] = msgs.filter((x) => x.role !== 'error').map((x) => ({ role: x.role === 'user' ? 'user' : 'agent', text: x.role === 'agent' && (x.text === t.yesDone || x.actions.some((a) => a.state === 'done')) ? `${SETTLED} ${x.text}` : x.text }))
+    // «Yes» to an open proposal is its button.
+    const last = msgs.at(-1)
+    if (isYes(q) && last?.role === 'agent') {
+      const open = last.actions.flatMap((a, i) => (a.state === 'open' && a.action.type !== 'open' ? [i] : []))
+      if (open.length) {
+        setText('')
+        setBusy(true)
+        const states = []
+        for (const i of open) states.push(await settle(msgs.length - 1, i, true))
+        const text = states.every((x) => x === 'done') ? t.yesDone : t.errorGeneric
+        setMsgs((all) => [...all, { role: 'user', text: q }, { role: 'agent', text, actions: [] }])
+        setBusy(false)
+        return
+      }
+    }
     setMsgs((all) => [...all, { role: 'user', text: q }])
     setText('')
     setBusy(true)
@@ -176,7 +192,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
 
   const settle = async (mi: number, ai: number, confirm: boolean) => {
     const msg = msgs[mi]
-    if (msg?.role !== 'agent') return
+    if (msg?.role !== 'agent') return 'failed'
     let state: 'done' | 'skipped' | 'failed' = 'skipped'
     if (confirm) {
       try {
@@ -187,6 +203,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
       }
     }
     setMsgs((all) => all.map((x, i) => (i === mi && x.role === 'agent' ? { ...x, actions: x.actions.map((y, j) => (j === ai ? { ...y, state } : y)) } : x)))
+    return state
   }
 
   const describe = (a: AgentAction) => {
@@ -309,7 +326,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
                   <div
                     className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${msg.role === 'user' ? 'btn-glow text-white' : msg.role === 'error' ? 'border border-rose-400/30 bg-rose-400/10 text-rose-100' : 'bg-fill/8'}`}
                   >
-                    {msg.text}
+                    {msg.role === 'agent' ? <Reply text={msg.text} /> : msg.text}
                     {msg.role === 'error' && !busy && (
                       <button onClick={() => void ask(msg.retry)} className={`ml-2 rounded-md font-semibold underline ${focusRing}`}>
                         {t.retry}
@@ -317,7 +334,7 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
                     )}
                   </div>
                   {/* Who wrote the answer: the model on Bedrock, Closer's own arithmetic, or the local rules when the model failed. */}
-                  {msg.role === 'agent' && msg.by && (
+                  {msg.role === 'agent' && msg.by && !msg.text.includes('findahelpline.com') && (
                     <p className="mt-1 flex items-center gap-1 px-1 text-[11px] text-muted">
                       <Sparkles size={11} aria-hidden /> {msg.by === 'bedrock' ? t.agentByBedrock : msg.by === 'app' ? t.agentByApp : t.agentByLocal}
                     </p>
@@ -392,5 +409,19 @@ export function Agent({ onOpenTab }: { onOpenTab: (tab: AgentTab) => void }) {
         )}
       </AnimatePresence>
     </>
+  )
+}
+
+/** A reply as text; in the one that says where to find help (src/lib/ai/care.ts), each line is one tap away. */
+function Reply({ text }: { text: string }) {
+  if (!text.includes('findahelpline.com')) return text
+  return text.split(/(findahelpline\.com|\b(?:988|106)\b)/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part === 'findahelpline.com' ? 'https://findahelpline.com' : `tel:${part}`} {...(part === 'findahelpline.com' ? { target: '_blank', rel: 'noreferrer' } : {})} className={`rounded font-semibold underline ${focusRing}`}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
   )
 }

@@ -22,7 +22,15 @@ const SPENT = words(/\b(pagu[eé]|pagamos|gast[eé]|gastamos|compr[eé]|compramo
 
 /** Money that surely came in, with nothing in the sentence saying it went out. */
 export const surelyReceived = (text: string): boolean => RECEIVED.test(text) && !SPENT.test(text)
+/** Money that surely went out already: «I bought», «pagué». */
+export const surelySpent = (text: string): boolean => SPENT.test(text)
 /** Whether the sentence has any word an income goes with. Without one, «income» is a misreading. */
 export const mentionsIncome = (text: string): boolean => RECEIVED.test(text) || INCOME.test(text)
 /** The rules' own answer, when no model reads the sentence. */
 export const soundsLikeIncome = (text: string): boolean => mentionsIncome(text) && !SPENT.test(text)
+
+const YES = /^\s*(?:yes|yep|yeah|sure|ok(?:ay|ey)?|confirm(?:ed)?|i confirm|do it|go ahead|s[ií]|dale|hazlo|listo|confirmo|de una|claro)(?:[\s,.!]+(?:yes|please|do it|go ahead|confirm|i confirm|s[ií]|por favor|hazlo|dale|confirmo|claro))*[\s.!]*$/iu
+/** A bare «yes», «sí, hazlo»: the answer to a proposal, and nothing else. */
+export const isYes = (message: string): boolean => YES.test(message)
+/** What the app writes before an earlier reply whose proposal the user already confirmed. */
+export const SETTLED = '[confirmed]'
