@@ -49,7 +49,8 @@ rendering for Next.js 16, a managed **Postgres** database behind a Data API, ema
 at someone else's account. `npm run check:rls` signs up two throwaway users and proves each one sees
 only its own rows.
 
-**Amazon Bedrock does the AI, through one port.**
+**Amazon Bedrock does the AI, through one port.** Is the model worth it? The same 88 sentences, on the same
+day: rules alone understood 52 completely, the live app 85 ([proof](proof/why-ai.md)).
 
 - **Amazon Nova Lite** turns plain words and receipt photos into entries, and powers the agent.
 - **Amazon Titan Text Embeddings v2** remembers your corrections: a new expense is compared with your
@@ -97,7 +98,7 @@ appear. **A security header is code:
 test what it allows, not only what it blocks.**
 
 That script, `npm run e2e:live`, now walks 40 journeys on a computer and a phone and checks the figures
-on screen, not just that pages load: **132 of 132 checks, in 43 seconds**.
+on screen, not just that pages load: **134 of 134 checks, in 43 seconds**.
 
 ## A tip for the builder community
 
@@ -187,7 +188,7 @@ Transcribe cost another $0.62.
   so at the end.
 - **Not built yet:** bank connections, and a family goal shared across several sign-ins.
 
-**Proof you can run:** more than 450 automated tests on every push; 132 live checks in 40 journeys; 13 live AI
+**Proof you can run:** more than 450 automated tests on every push; 134 live checks in 40 journeys; 13 live AI
 checks (`npm run smoke:ai`); no WCAG 2.2 AA problem found by axe-core on 80 live screens; and the AI
 evaluation, with its first, bad scores, in [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 

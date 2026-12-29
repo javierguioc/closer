@@ -6,8 +6,12 @@ import Link from 'next/link'
 import { REPO_URL, SITE_NAME, SITE_URL } from '../site'
 import { ARCH, type ArchLang } from './content'
 import { ArchitectureDiagram } from './diagram'
+import { FEATURES, SCORE_OF, WHY, type Doer } from './features'
 
 type Props = { searchParams: Promise<{ lang?: string }> }
+
+const fileUrl = (path: string) => `${REPO_URL}/blob/main/${path}`
+const TONE: Record<Doer, string> = { nova: 'bg-brand-2/15 text-ink', titan: 'bg-gold/15 text-ink', browser: 'bg-fill/10 text-ink', code: 'bg-fill/8 text-muted' }
 
 const focus = 'outline-none focus-visible:ring-2 focus-visible:ring-brand-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg'
 
@@ -29,17 +33,37 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function ArchitecturePage({ searchParams }: Props) {
   const lang = await pick(searchParams)
   const c = ARCH[lang]
-  const jsonLd = {
-    '@context': 'https://schema.org',
+  const w = WHY[lang]
+  const url = `${SITE_URL}/architecture${lang === 'es' ? '?lang=es' : ''}`
+  const article = {
     '@type': 'TechArticle',
     headline: c.headline,
     description: c.description,
     inLanguage: lang,
-    url: `${SITE_URL}/architecture${lang === 'es' ? '?lang=es' : ''}`,
-    about: { '@type': 'SoftwareApplication', name: SITE_NAME, url: SITE_URL, codeRepository: REPO_URL },
+    url,
+    about: {
+      '@type': 'SoftwareApplication',
+      name: SITE_NAME,
+      url: SITE_URL,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web',
+      sameAs: REPO_URL,
+      featureList: FEATURES.flatMap((g) => g.items.map((f) => `${f[lang].name}: ${f[lang].body}`)),
+    },
     mentions: c.services.map((s) => ({ '@type': 'Thing', name: s.name, description: s.role })),
     proficiencyLevel: 'Expert',
   }
+  // The same questions and answers the page shows, word for word.
+  const questions = {
+    '@type': 'FAQPage',
+    url,
+    inLanguage: lang,
+    mainEntity: [
+      [w.aiTitle, w.aiAnswer],
+      [w.amplifyTitle, w.amplifyAnswer],
+    ].map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })),
+  }
+  const jsonLd = { '@context': 'https://schema.org', '@graph': [article, questions] }
   const h2 = 'text-2xl font-black tracking-tight md:text-3xl'
 
   return (
@@ -81,9 +105,88 @@ export default async function ArchitecturePage({ searchParams }: Props) {
               </div>
             ))}
           </dl>
+          <nav aria-label={lang === 'es' ? 'En esta página' : 'On this page'} className="mt-6 flex flex-wrap gap-2">
+            {w.jump.map((j) => (
+              <a key={j.href} href={j.href} className={`inline-flex min-h-10 items-center rounded-full border border-fill/15 px-4 text-sm hover:bg-fill/5 ${focus}`}>
+                {j.label}
+              </a>
+            ))}
+          </nav>
         </section>
 
-        <section aria-labelledby="diagram-title" className="mt-16">
+        <section id="features" aria-labelledby="features-title" className="mt-16 scroll-mt-6">
+          <h2 id="features-title" className={h2}>
+            {w.featuresTitle}
+          </h2>
+          <p className="mt-2 max-w-3xl text-muted">{w.featuresLead}</p>
+          {FEATURES.map((group) => (
+            <div key={group.title.en} className="mt-8">
+              <h3 className="text-lg font-bold">{group.title[lang]}</h3>
+              <ul className="mt-3 grid gap-3 md:grid-cols-2">
+                {group.items.map((f) => (
+                  <li key={f.en.name} className="flex flex-col rounded-3xl border border-fill/10 bg-fill/[0.03] p-5">
+                    <h4 className="font-bold">{f[lang].name}</h4>
+                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">{f[lang].body}</p>
+                    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                      <span className={`rounded-full px-2.5 py-1 font-medium ${TONE[f.by]}`}>{w.by[f.by]}</span>
+                      <Proof path={f.file} />
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+
+        <section id="why-ai" aria-labelledby="why-ai-title" className="mt-16 scroll-mt-6">
+          <h2 id="why-ai-title" className={h2}>
+            {w.aiTitle}
+          </h2>
+          <p className="mt-3 max-w-3xl text-lg leading-relaxed">{w.aiAnswer}</p>
+          <div className="glass mt-6 rounded-3xl p-5 md:p-6">
+            <h3 className="font-bold">{w.scoreTitle}</h3>
+            <dl className="mt-4 space-y-4">
+              {w.score.map((s, i) => (
+                <div key={s.label}>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-sm text-muted">{s.label}</dt>
+                    <dd className="text-2xl font-black tabular-nums">{s.right}</dd>
+                  </div>
+                  <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-fill/10" aria-hidden>
+                    <div className={`h-full rounded-full ${i ? 'bg-brand-2' : 'bg-fill/40'}`} style={{ width: `${(s.right / SCORE_OF) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 text-sm leading-relaxed text-muted">{w.scoreNote}</p>
+            <p className="mt-2 text-xs">
+              <Proof path={w.scoreProof} />
+            </p>
+          </div>
+          <Reasons items={w.ai} />
+          <h3 className="mt-8 text-lg font-bold">{w.noAiTitle}</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted marker:text-brand-2">
+            {w.noAi.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="why-amplify" aria-labelledby="why-amplify-title" className="mt-16 scroll-mt-6">
+          <h2 id="why-amplify-title" className={h2}>
+            {w.amplifyTitle}
+          </h2>
+          <p className="mt-3 max-w-3xl text-lg leading-relaxed">{w.amplifyAnswer}</p>
+          <Reasons items={w.amplify} />
+          <h3 className="mt-8 text-lg font-bold">{w.limitsTitle}</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted marker:text-brand-2">
+            {w.limits.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="architecture" aria-labelledby="diagram-title" className="mt-16 scroll-mt-6">
           <h2 id="diagram-title" className={h2}>
             {c.diagramTitle}
           </h2>
@@ -178,7 +281,7 @@ export default async function ArchitecturePage({ searchParams }: Props) {
           </div>
         </section>
 
-        <div className="mt-16 grid gap-6 md:grid-cols-2">
+        <div id="quality" className="mt-16 grid scroll-mt-6 gap-6 md:grid-cols-2">
           <section aria-labelledby="security-title" className="glass rounded-[2rem] p-6">
             <h2 id="security-title" className="text-xl font-black">
               {c.securityTitle}
@@ -221,5 +324,30 @@ export default async function ArchitecturePage({ searchParams }: Props) {
         </section>
       </main>
     </div>
+  )
+}
+
+/** The file that backs a claim, one click away. */
+function Proof({ path }: { path: string }) {
+  return (
+    <a href={fileUrl(path)} rel="noopener" className={`break-all rounded-md font-mono text-ink/80 underline underline-offset-2 hover:text-ink ${focus}`}>
+      {path}
+    </a>
+  )
+}
+
+function Reasons({ items }: { items: { title: string; body: string; proof: string }[] }) {
+  return (
+    <ul className="mt-6 grid gap-3 md:grid-cols-2">
+      {items.map((r) => (
+        <li key={r.title} className="rounded-3xl border border-fill/10 bg-fill/[0.03] p-5">
+          <h3 className="font-bold">{r.title}</h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">{r.body}</p>
+          <p className="mt-3 text-xs">
+            <Proof path={r.proof} />
+          </p>
+        </li>
+      ))}
+    </ul>
   )
 }

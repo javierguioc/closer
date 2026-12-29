@@ -797,6 +797,23 @@ const journeys = [
         await sound(page, 'arquitectura')
         return `${controls} controls checked`
       })
+      await step('Its links lead to every feature, why AI and why Amplify', async () => {
+        await page.goto(`${base}/architecture`)
+        const said = []
+        for (const [link, heading] of [
+          ['Every feature', 'Every feature, and who does the work'],
+          ['Why AI', 'Why does Closer use AI?'],
+          ['Why Amplify', 'Why does Closer run on AWS Amplify?'],
+        ]) {
+          await page.getByRole('link', { name: link, exact: true }).click()
+          await page.waitForFunction((text) => {
+            const at = [...document.querySelectorAll('h2')].find((h) => h.textContent.trim() === text)?.getBoundingClientRect()
+            return at && at.top >= 0 && at.bottom <= innerHeight
+          }, heading)
+          said.push(heading)
+        }
+        return said.join(' · ')
+      })
     },
   },
 ]

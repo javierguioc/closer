@@ -31,7 +31,7 @@ Habla inglés y español, incluidas las palabras que la gente en Colombia y Méx
 
 **AWS Amplify Gen 3 es todo el backend.** Un solo `amplify.jsonc` le da a la app el alojamiento con renderizado en servidor para Next.js 16, una base de datos **Postgres** administrada detrás de una Data API, **inicio de sesión** por correo y **seguridad por filas**. Cada tabla tiene políticas que solo dejan entrar a su dueño, y un disparador rechaza un registro que apunte a la cuenta de otra persona. `npm run check:rls` registra dos usuarios desechables y demuestra que cada uno solo ve sus propias filas.
 
-**Amazon Bedrock hace la IA, a través de un solo puerto.**
+**Amazon Bedrock hace la IA, a través de un solo puerto.** ¿Vale la pena el modelo? Las mismas 88 frases, el mismo día: sólo las reglas entendieron 52 por completo; la app en vivo, 85 ([prueba](proof/why-ai.md)).
 
 - **Amazon Nova Lite** convierte palabras simples y fotos de recibos en registros, y mueve al agente.
 - **Amazon Titan Text Embeddings v2** recuerda tus correcciones: un gasto nuevo se compara primero con tus propios registros anteriores, así que la categoría que elegiste la última vez gana la próxima.
@@ -62,7 +62,7 @@ Entonces medí también todo lo demás, y cada vez que miré en un lugar nuevo e
 
 La última es mi favorita. El registro por voz tenía pruebas unitarias, y yo lo había probado con un sustituto del reconocedor de voz. Nadie le había preguntado al de verdad. Mi propio encabezado de seguridad decía `microphone=()`: *ninguna página puede usar el micrófono, ni siquiera esta*. Ningún error en los registros, nada en rojo en las pruebas automáticas. Solo se vio cuando un script abrió el sitio en vivo, le dio a Chrome una grabación como micrófono y esperó a que aparecieran las palabras. **Un encabezado de seguridad es código: prueba lo que permite, no solo lo que bloquea.**
 
-Ese script, `npm run e2e:live`, hoy recorre 40 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **132 de 132 comprobaciones, en 43 segundos**.
+Ese script, `npm run e2e:live`, hoy recorre 40 trayectos en computador y teléfono y revisa las cifras en pantalla, no solo que las páginas carguen: **134 de 134 comprobaciones, en 43 segundos**.
 
 ## Un consejo para la comunidad
 
@@ -125,7 +125,7 @@ No se puede desbocar: un usuario registrado tiene 80 llamadas a la IA al día, u
 - **Las respuestas sobre inversión son educación, no asesoría.** La app quita cualquier cifra que el modelo invente y lo aclara al final.
 - **Todavía no está hecho:** conexión con bancos, ni una meta familiar compartida entre varias cuentas.
 
-**Pruebas que puedes correr:** más de 450 pruebas automáticas en cada cambio; 132 comprobaciones en vivo en 40 recorridos; 13 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
+**Pruebas que puedes correr:** más de 450 pruebas automáticas en cada cambio; 134 comprobaciones en vivo en 40 recorridos; 13 comprobaciones de IA en vivo (`npm run smoke:ai`); axe-core no encontró problemas de WCAG 2.2 AA en 80 pantallas en vivo; y la evaluación de la IA, con sus primeros y malos resultados, en [`docs/proof/`](https://github.com/javierguioc/closer/tree/main/docs/proof).
 
 ## Categoría
 

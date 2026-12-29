@@ -41,21 +41,21 @@ export type ArchContent = {
 
 export const ARCH: Record<ArchLang, ArchContent> = {
   en: {
-    title: 'Architecture',
+    title: 'Features and architecture',
     description:
-      'How Closer is built on AWS: Amplify Gen 3 (hosting, Postgres, sign-in, row-level security) and Amazon Bedrock (Nova Lite, Titan Embeddings), behind a clean, ports-and-adapters design.',
+      'Every feature of Closer, why it uses AI and why it runs on AWS Amplify Gen 3, with the file that proves each claim, the diagram and the design decisions.',
     kicker: 'For builders, judges and the curious',
     headline: 'One serverless app. Amplify and Bedrock do the work. Zero servers to babysit.',
     lead: 'Closer is a Next.js app deployed with AWS Amplify Gen 3. The money math is plain, unit-tested TypeScript; the AI sits behind one port, so the model is configuration, not code; and Postgres row-level security guarantees that every row belongs to exactly one person.',
     stats: [
       { value: '2', label: 'AWS services in the request path: Amplify and Bedrock' },
-      { value: '6', label: 'tables, every one owner-only (RLS)' },
-      { value: '$0.007', label: 'of AI per active person a month, measured on the live app' },
-      { value: '38/39', label: 'use cases checked live' },
+      { value: '7', label: 'tables, each with row-level security' },
+      { value: '< 1¢', label: 'of AI per active person a month, measured on the live app' },
+      { value: '45', label: 'use cases, each scored with its evidence' },
     ],
     diagramTitle: 'Closer on AWS: request flow',
     diagramDesc:
-      'A browser loads Closer from AWS Amplify Hosting. Pages render on the server; the AI routes check the caller and a daily cap, then call one AI port. The port uses Amazon Bedrock (Nova Lite for the agent, plain-words parsing and receipt photos; Titan Text Embeddings v2 to re-check each category against the user’s own corrections), or local rules as a fallback. Data goes from the browser to the Amplify Data API, with email sign-in, into Postgres where row-level security limits every row to its owner. GitHub Actions runs lint, type checks, tests and the build on every push; the Agent Toolkit for AWS deploys.',
+      'A browser loads Closer from AWS Amplify Hosting. Pages render on the server; the AI routes check the caller and a daily cap, then call one AI port. The port uses Amazon Bedrock (Nova Lite for the agent, plain-words parsing and receipt photos; Titan Text Embeddings v2 to re-check each category against the user’s own corrections), or local rules as a fallback. Data goes from the browser to the Amplify Data API, with email sign-in, into Postgres where row-level security limits every row to its owner. An hourly Amazon EventBridge rule calls the route that sends the daily reminders. GitHub Actions runs lint, type checks, tests and the build on every push; the Agent Toolkit for AWS deploys.',
     flowTitle: 'The same diagram, in words',
     flow: [
       'The browser loads Closer from AWS Amplify Hosting: server-rendered Next.js 16 with React 19, cached at the edge.',
@@ -149,7 +149,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '450+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 40 journeys on the live app, computer and phone: 132 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 40 journeys on the live app, computer and phone: 134 checks on the figures on screen, one of them spoken into the microphone.',
       'Closer AI answers a fixed set of questions, three times each, and code grades every reply: the action, the account, every amount, and what it must never say. The first run got 26 of 48 right every time; what mattered most moved from the model to the code.',
       'A live smoke run against Bedrock: 13 checks, from receipts to the startup CFO.',
       'Every AI call logs its wait, who answered (the model or the stand-in rules), its tokens and its price; never the text, the amounts or the person.',
@@ -186,21 +186,21 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     },
   },
   es: {
-    title: 'Arquitectura',
+    title: 'Funciones y arquitectura',
     description:
-      'Cómo está hecho Closer en AWS: Amplify Gen 3 (hosting, Postgres, inicio de sesión, seguridad por filas) y Amazon Bedrock (Nova Lite, Titan Embeddings), con un diseño limpio de puertos y adaptadores.',
+      'Todas las funciones de Closer, por qué usa IA y por qué corre en AWS Amplify Gen 3, con el archivo que prueba cada afirmación, el diagrama y las decisiones de diseño.',
     kicker: 'Para builders, jurados y curiosos',
     headline: 'Una app sin servidores. Amplify y Bedrock hacen el trabajo. Cero servidores que cuidar.',
     lead: 'Closer es una app Next.js desplegada con AWS Amplify Gen 3. La matemática del dinero es TypeScript puro con pruebas; la IA vive detrás de un solo puerto, así que el modelo es configuración y no código; y la seguridad por filas de Postgres garantiza que cada fila es de una sola persona.',
     stats: [
       { value: '2', label: 'servicios de AWS en el camino de cada petición: Amplify y Bedrock' },
-      { value: '6', label: 'tablas, todas sólo del dueño (RLS)' },
-      { value: '$0.007', label: 'dólares de IA por persona activa al mes, medidos en la app en vivo' },
-      { value: '38/39', label: 'casos de uso probados en vivo' },
+      { value: '7', label: 'tablas, todas con seguridad por filas' },
+      { value: '< 1¢', label: 'de dólar en IA por persona activa al mes, medido en la app en vivo' },
+      { value: '45', label: 'casos de uso, cada uno con su puntaje y su evidencia' },
     ],
     diagramTitle: 'Closer en AWS: el recorrido de una petición',
     diagramDesc:
-      'El navegador carga Closer desde AWS Amplify Hosting. Las páginas se arman en el servidor; las rutas de IA revisan quién llama y su tope diario, y llaman a un solo puerto de IA. El puerto usa Amazon Bedrock (Nova Lite para el agente, las palabras y las fotos de recibos; Titan Text Embeddings v2 para revisar cada categoría contra las correcciones del usuario), o reglas locales como respaldo. Los datos van del navegador a la Data API de Amplify, con inicio de sesión por correo, hasta Postgres, donde la seguridad por filas deja cada fila sólo a su dueño. GitHub Actions corre lint, tipos, pruebas y build en cada push; el Agent Toolkit for AWS despliega.',
+      'El navegador carga Closer desde AWS Amplify Hosting. Las páginas se arman en el servidor; las rutas de IA revisan quién llama y su tope diario, y llaman a un solo puerto de IA. El puerto usa Amazon Bedrock (Nova Lite para el agente, las palabras y las fotos de recibos; Titan Text Embeddings v2 para revisar cada categoría contra las correcciones del usuario), o reglas locales como respaldo. Los datos van del navegador a la Data API de Amplify, con inicio de sesión por correo, hasta Postgres, donde la seguridad por filas deja cada fila sólo a su dueño. Una regla de Amazon EventBridge llama cada hora la ruta que envía los recordatorios. GitHub Actions corre lint, tipos, pruebas y build en cada push; el Agent Toolkit for AWS despliega.',
     flowTitle: 'El mismo diagrama, en palabras',
     flow: [
       'El navegador carga Closer desde AWS Amplify Hosting: Next.js 16 con React 19 armado en el servidor y en caché en el borde.',
@@ -216,7 +216,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Next.js armado en el servidor, CDN global, ambientes de preview y producción.' },
       { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 8 migraciones versionadas y seguridad por filas en las 7 tablas.' },
-      { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con correo; el servidor lee la sesión para admitir las llamadas de IA.' },
+      { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con contraseña, enlace al correo o passkey; el servidor lee la sesión para admitir las llamadas de IA.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'El agente Closer AI, leer palabras (EN/ES) y fotos de recibos (visión).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Revisa la categoría que propone Nova contra las correcciones pasadas del usuario, por significado.' },
       { name: 'Amazon EventBridge', role: 'El reloj del recordatorio diario: cada hora llama una ruta, que despierta el teléfono de quien eligió esa hora y no ha registrado ese día.' },
@@ -294,7 +294,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 450 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 40 recorridos en la app en vivo, en computador y celular: 132 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Un Chrome real hace 40 recorridos en la app en vivo, en computador y celular: 134 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
       'Closer AI responde un grupo fijo de preguntas, tres veces cada una, y el código califica cada respuesta: la acción, la cuenta, cada monto y lo que nunca debe decir. En la primera corrida acertó siempre 26 de 48; lo más importante pasó del modelo al código.',
       'Una corrida en vivo contra Bedrock: 13 chequeos, de los recibos al CFO de la startup.',
       'Cada llamada a la IA anota su espera, quién respondió (el modelo o las reglas de respaldo), sus tokens y su precio; nunca el texto, los montos ni la persona.',

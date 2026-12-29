@@ -34,50 +34,109 @@ daily-life-enhancement. Live at https://closer.amplify.app
 
 ## Features
 
-- Today's tips: two or three recommendations computed from the user's own numbers, per mode.
+In brackets, what does the work.
 
-- North Star goal: amount, currency (USD, COP, MXN, EUR), what is already saved, savings rate.
-- Progress ring: percent of the way and how much closer (or further) today moved you.
-- Closer AI, a money agent: answers from a summary of your own numbers and proposes actions — log
-  expenses or income, transfer between accounts, add an account, update an account's value, open
-  a screen — that you confirm with one tap. Investing questions get general education (emergency
-  fund, high-interest debt first, diversification, keeping crypto small), never advice.
-- Accounts and net worth: cash, bank, savings, investments, crypto, retirement, property, credit
-  cards and loans; transfers between accounts and value updates never count as spending.
-- Insights: spending by month and by category, the last 30 days against the daily allowance,
-  income vs. spending, net worth over time, and a projection to the goal with a 90% band.
-- Log like you talk: "almuerzo 25 mil y uber 12k #work" becomes two labeled expenses.
-- Receipt photo: Amazon Bedrock reads the total, the store and the category.
-- Daily streak: log and stay under your daily allowance; "quiet day" for days with no spending. One missed
-  day a week is forgiven: it does not add to the streak, and it does not end it.
-- Arrival forecast (ML): exponentially weighted estimate of daily net savings, with a confidence
-  band; unit tested.
-- What you pay every month: payments that repeat (monthly or weekly) found in the user's own entries,
-  with the total a month and a year; tick what you could cancel to see the days it takes off the goal
-  (or the runway it adds to a startup). A simulation: Closer cancels nothing.
-- The deal of the week: one small cut worked out from the user's own usual week (food, transport, shopping
-  or fun). The user accepts it, Closer follows it for seven days, says whether it was kept, missed or
-  cannot be told, and adapts the next one.
-- Your week: every seven days, what brought the goal closer, what pushed it back and one thing to try, worked out
-  by code from the user's entries; the AI adds one idea from what was bought, with no figures in it.
-- Daily reminder: one web push at the hour the user picks, only if nothing was logged that day; it carries no
-  data. An hourly Amazon EventBridge rule sets it off.
-- Works without a connection: after one visit the app opens with no network, reads plain sentences with
-  local rules, and queues what is logged on the device until it can be saved. Receipt photos and the
-  Amazon Bedrock answers need a connection.
-- Shortcut simulator: "spend $X less per day, arrive N days earlier".
-- Give-back pledge: at every 10% milestone, a share you promise to a cause you choose. Closer never
-  moves money and never connects to a bank.
+### Log your money
+
+- Log like you talk (Amazon Nova Lite): «lunch 14 and uber 9.50» or «almuerzo 25 mil» becomes one entry per expense, with its amount and category.
+- Snap a receipt (Amazon Nova Lite): A photo becomes an expense: the total, the store and the category.
+- Log by voice (Your browser): The browser’s own speech recognition writes in the log box; from there it is a sentence like any other.
+- Categories that learn from you (Amazon Titan): Correct a place once and the next expense that means the same is filed your way.
+- Import a bank statement (Code): A CSV is read in your browser and never uploaded; what would count twice arrives unticked.
+- Fix, remove, label and filter (Code): Tap an entry to change it, undo a deletion, add a #label and filter by type, account or label.
+- Works with no signal (Code): The app opens offline, reads plain sentences with its own rules and saves each change once when the connection is back.
+
+### See how close you are
+
+- One North Star goal (Code): Pick a goal in dollars, Colombian or Mexican pesos, or euros; a ring shows how far you are and what today did.
+- Arrival date (Code): A forecast of the day you arrive, with a 90% band, from an exponentially weighted estimate of your net saving.
+- Shortcuts (Code): Move a slider to see how many days earlier you arrive if you spend a little less each day.
+- A streak that forgives (Code): Log and stay within your day; one missed day a week is forgiven, and rent and bills never break it.
+- Your week, told without asking (Amazon Nova Lite): Code writes the figures; the model adds one small idea from what you bought, with no figures in it.
+- Today’s tips (Code): Two or three recommendations worked out from your own numbers, for you, your family or your startup.
+- Charts of your past and your path (Code): Spending by month and category, income against spending, net worth and the projection to your goal.
+
+### Closer AI, your money agent
+
+- Ask about your own numbers (Amazon Nova Lite): «Can I afford shoes for 120?» is answered from figures the app worked out, in English or Spanish.
+- Tell it what to do (Amazon Nova Lite): It proposes logging, transfers, new accounts and new values; nothing runs until you confirm.
+- Investing basics (Amazon Nova Lite): General education from your situation, such as paying costly debt first; never a product, a promise or advice.
+- A CFO for your startup (Amazon Nova Lite): Ask about runway, what to cut or your unit economics; code computes every figure.
+
+### Everything you own and owe
+
+- Every account, one net worth (Code): Bank, savings, cash, investments, crypto, retirement, property, cards and loans.
+- Transfers and value updates (Code): Moving money or updating what a coin is worth never counts as spending.
+- What you pay every month (Code): Repeating payments found in your own entries, and the days that cancelling one takes off your goal.
+
+### Keep going
+
+- The deal of the week (Code): One small cut taken from your own usual week; Closer follows it for seven days and says how it ended.
+- A reminder only if you forgot (Code): One notification at the hour you pick, only on days with nothing logged, and with no amounts in it.
+- Give back at each milestone (Code): At every 10%, a pledge to a cause you choose; Closer never moves the money.
+- Share progress, not money (Code): A card with your percentage, streak and arrival month, and never an amount.
+
+### For you, your family or your startup
+
+- Three modes (Code): The same engine with its own goals, fields and categories for a person, a household and a startup.
+- Save together as a family (Code): Shared goals, #name labels and a view of who spends what.
+- A startup’s vital signs (Code): Runway, burn, MRR, the zero-cash date, CAC, ARPU, LTV and payback.
+- Cap table and dilution (Code): Who owns what, and what a new round would do to each share.
+
+### Easy to open, safe to trust
+
+- A demo with no sign-up (Code): One click opens an invented person, family or startup with months of history; nothing is saved.
+- Sign in your way (Code): A password, or a link to your email; a new password signs your other devices out.
+- Fingerprint or face (Code): Turn on a passkey once and type nothing again; every device is on a list you can edit.
+- Only you see your data (Code): The database itself refuses to show or change anyone else’s rows, and Closer never connects to a bank.
+- English and Spanish, light and dark (Code): Every word in both languages, and a theme that follows your system or your choice.
+- Open to read, run and deploy (Code): MIT code that runs on your computer with no AWS account, a deploy guide and this page.
+
+## Why does Closer use AI?
+
+Because typing in every expense is the chore of an expense tracker. AI turns a sentence or a photo into clean entries, so logging takes seconds. It reads and explains; code does the arithmetic.
+
+Sentences understood completely, out of 88: Rules alone, no AI, 52; Live app, with Amazon Nova Lite, 85. The same 88 labelled sentences in English and Spanish, with slang and typos, on the same day. A sentence counts only if every amount, kind and category is right. Five of the live app’s answers came from its rules, which step in when the model fails or finds nothing to log.
+
+- Words have no fixed form: «25 lks en polas con los parceros» is a night out for 25,000 pesos. No list of keywords keeps up with how people write; a model does.
+- A receipt is a picture: Nova Lite reads the total, the store and the category from a photo. Without a model that sees, the user would type all three.
+- Your categories are yours: Titan compares meanings, so one correction about «doña rosa» also helps when you write it another way.
+- Asking beats searching through menus: One sentence can move money between accounts, update a value or explain a forecast, and you confirm with one tap.
+- It costs almost nothing: Less than one cent of Bedrock per active person a month, measured call by call on the live app, with a daily cap for everyone.
+
+Where we chose not to use it:
+
+- Every figure: progress, forecast, net worth and runway are tested code, so a model cannot get one wrong.
+- Someone in despair: the app itself answers with help lines. No model decides that reply.
+- Your bank statement: it is read in your browser and sent to no one.
+- Changing your data: a model only proposes. The server checks each action and you confirm it.
+
+## Why does Closer run on AWS Amplify?
+
+Because one person had to build, secure and run all of it. Amplify Gen 3 gives the website, the database, sign-in and safe releases from one file and one command, so the work went into the product.
+
+- One file describes the app: Sign-in and the build live in amplify.jsonc and the tables in migrations, all next to the code, so every environment is made the same way.
+- A real database that protects itself: Postgres with row-level security: even if a route had a bug, the database would refuse to hand over another person’s rows.
+- Sign-in without building sign-in: Password, email link, password reset and passkeys come from Amplify. Closer only draws the screens.
+- Bedrock with no keys to leak: The Bedrock integration gives the server permission through its AWS role. There is no AI key in the code or the browser.
+- Releases that can go back: A version is tested in preview before the public sees it, and the previous one can return in one command.
+- The same backend on a laptop: One command starts Postgres, sign-in and the policies in Docker, so accounts are tested without touching real people’s data.
+- It starts free: The app runs on Amplify’s free Basic plan, behind the managed firewall that every app gets by default.
+
+What Amplify did not cover:
+
+- The hourly clock of the reminder is an Amazon EventBridge rule, in a small template of its own (infra/clock.yaml).
+- The spending alarm is AWS Budgets, outside the app.
 
 ## Architecture on AWS
 
-The full architecture page, with the diagram, the clean-architecture layers, SOLID with the file
+The full page, with every feature, why it uses AI and Amplify, the diagram, the clean-architecture layers, SOLID with the file
 that proves each principle, and the design decisions: https://closer.amplify.app/architecture
 (Spanish: https://closer.amplify.app/architecture?lang=es).
 
-- AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, sign-in with a password or an
-  emailed link, Data API, and row-level security with owner-only policies on every table (goals,
-  accounts, entries, quiet days); a trigger refuses entries that point at another user's account.
+- AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, sign-in with a password, an
+  emailed link or a passkey, Data API, and row-level security on every table; a trigger refuses entries
+  that point at another user's account.
 - Amazon Bedrock: Amazon Nova Lite powers Closer AI, parses plain words and reads receipt photos;
   Amazon Titan Text Embeddings v2 categorizes expenses and learns from the user's corrections.
 - AI runs only on the server, behind one port with two adapters (Bedrock, and local rules for

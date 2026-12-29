@@ -49,7 +49,7 @@ const en = {
   ],
   awsTitle: 'Built on AWS',
   awsLead: 'One serverless app. No servers to babysit.',
-  archNav: 'Architecture',
+  archNav: 'Features',
   archCta: 'I build things too: show me the architecture',
   aws: [
     {
@@ -583,7 +583,7 @@ const es: Dict = {
   ],
   awsTitle: 'Hecho en AWS',
   awsLead: 'Una sola app sin servidores que cuidar.',
-  archNav: 'Arquitectura',
+  archNav: 'Funciones',
   archCta: 'Yo también construyo: muéstrame la arquitectura',
   aws: [
     {
