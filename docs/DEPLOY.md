@@ -134,9 +134,11 @@ still works, but Closer AI answers with its rules.
 To go back by hand: `aws amplifygen3 rollback --env production`. A web rollback does not roll back the
 database, so a migration must also suit the version before it.
 
-A page somebody has open keeps working while a new version goes out: skew protection holds each visitor on the
-version their page came from, for up to a day (`aws amplifygen3 env get --env production --output json`, under
-`Web.SkewProtectionConfig`). It is on in both environments.
+A page somebody has open keeps working while a new version goes out: skew protection answers it
+with the files and the API of its own version, for up to a day, and a reload brings the new one. It is on in both
+environments (`aws amplifygen3 env get --env production --output json`, under `Web.SkewProtectionConfig`). Tried on
+2026-12-30 with a page opened before a release: its style sheet, gone from the new version, came back 200 with the
+visitor's cookie and 404 without it.
 
 ### A pull request gets its own page
 

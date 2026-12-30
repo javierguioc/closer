@@ -122,7 +122,7 @@ Because one person had to build, secure and run all of it. Amplify Gen 3 gives t
 - Sign-in without building sign-in: Password, email link, password reset and passkeys come from Amplify. Closer only draws the screens.
 - Bedrock with no keys to leak: The Bedrock integration gives the server permission through its AWS role. There is no AI key in the code or the browser.
 - Releases that can go back: A version is tested in preview before the public sees it, and the previous one can return in one command.
-- A release never breaks an open page: Skew protection keeps each visitor on the version their page came from for up to a day, so publishing does not interrupt anybody.
+- A release never breaks an open page: With skew protection, a page already open keeps getting the files and answers of its own version for up to a day; reloading brings the new one.
 - The same backend on a laptop: One command starts Postgres, sign-in and the policies in Docker, so accounts are tested without touching real people’s data.
 - It starts free: The app runs on Amplify’s free Basic plan, behind the managed firewall that every app gets by default.
 
