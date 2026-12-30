@@ -84,7 +84,8 @@ function fitsHere(caller: string, cap: number, sharedCap?: number): boolean {
   return true
 }
 
-async function identify(request: Request): Promise<Caller> {
+/** Who is calling, without counting it. Throws `Refused` for a stranger outside the demo. */
+export async function identify(request: Request): Promise<Caller> {
   const url = process.env.AMPLIFY_BACKEND_URL
   const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
   const demo = request.headers.get('x-closer-demo') === '1'

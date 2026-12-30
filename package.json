@@ -16,6 +16,7 @@
     "verify": "npm run lint && npm run typecheck && npm test && npm run build",
     "smoke:ai": "node scripts/smoke-ai.mjs",
     "eval:agent": "node --no-warnings scripts/eval-agent.mjs",
+    "opinions": "node scripts/opinions.mjs",
     "load": "node load/run.mjs",
     "load:accounts": "node load/accounts.mjs",
     "e2e:live": "node scripts/e2e-live.mjs",

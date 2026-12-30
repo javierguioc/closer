@@ -17,6 +17,7 @@ const base = (args.find((a) => /^https?:/.test(a)) ?? 'https://closer.amplify.ap
 const out = option('out')
 const shots = option('shots')
 const only = option('only')
+const owner = ownerHeaders(base)
 const AT_ONCE = 4
 const AI_WAIT = 30_000
 const RECEIPT = fileURLToPath(new URL('../tests/fixtures/receipt.jpg', import.meta.url))
@@ -506,6 +507,40 @@ const journeys = [
       })
     },
   },
+  // Only with the owner's key: it files the answer as our own check. Without it, it would count as a person's.
+  ...(owner['x-closer-owner'] ? [{
+    name: 'An opinion',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step, device }) => {
+      const es = device === 'phone'
+      const w = es ? { q: '¿Closer te serviría?', maybe: 'Tal vez', ask: /¿Qué le falta/, send: 'Enviar', saved: /quedó guardado/, thanks: /ayuda mucho/ } : { q: 'Would Closer help you?', maybe: 'Maybe', ask: /What is missing/, send: 'Send', saved: /got it/, thanks: /helps a lot/ }
+      await open(page, es ? '?demo&lang=es' : '?demo')
+      const card = page.getByRole('region', { name: w.q })
+      await step('One tap at the end of Today is an answer, saved in Postgres', async () => {
+        await card.scrollIntoViewIfNeeded()
+        await card.getByRole('button', { name: w.maybe, exact: true }).click()
+        await card.getByRole('status').filter({ hasText: w.saved }).waitFor()
+        expect((await card.getByRole('button', { name: w.maybe, exact: true }).getAttribute('aria-pressed')) === 'true', 'the answer is not marked')
+        return `${await sound(page, 'Today with the question open')} controls checked, filed as our own check`
+      })
+      await step('Words can follow, and it asks only once', async () => {
+        await card.getByRole('textbox', { name: w.ask }).fill('A live check wrote this.')
+        await card.getByRole('button', { name: w.send, exact: true }).click()
+        await card.getByRole('status').filter({ hasText: w.thanks }).waitFor()
+        await page.reload()
+        await page.getByRole('navigation').last().waitFor()
+        await logBox(page).waitFor()
+        expect((await card.count()) === 0, 'it asks again after an answer')
+        return 'thanked, and gone on the next visit'
+      })
+      await step('Nobody can change an answer without its key', async () => {
+        const send = async (body) => (await fetch(`${base}/api/opinion`, { method: 'POST', headers: { 'content-type': 'application/json', ...owner }, body: JSON.stringify(body) })).status
+        const got = [await send({ id: 'all', helps: 'yes' }), await send({ id: crypto.randomUUID(), helps: 'yes' })]
+        expect(got.join() === '400,404', `it answered ${got}`)
+        return 'a made-up key gets nothing'
+      })
+    },
+  }] : []),
   {
     name: 'The daily reminder',
     devices: ['phone'],
@@ -820,7 +855,6 @@ const journeys = [
 
 // ---- Running them ----
 
-const owner = ownerHeaders(base)
 const launch = () => chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${SPOKEN}`] })
 const browser = await launch()
 const runs = journeys.flatMap((j) => j.devices.map((device) => ({ ...j, device, steps: [] }))).filter((r) => !only || r.name.includes(only))
@@ -831,7 +865,7 @@ async function walk(r) {
   const own = r.ownBrowser ? await launch() : null
   const context = await (own ?? browser).newContext({ ...DEVICES[r.device], locale: 'en-US', colorScheme: 'dark', reducedMotion: 'reduce' })
   context.setDefaultTimeout(15_000)
-  if (owner['x-closer-owner']) await context.route(`${base}/api/ai/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...owner } }))
+  if (owner['x-closer-owner']) for (const path of ['ai/**', 'opinion']) await context.route(`${base}/api/${path}`, (route) => route.continue({ headers: { ...route.request().headers(), ...owner } }))
   const page = await context.newPage()
   const errors = []
   // With the network cut on purpose, the browser notes each request that did not leave.
@@ -850,7 +884,7 @@ async function walk(r) {
     }
   }
   try {
-    await r.run({ page, step })
+    await r.run({ page, step, device: r.device })
   } catch (e) {
     // A step already said why; anything else failed outside one.
     if (r.steps.at(-1)?.ok !== false) r.steps.push({ title: 'Getting there', ok: false, detail: String(e.message ?? e).split('\n')[0], ms: 0 })

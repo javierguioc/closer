@@ -15,6 +15,7 @@ import { FREE_DAY_EVERY, nextStreakMilestone } from '@/lib/progress'
 
 import { EntryList } from './activity'
 import { DealCard } from './deal'
+import { OpinionCard } from './opinion'
 import { ReminderAsk } from './reminder'
 import { ShareButton } from './share'
 import { RecurringCard } from './recurring'
@@ -80,6 +81,7 @@ export function Today() {
           <LogBox compact />
           <RecurringCard />
           {recentCard}
+          <OpinionCard />
         </div>
       </div>
     )
@@ -297,6 +299,7 @@ export function Today() {
         </Card>
 
         {recentCard}
+        <OpinionCard />
       </div>
     </div>
   )

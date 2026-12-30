@@ -31,6 +31,10 @@ of your own are enough.
   service only learns that a device should wake up. The server calls only the browsers' own push services,
   the route that sends answers only to the clock's key ([`clock.ts`](src/lib/server/clock.ts)), and signing out
   deletes the device's address.
+- **Opinions are anonymous.** The question at the end of Today keeps the answer, the words, the language and
+  whether it came from the demo or an account: never who wrote it or from where. Emails and long numbers are taken
+  out of the words before they are saved, and only the server's role can read the table
+  ([`opinion.ts`](src/lib/opinion.ts), [`route.ts`](src/app/api/opinion/route.ts)).
 - **No bank, no real money.** Closer never asks for a bank login and never moves money. A bank's CSV is
   read in the browser and never uploaded.
 - **The model can only propose.** The server validates every action it returns, and the person confirms.

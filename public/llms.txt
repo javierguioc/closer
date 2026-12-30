@@ -87,6 +87,7 @@ In brackets, what does the work.
 
 - A demo with no sign-up (Code): One click opens an invented person, family or startup with months of history; nothing is saved.
 - Sign in your way (Code): A password, or a link to your email; a new password signs your other devices out.
+- Say what you think of it (Code): One anonymous tap at the end of Today, and a line of text if you want; no name, no address and none of your numbers.
 - Fingerprint or face (Code): Turn on a passkey once and type nothing again; every device is on a list you can edit.
 - Only you see your data (Code): The database itself refuses to show or change anyone else’s rows, and Closer never connects to a bank.
 - English and Spanish, light and dark (Code): Every word in both languages, and a theme that follows your system or your choice.
@@ -121,6 +122,7 @@ Because one person had to build, secure and run all of it. Amplify Gen 3 gives t
 - Sign-in without building sign-in: Password, email link, password reset and passkeys come from Amplify. Closer only draws the screens.
 - Bedrock with no keys to leak: The Bedrock integration gives the server permission through its AWS role. There is no AI key in the code or the browser.
 - Releases that can go back: A version is tested in preview before the public sees it, and the previous one can return in one command.
+- A release never breaks an open page: Skew protection keeps each visitor on the version their page came from for up to a day, so publishing does not interrupt anybody.
 - The same backend on a laptop: One command starts Postgres, sign-in and the policies in Docker, so accounts are tested without touching real people’s data.
 - It starts free: The app runs on Amplify’s free Basic plan, behind the managed firewall that every app gets by default.
 
@@ -147,7 +149,7 @@ that proves each principle, and the design decisions: https://closer.amplify.app
 ## Privacy
 
 Each person reads only their own rows (row-level security). Closer never connects to a bank. The
-demo lives in the browser.
+demo lives in the browser; it sends one thing to be kept, and only if you tap it: an anonymous opinion.
 
 ## Source
 

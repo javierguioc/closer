@@ -96,6 +96,15 @@ try {
   ok &&= closed
   console.log('the count of AI calls', closed ? 'closed OK' : `FAIL ${count.map((r) => r.error?.code ?? 'answered')}`)
 
+  // What people say about Closer is anonymous: neither a person nor a visitor reads, writes or erases it.
+  const said = []
+  for (const who of [a, anon]) {
+    said.push(await who.from('opinions').select('*'), await who.from('opinions').insert({ helps: 'yes', lang: 'en', place: 'demo' }), await who.from('opinions').delete().neq('lang', 'xx').select())
+  }
+  const secret = said.every((r) => r.error?.code === '42501')
+  ok &&= secret
+  console.log('the opinions', secret ? 'closed OK' : `FAIL ${said.map((r) => r.error?.code ?? 'answered')}`)
+
   // B cannot point its own entry at A's account, nor see A's account through a transfer.
   const own = await b.from('accounts').insert({ name: 'B', kind: 'cash', opening_balance: 0 }).select()
   const sneak = await b

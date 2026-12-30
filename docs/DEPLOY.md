@@ -134,6 +134,10 @@ still works, but Closer AI answers with its rules.
 To go back by hand: `aws amplifygen3 rollback --env production`. A web rollback does not roll back the
 database, so a migration must also suit the version before it.
 
+A page somebody has open keeps working while a new version goes out: skew protection holds each visitor on the
+version their page came from, for up to a day (`aws amplifygen3 env get --env production --output json`, under
+`Web.SkewProtectionConfig`). It is on in both environments.
+
 ### A pull request gets its own page
 
 The repository is connected to Amplify, so a pull request from the branch `next` builds on the preview and
@@ -158,6 +162,7 @@ model, the app or the stand-in rules), why the model did not, tokens and price. 
 
 ```bash
 node scripts/usage.mjs --since 7d --profile <your profile>     # calls, waits, failures, cost per call and per person
+node scripts/opinions.mjs --profile <your profile>             # what people who tried it said (needs Docker)
 aws amplifygen3 logs get -e production --since 1h --filter '{ $.level = "ERROR" }'   # only what went wrong
 ```
 

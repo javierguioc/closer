@@ -49,9 +49,9 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     lead: 'Closer is a Next.js app deployed with AWS Amplify Gen 3. The money math is plain, unit-tested TypeScript; the AI sits behind one port, so the model is configuration, not code; and Postgres row-level security guarantees that every row belongs to exactly one person.',
     stats: [
       { value: '2', label: 'AWS services in the request path: Amplify and Bedrock' },
-      { value: '7', label: 'tables, each with row-level security' },
+      { value: '8', label: 'tables, each with row-level security' },
       { value: '< 1¢', label: 'of AI per active person a month, measured on the live app' },
-      { value: '45', label: 'use cases, each scored with its evidence' },
+      { value: '46', label: 'use cases, each scored with its evidence' },
     ],
     diagramTitle: 'Closer on AWS: request flow',
     diagramDesc:
@@ -70,7 +70,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'AWS services and what each one does',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Server-rendered Next.js, global CDN, preview and production environments.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 8 versioned migrations and row-level security on all 7 tables.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 9 versioned migrations and row-level security on all 8 tables.' },
       { name: 'AWS Amplify Gen 3 · Auth', role: 'Sign-in with a password, an email link or a passkey; the server reads the session to admit AI calls.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'The Closer AI agent, plain-words parsing (EN/ES) and receipt photos (vision).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Re-checks the category Nova proposes against the user’s own past corrections, by meaning.' },
@@ -144,12 +144,12 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'AI runs only on the server; per-user and demo daily caps, counted in Postgres so they hold however many servers run, plus an AWS Budgets alarm.',
       'Model output is validated before anything is applied; the user confirms every action.',
       'A Content-Security-Policy lets the page call only its own origin and the backend; no other site can frame it.',
-      'Closer never connects to a bank and never moves real money. The demo lives in the browser.',
+      'Closer never connects to a bank and never moves real money. The demo lives in the browser, except an opinion you choose to send, which is anonymous.',
     ],
     qualityTitle: 'Quality you can run',
     quality: [
       '450+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 40 journeys on the live app, computer and phone: 134 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 42 journeys on the live app, computer and phone: 142 checks on the figures on screen, one of them spoken into the microphone.',
       'Load tests with simulated visitors, on the preview: 100 at once, over 10,000 requests and none failed. They also send 60 AI calls in the same instant, and the visitor’s cap lets in 30.',
       'Closer AI answers a fixed set of questions, three times each, and code grades every reply: the action, the account, every amount, and what it must never say. The first run got 26 of 48 right every time; what mattered most moved from the model to the code.',
       'A live smoke run against Bedrock: 13 checks, from receipts to the startup CFO.',
@@ -195,9 +195,9 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     lead: 'Closer es una app Next.js desplegada con AWS Amplify Gen 3. La matemática del dinero es TypeScript puro con pruebas; la IA vive detrás de un solo puerto, así que el modelo es configuración y no código; y la seguridad por filas de Postgres garantiza que cada fila es de una sola persona.',
     stats: [
       { value: '2', label: 'servicios de AWS en el camino de cada petición: Amplify y Bedrock' },
-      { value: '7', label: 'tablas, todas con seguridad por filas' },
+      { value: '8', label: 'tablas, todas con seguridad por filas' },
       { value: '< 1¢', label: 'de dólar en IA por persona activa al mes, medido en la app en vivo' },
-      { value: '45', label: 'casos de uso, cada uno con su puntaje y su evidencia' },
+      { value: '46', label: 'casos de uso, cada uno con su puntaje y su evidencia' },
     ],
     diagramTitle: 'Closer en AWS: el recorrido de una petición',
     diagramDesc:
@@ -216,7 +216,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     servicesTitle: 'Servicios de AWS y qué hace cada uno',
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Next.js armado en el servidor, CDN global, ambientes de preview y producción.' },
-      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 8 migraciones versionadas y seguridad por filas en las 7 tablas.' },
+      { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 9 migraciones versionadas y seguridad por filas en las 8 tablas.' },
       { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con contraseña, enlace al correo o passkey; el servidor lee la sesión para admitir las llamadas de IA.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'El agente Closer AI, leer palabras (EN/ES) y fotos de recibos (visión).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Revisa la categoría que propone Nova contra las correcciones pasadas del usuario, por significado.' },
@@ -290,12 +290,12 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       'La IA corre sólo en el servidor; topes diarios por usuario y para el demo, contados en Postgres para que valgan con cualquier cantidad de servidores, más una alarma de AWS Budgets.',
       'La salida del modelo se valida antes de aplicar nada; la persona confirma cada acción.',
       'Una Content-Security-Policy sólo deja que la página llame a su propio origen y al backend; ningún otro sitio puede incrustarla.',
-      'Closer nunca se conecta a un banco ni mueve dinero real. El demo vive en el navegador.',
+      'Closer nunca se conecta a un banco ni mueve dinero real. El demo vive en el navegador, salvo una opinión que decidas enviar, que es anónima.',
     ],
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 450 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 40 recorridos en la app en vivo, en computador y celular: 134 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Un Chrome real hace 42 recorridos en la app en vivo, en computador y celular: 142 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
       'Pruebas de carga con visitantes simulados, en preview: 100 a la vez, más de 10.000 peticiones y ninguna falló. También mandan 60 llamadas a la IA en el mismo instante, y el tope por visitante deja pasar 30.',
       'Closer AI responde un grupo fijo de preguntas, tres veces cada una, y el código califica cada respuesta: la acción, la cuenta, cada monto y lo que nunca debe decir. En la primera corrida acertó siempre 26 de 48; lo más importante pasó del modelo al código.',
       'Una corrida en vivo contra Bedrock: 13 chequeos, de los recibos al CFO de la startup.',
