@@ -20,10 +20,15 @@ const DEMO_GLOBAL_DAILY = Number(process.env.AI_DEMO_GLOBAL_DAILY ?? 1500)
 const OWNER_DAILY = Number(process.env.AI_OWNER_DAILY ?? 1000)
 
 // The count lives in Postgres, one for every server. This one, per server, is for when there is no
-// backend or it does not answer: still enough to stop a loop or a curious script. The hard ceiling on
-// spend is the AWS Budgets alarm described in the README.
+// backend, or it does not answer: then each server gives a tenth of the day, since it cannot know what
+// the others gave. With the whole day, 60 calls at once let 41 in on the preview (2026-12-30): eleven
+// had waited too long for their turn. The hard ceiling on spend is the AWS Budgets alarm of the README.
+const BLIND_SHARE = 10
 const counts = new Map<string, number>()
 let countsDay = ''
+/** Who already heard «no more today», so a stubborn script does not keep the database busy. */
+const spent = new Set<string>()
+let spentDay = ''
 
 export class Refused extends Error {
   constructor(
@@ -46,12 +51,21 @@ export async function admit(request: Request): Promise<Caller> {
 async function fits(caller: string, cap: number, sharedCap?: number): Promise<boolean> {
   const url = process.env.AMPLIFY_BACKEND_URL
   if (url) {
+    const day = new Date().toISOString().slice(0, 10)
+    if (day !== spentDay) {
+      spent.clear()
+      spentDay = day
+    }
+    if (spent.has(caller)) return false
     try {
-      return await takeCall(url, { caller, cap, sharedCap })
+      const fits = await takeCall(url, { caller, cap, sharedCap })
+      if (!fits) spent.add(caller)
+      return fits
     } catch (e) {
       // A count that is down must not take the app down with it.
       console.error(JSON.stringify({ event: 'ai_count', error: e instanceof Error && /^[a-z0-9_]{3,30}$/.test(e.message) ? e.message : 'unknown' }))
     }
+    return fitsHere(caller, Math.ceil(cap / BLIND_SHARE), sharedCap === undefined ? undefined : Math.ceil(sharedCap / BLIND_SHARE))
   }
   return fitsHere(caller, cap, sharedCap)
 }

@@ -57,7 +57,7 @@ the playground, so the account has access before the app calls them.
 `AI_DEMO_DAILY`, `AI_DEMO_GLOBAL_DAILY`). The per-visitor demo cap keys on
 `cloudfront-viewer-address`, which CloudFront writes over anything the client sends (an IPv6 one counts by its /64
 network); the global demo cap stays above it for someone with many real addresses. The count lives in Postgres (`take_ai_call`), so it holds
-however many servers are running; if the database does not answer in 1.5 s, each server counts on its own
+however many servers are running; if the database does not answer in 4 s, each server counts on its own, up to a tenth of the cap,
 and logs `ai_count`.
 
 **The owner's key.** Live checks, evaluations and the video's recording should not spend the

@@ -310,6 +310,28 @@ describe('one count for every server', () => {
     expect(log).toHaveBeenCalledWith('{"event":"ai_count","error":"count_pgrst000"}')
     expect(JSON.stringify(log.mock.calls)).not.toContain('203.0.113.7')
   })
+
+  it('blind, a server gives a tenth of the day: many of them together cannot give it several times over', async () => {
+    withBackend()
+    state.bookDown = true
+    vi.stubEnv('AI_DEMO_DAILY', '30')
+    state.headers = new Headers(visitor)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { parse } = await routes()
+    const got = await Promise.all(Array.from({ length: 10 }, () => parse(demo({ text: 'uber 12k' }))))
+    expect(got.filter((r) => r.status === 200)).toHaveLength(3)
+  })
+
+  it('who already heard «no more today» is refused without asking the database again', async () => {
+    withBackend()
+    vi.stubEnv('AI_DEMO_DAILY', '1')
+    state.headers = new Headers(visitor)
+    const { parse } = await routes()
+    const statuses = []
+    for (let i = 0; i < 4; i++) statuses.push((await parse(demo({ text: 'uber 12k' }))).status)
+    expect(statuses).toEqual([200, 429, 429, 429])
+    expect(state.taken).toHaveLength(2)
+  })
 })
 
 // ---- parse -----------------------------------------------------------------------------------

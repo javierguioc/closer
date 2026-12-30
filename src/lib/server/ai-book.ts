@@ -9,8 +9,9 @@ import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 
 export type Take = { caller: string; cap: number; sharedCap?: number }
 
-/** A person waits behind this count, so a database that does not answer in time is a failure. */
-const PATIENCE_MS = 1500
+/** A person waits behind this count, so a database that does not answer in time is a failure.
+ *  Calls of one visitor that arrive together take turns: 1.5 s was too short for 60 of them. */
+const PATIENCE_MS = 4000
 
 /** Who called, as the table keeps it: a keyed hash that changes every day, so nobody can be followed or looked up. */
 export function alias(caller: string, day: string, key: string): string {
