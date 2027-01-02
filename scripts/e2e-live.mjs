@@ -542,6 +542,35 @@ const journeys = [
     },
   }] : []),
   {
+    name: 'Google sign-in',
+    devices: ['computer', 'phone'],
+    run: async ({ page, step, device }) => {
+      const es = device === 'phone'
+      const w = es ? { start: /Empezar/, go: 'Continuar con Google', no: 'Google no inició tu sesión' } : { start: /Start/, go: 'Continue with Google', no: 'Google did not sign you in' }
+      await page.goto(`${base}/${es ? '?lang=es' : ''}`)
+      await step('One tap opens Google’s own page, and Google knows Closer', async () => {
+        await page.getByRole('button', { name: w.start }).first().click()
+        await page.getByRole('button', { name: w.go }).click()
+        await page.waitForFunction(() => location.host === 'accounts.google.com' && document.querySelector('input[type=email], #identifierId'))
+        // What Google says when the client or its return address is wrong.
+        expect(!/invalid_client|redirect_uri_mismatch|Error 40\d/.test(await page.locator('body').innerText()), 'Google refuses Closer')
+        return 'Google asks for the account; nobody signs in here'
+      })
+      await step('Whoever changes their mind comes back to Closer', async () => {
+        await page.goto(`${base}/?signin=google&error=access_denied${es ? '&lang=es' : ''}`)
+        await page.locator('main').getByRole('alert').filter({ hasText: w.no }).waitFor()
+        expect(!/signin|error/.test(page.url()), `the address keeps ${new URL(page.url()).search}`)
+        return `«${w.no}», with email still there`
+      })
+      await step('The privacy page Google links to loads and fits', async () => {
+        await page.goto(`${base}/privacy${es ? '?lang=es' : ''}`)
+        await page.getByRole('heading', { level: 1, name: es ? 'Privacidad' : 'Privacy' }).waitFor()
+        await page.getByRole('heading', { name: es ? 'Si entras con Google' : 'If you sign in with Google' }).waitFor()
+        return `${await sound(page, 'privacy')} controls checked`
+      })
+    },
+  },
+  {
     name: 'The daily reminder',
     devices: ['phone'],
     run: async ({ page, step }) => {

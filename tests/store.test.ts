@@ -1,7 +1,7 @@
 // The three stores: demo/local in memory, and the cloud one's row mapping against a fake Data API.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { backend, CloudStore, hasBackend, localStore, MemoryStore, type Snapshot } from '@/lib/store'
+import { asWeAsk, backend, CloudStore, hasBackend, hasGoogle, localStore, MemoryStore, type Snapshot } from '@/lib/store'
 import type { Entry, Goal } from '@/lib/types'
 
 const goal: Goal = {
@@ -419,6 +419,27 @@ describe('MemoryStore accounts', () => {
 describe('backend()', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('offers Google where the backend has it: deployed, not on the local stack (UC-47)', () => {
+    vi.stubEnv('AMPLIFY_BACKEND_PUBLISHABLE_KEY', 'k')
+    for (const [url, offered] of [['https://closer.backend.amplify.app', true], ['http://localhost:3001', false], ['', false]] as const) {
+      vi.stubEnv('AMPLIFY_BACKEND_URL', url)
+      expect(hasGoogle()).toBe(offered)
+    }
+  })
+
+  it('tells the backend where to send whoever leaves Google’s page, and touches nothing else', async () => {
+    const sent = vi.fn(async (_url: string, _init?: RequestInit) => new Response())
+    vi.stubGlobal('fetch', sent)
+    vi.stubGlobal('window', { location: { origin: 'https://closer.test' } })
+    vi.stubGlobal('document', { documentElement: { lang: 'es' } })
+    await asWeAsk('https://b.test/auth/sign-in/social', { method: 'POST', body: JSON.stringify({ provider: 'google', callbackURL: 'x' }) })
+    expect(JSON.parse(String(sent.mock.calls[0][1]?.body))).toEqual({ provider: 'google', callbackURL: 'x', errorCallbackURL: 'https://closer.test/?signin=google&lang=es' })
+    const other = { method: 'POST', body: '{"email":"a"}' }
+    await asWeAsk('https://b.test/auth/sign-in/email', other)
+    expect(sent.mock.calls[1][1]).toBe(other)
   })
 
   it('is null when the build has no backend', async () => {

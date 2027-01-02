@@ -1,23 +1,23 @@
-# End to end on the live app (2026-12-31)
+# End to end on the live app (2027-01-02)
 
 `node scripts/e2e-live.mjs https://closer.amplify.app --out docs/proof/e2e-live.md` opened Chrome 159 on https://closer.amplify.app and walked
-42 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
+44 journeys through the demo, on a computer (1280 × 900) and a phone (390 × 844, touch), with
 Amazon Bedrock answering live. It checks the figures on screen (what a transfer moves, what an
 expense does to today), not only that a page loads.
 
-**142 of 142 checks passed**, in 47 s.
+**150 of 150 checks passed**, in 47 s.
 
 | Journey | Device | Check | Result | What was seen |
 |---|---|---|---|---|
 | A first visit | computer | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
-| A first visit | computer | The landing fits the screen, every control has a name | ✅ | 22 controls checked |
+| A first visit | computer | The landing fits the screen, every control has a name | ✅ | 23 controls checked |
 | A first visit | computer | Spending less moves Alex’s date before any sign-up | ✅ | $15 less a day: 92 days earlier; $25: 138 |
-| A first visit | computer | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «18 days in a row on track. 12 more and you reach 30.» |
+| A first visit | computer | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «$125.57 closer today. That is how a home gets bought: one day at a time.» |
 | A first visit | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | A first visit | phone | The page explains itself without JavaScript | ✅ | the pitch and the AWS services are in the HTML |
-| A first visit | phone | The landing fits the screen, every control has a name | ✅ | 18 controls checked |
+| A first visit | phone | The landing fits the screen, every control has a name | ✅ | 19 controls checked |
 | A first visit | phone | Spending less moves Alex’s date before any sign-up | ✅ | $15 less a day: 92 days earlier; $25: 138 |
-| A first visit | phone | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «18 days in a row on track. 12 more and you reach 30.» |
+| A first visit | phone | One tap opens the demo as Alex | ✅ | 31.0% of the way: Down payment for my first home. $125.57 closer today. «$125.57 closer today. That is how a home gets bought: one day at a time.» |
 | A first visit | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Alex logs the day | computer | A Spanish sentence becomes two expenses | ✅ | $14 in food, $9.50 in transport |
 | Alex logs the day | computer | Adding them moves today by exactly what was spent | ✅ | $125.57 − $23.50 = $102.07 closer today |
@@ -53,10 +53,10 @@ expense does to today), not only that a page loads.
 | Closer AI understands a yes, a plan and a bad night | phone | Someone who cannot go on gets a person to call, and no figures | ✅ | 988 and findahelpline.com, one tap away; no money in the answer |
 | Closer AI understands a yes, a plan and a bad night | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | computer | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home instead.» |
+| The week, told without being asked | computer | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home with friends.» |
 | The week, told without being asked | computer | No errors in the browser | ✅ | console, requests and scripts clean |
 | The week, told without being asked | phone | What brought Alex closer, what pushed back, and what to try | ✅ | $821.66 closer apart from the rent; fun $95.55 over a usual week |
-| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets and have a movie night at home instead.» |
+| The week, told without being asked | phone | Closer AI adds an idea about what was bought, and asks for it once | ✅ | «Keep the concert tickets, and have a movie night at home with friends.» |
 | The week, told without being asked | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The deal of the week | computer | Closer comes back to say how the last one ended, and offers the next | ✅ | kept $25.16 of $28 in transport; next, food from $117 to $90 |
 | The deal of the week | computer | Accepted with a tap, it follows what is logged | ✅ | $24.53 + $14 = $38.53 of $90, day 1 of 7 |
@@ -76,10 +76,10 @@ expense does to today), not only that a page loads.
 | What repeats every month | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | Fixing and undoing | phone | A deleted entry gives its money back, Undo takes it again | ✅ | $9.9 back after Delete, and gone again after Undo |
 | Fixing and undoing | phone | No errors in the browser | ✅ | console, requests and scripts clean |
-| A day that slipped | computer | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 29 was forgiven. Your next free day: Jan 5.» |
+| A day that slipped | computer | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 31 was forgiven. Your next free day: Jan 7.» |
 | A day that slipped | computer | A second one in the same week ends it | ✅ | yesterday and two days before it, both empty: the streak starts again today, at 1 |
 | A day that slipped | computer | No errors in the browser | ✅ | console, requests and scripts clean |
-| A day that slipped | phone | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 29 was forgiven. Your next free day: Jan 5.» |
+| A day that slipped | phone | One missed day is forgiven and the streak goes on | ✅ | 18 days, then 17 with yesterday empty: «Dec 31 was forgiven. Your next free day: Jan 7.» |
 | A day that slipped | phone | A second one in the same week ends it | ✅ | yesterday and two days before it, both empty: the streak starts again today, at 1 |
 | A day that slipped | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | An opinion | computer | One tap at the end of Today is an answer, saved in Postgres | ✅ | 37 controls checked, filed as our own check |
@@ -90,6 +90,14 @@ expense does to today), not only that a page loads.
 | An opinion | phone | Words can follow, and it asks only once | ✅ | thanked, and gone on the next visit |
 | An opinion | phone | Nobody can change an answer without its key | ✅ | a made-up key gets nothing |
 | An opinion | phone | No errors in the browser | ✅ | console, requests and scripts clean |
+| Google sign-in | computer | One tap opens Google’s own page, and Google knows Closer | ✅ | Google asks for the account; nobody signs in here |
+| Google sign-in | computer | Whoever changes their mind comes back to Closer | ✅ | «Google did not sign you in», with email still there |
+| Google sign-in | computer | The privacy page Google links to loads and fits | ✅ | 4 controls checked |
+| Google sign-in | computer | No errors in the browser | ✅ | console, requests and scripts clean |
+| Google sign-in | phone | One tap opens Google’s own page, and Google knows Closer | ✅ | Google asks for the account; nobody signs in here |
+| Google sign-in | phone | Whoever changes their mind comes back to Closer | ✅ | «Google no inició tu sesión», with email still there |
+| Google sign-in | phone | The privacy page Google links to loads and fits | ✅ | 4 controls checked |
+| Google sign-in | phone | No errors in the browser | ✅ | console, requests and scripts clean |
 | The daily reminder | phone | The demo says what it does and what it takes | ✅ | the card, the public key, and a route that answers nobody but the clock |
 | The daily reminder | phone | A push wakes the phone and shows no figures | ✅ | «How was today? One line is enough: tell Closer what you spent.» |
 | The daily reminder | phone | No errors in the browser | ✅ | console, requests and scripts clean |

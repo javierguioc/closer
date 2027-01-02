@@ -4,6 +4,7 @@
 //   local — this browser only, for trying Closer without an account or offline development
 //   cloud — Amplify Gen 3: Postgres through the Data API, each row owned by its user (RLS);
 //           the app reaches it through SyncedStore (sync.ts), which also works without a connection
+import { returnUrl } from './arrival'
 import type { Account, Deal, Entry, Goal, QuietDay, StartupProfile } from './types'
 
 export type Snapshot = { goal: Goal | null; entries: Entry[]; quiet: QuietDay[]; accounts: Account[]; deals: Deal[] }
@@ -125,9 +126,23 @@ let client: Promise<Backend> | undefined
 /** Whether this build has a backend (local development may not). */
 export const hasBackend = () => Boolean(process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)
 
-/** Closer's emails come in the language on screen at that moment, not the browser's. */
-const inTheirLanguage: typeof fetch = (input, init) => {
+/**
+ * Whether this build's backend offers Google. Every deployed one does (tests/auth-config.test.ts);
+ * the local stack does not, so running Closer on your computer asks for no Google project.
+ */
+export const hasGoogle = () => hasBackend() && new URL(process.env.AMPLIFY_BACKEND_URL!).hostname !== 'localhost'
+
+/**
+ * Closer's emails come in the language on screen at that moment, not the browser's. And whoever
+ * leaves Google's page without signing in comes back to Closer: the library has no option for it,
+ * and without it they would end on a page of the backend's.
+ */
+export const asWeAsk: typeof fetch = (input, init) => {
   const asked = String(input instanceof Request ? input.url : input)
+  if (asked.endsWith('/auth/sign-in/social') && typeof init?.body === 'string') {
+    const errorCallbackURL = returnUrl(window.location.origin, 'google', document.documentElement.lang === 'es' ? 'es' : 'en')
+    return fetch(input, { ...init, body: JSON.stringify({ ...JSON.parse(init.body), errorCallbackURL }) })
+  }
   if (!/\/auth\/(sign-in\/magic-link|request-password-reset)$/.test(asked)) return fetch(input, init)
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
   headers.set('X-AmplifyGen3-Locale', document.documentElement.lang === 'es' ? 'es' : 'en')
@@ -143,7 +158,7 @@ export async function backend(): Promise<Backend | null> {
   const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
   if (!url || !key) return null
   // The session lives in a cookie on this app's own host, so the AI routes can check the user.
-  client ??= import('@aws-amplifygen3/backend-client-js').then(({ createClient }) => createClient(url, key, { auth: { sessionStore: 'cookie' }, global: { fetch: inTheirLanguage } }))
+  client ??= import('@aws-amplifygen3/backend-client-js').then(({ createClient }) => createClient(url, key, { auth: { sessionStore: 'cookie' }, global: { fetch: asWeAsk } }))
   // A download that failed (no signal) is tried again next time.
   client.catch(() => (client = undefined))
   return client

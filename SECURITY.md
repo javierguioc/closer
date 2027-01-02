@@ -18,6 +18,11 @@ of your own are enough.
   address as soon as it reads it ([`arrival.ts`](src/lib/arrival.ts)). Asking for a new password answers the same whether
   or not the email has an account, and choosing one signs every other device out. The first sign-in link proves the
   address is yours, so it removes a password set before that: someone who signed up with your email is left outside.
+- **Google.** It asks for the name, the email and the picture, and nothing else. Google proves the email, so an
+  account that already has it is joined only if the email was proven there too; if not, the person is asked for one
+  sign-in by link, which leaves a stranger's password and passkeys outside. The secret lives in Amplify, never in
+  `amplify.jsonc` ([`auth-config.test.ts`](tests/auth-config.test.ts)). What Closer keeps about anyone is on
+  [its privacy page](https://closer.amplify.app/privacy).
 - **Fingerprint or face.** The device keeps the secret and never sends it; the backend stores the public half, tied to
   this one address, so a copy of the page elsewhere gets nothing. A passkey outlives a password: on 2026-12-28 we
   tried to keep one in an account opened with somebody else's email, and it still worked after the owner chose a new

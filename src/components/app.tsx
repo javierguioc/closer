@@ -55,8 +55,8 @@ function Shell({ builtOn }: { builtOn: string }) {
   }, [ready])
 
   useEffect(() => {
-    // Someone came from one of Closer's emails. Once the session was tried, the address goes back to
-    // normal; a sign-in link that opened nothing is told on the sign-in screen, not on the landing.
+    // Someone came from one of Closer's emails, or from Google. Once the session was tried, the address
+    // goes back to normal; what opened nothing is told on the sign-in screen, not on the landing.
     if (!ready) return
     const came = arrivalOf(window.location.search)
     if (!came) return

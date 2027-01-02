@@ -1,4 +1,4 @@
-// A demo link (/?demo), a link from an email or a saved session opens the app, not the landing. The server can't know, so
+// A demo link (/?demo), a link from an email, Google's page or a saved session opens the app, not the landing. The server can't know, so
 // it sends the landing; this script, inlined in <head>, marks the page before it paints and the
 // CSS shows the opening ring instead of a landing that would be swapped a moment later. The mark
 // goes away once the session is open or could not be (closer-context.tsx).
@@ -13,4 +13,4 @@ export function withoutDemo(href: string): string {
   return url.toString()
 }
 
-export const BOOT_SCRIPT = `(function(){try{var m=localStorage.getItem('${MODE_KEY}'),p=new URLSearchParams(location.search);if(location.pathname==='/'&&(p.has('demo')||p.has('signin')||p.has('reset')||p.has('amplifygen3_code')||m==='local'||m==='cloud'))document.documentElement.dataset.boot='1'}catch(e){}})()`
+export const BOOT_SCRIPT = `(function(){try{var m=localStorage.getItem('${MODE_KEY}'),p=new URLSearchParams(location.search);if(location.pathname==='/'&&(p.has('demo')||p.has('signin')||p.has('reset')||p.has('amplifygen3_code')||p.has('amplifygen3_resume')||m==='local'||m==='cloud'))document.documentElement.dataset.boot='1'}catch(e){}})()`

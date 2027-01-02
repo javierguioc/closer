@@ -470,6 +470,10 @@ export function Landing({ builtOn, onStart }: { builtOn: string; onStart: () => 
           <a href={REPO_URL} className={`underline underline-offset-2 hover:text-ink ${focusRing}`} rel="noopener">
             GitHub · {REPO_URL.replace('https://', '')}
           </a>
+          {' · '}
+          <a href={lang === 'es' ? '/privacy?lang=es' : '/privacy'} className={`underline underline-offset-2 hover:text-ink ${focusRing}`}>
+            {t.privacyLink}
+          </a>
         </p>
       </footer>
     </>

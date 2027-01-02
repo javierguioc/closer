@@ -76,6 +76,22 @@ npm run release
 `npm run smoke:ai`, `scripts/eval-parse.mjs` and `video/record.mjs` read it (`scripts/owner-key.mjs`)
 and send it only to Closer's own URLs.
 
+**Sign in with Google.** `amplify.jsonc` names our Google client, so an app of your own needs its own, or none:
+to go without Google, delete the two `socialProviders` blocks (a deploy is refused while a secret they name has no
+value) and the button in `src/components/auth.tsx`. To have it, in the [Google Cloud console](https://console.cloud.google.com/auth/overview):
+
+1. Create the consent screen: External, your app's home page and its `/privacy` page, `amplify.app` as the authorized
+   domain. Publish it to production, or only the test users you list can sign in. A logo makes Google review the app first.
+2. Create a client of type Web application with one return address for each environment's backend:
+   `https://<backend>.backend.amplify.app/auth/callback/google`. Put its ID in both blocks of `amplify.jsonc`.
+3. Save the secret where only the backend reads it; it is asked for in a hidden prompt:
+
+```bash
+aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env preview --env production
+```
+
+A pull request's page has a backend, and so a return address, of its own: Google refuses it, and the other ways in work.
+
 **The daily reminder.** Two secrets and an hourly clock. Without them the app works and does not offer
 reminders. The first command writes both keys to a git-ignored file; keep it: a new push key turns off
 every reminder already asked for.

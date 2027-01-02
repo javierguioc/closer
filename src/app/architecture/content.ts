@@ -51,7 +51,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       { value: '2', label: 'AWS services in the request path: Amplify and Bedrock' },
       { value: '8', label: 'tables, each with row-level security' },
       { value: '< 1¢', label: 'of AI per active person a month, measured on the live app' },
-      { value: '46', label: 'use cases, each scored with its evidence' },
+      { value: '47', label: 'use cases, each scored with its evidence' },
     ],
     diagramTitle: 'Closer on AWS: request flow',
     diagramDesc:
@@ -59,7 +59,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     flowTitle: 'The same diagram, in words',
     flow: [
       'The browser loads Closer from AWS Amplify Hosting: server-rendered Next.js 16 with React 19, cached at the edge.',
-      'Sign-in is a password, a link to your email, or your fingerprint or face (a passkey), from Amplify Gen 3 auth, which also sends the link to choose a new password; the session cookie is checked on the server.',
+      'Sign-in is Google, a password, a link to your email, or your fingerprint or face (a passkey), from Amplify Gen 3 auth, which also sends the link to choose a new password; the session cookie is checked on the server.',
       'Goals, accounts, entries and quiet days go through the Amplify Data API into Postgres. Row-level security lets each person read and write only their own rows; a trigger refuses an entry that points at someone else’s account.',
       'With no connection the app still opens: a service worker keeps its files, and each change waits in a queue on the device. Writes carry their own id, so one whose answer was lost is sent again and saved once.',
       'Every AI request hits a Next.js route that first admits the caller (signed-in user or demo) under a daily cap, and validates the body.',
@@ -71,7 +71,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Server-rendered Next.js, global CDN, preview and production environments.' },
       { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres with 9 versioned migrations and row-level security on all 8 tables.' },
-      { name: 'AWS Amplify Gen 3 · Auth', role: 'Sign-in with a password, an email link or a passkey; the server reads the session to admit AI calls.' },
+      { name: 'AWS Amplify Gen 3 · Auth', role: 'Sign-in with Google, a password, an email link or a passkey; the server reads the session to admit AI calls.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'The Closer AI agent, plain-words parsing (EN/ES) and receipt photos (vision).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Re-checks the category Nova proposes against the user’s own past corrections, by meaning.' },
       { name: 'Amazon EventBridge', role: 'The hourly clock of the daily reminder: it calls one route, which wakes the phones of whoever picked that hour and has not logged that day.' },
@@ -149,7 +149,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Quality you can run',
     quality: [
       '450+ automated tests (domain, routes, store, AI adapters) on every push, plus lint, type checks and the build.',
-      'A real Chrome walks 42 journeys on the live app, computer and phone: 142 checks on the figures on screen, one of them spoken into the microphone.',
+      'A real Chrome walks 44 journeys on the live app, computer and phone: 150 checks on the figures on screen, one of them spoken into the microphone.',
       'Load tests with simulated visitors, on the preview: 100 at once, over 10,000 requests and none failed. They also send 60 AI calls in the same instant, and the visitor’s cap lets in 30.',
       'Closer AI answers a fixed set of questions, three times each, and code grades every reply: the action, the account, every amount, and what it must never say. The first run got 26 of 48 right every time; what mattered most moved from the model to the code.',
       'A live smoke run against Bedrock: 13 checks, from receipts to the startup CFO.',
@@ -197,7 +197,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
       { value: '2', label: 'servicios de AWS en el camino de cada petición: Amplify y Bedrock' },
       { value: '8', label: 'tablas, todas con seguridad por filas' },
       { value: '< 1¢', label: 'de dólar en IA por persona activa al mes, medido en la app en vivo' },
-      { value: '46', label: 'casos de uso, cada uno con su puntaje y su evidencia' },
+      { value: '47', label: 'casos de uso, cada uno con su puntaje y su evidencia' },
     ],
     diagramTitle: 'Closer en AWS: el recorrido de una petición',
     diagramDesc:
@@ -205,7 +205,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     flowTitle: 'El mismo diagrama, en palabras',
     flow: [
       'El navegador carga Closer desde AWS Amplify Hosting: Next.js 16 con React 19 armado en el servidor y en caché en el borde.',
-      'El inicio de sesión es con contraseña, con un enlace al correo o con tu huella o tu rostro (una passkey), de Amplify Gen 3, que también envía el enlace para elegir una contraseña nueva; la cookie de sesión se revisa en el servidor.',
+      'El inicio de sesión es con Google, con contraseña, con un enlace al correo o con tu huella o tu rostro (una passkey), de Amplify Gen 3, que también envía el enlace para elegir una contraseña nueva; la cookie de sesión se revisa en el servidor.',
       'Metas, cuentas, movimientos y días tranquilos van por la Data API de Amplify a Postgres. La seguridad por filas deja a cada persona leer y escribir sólo sus filas; un trigger rechaza un movimiento que apunte a la cuenta de otro.',
       'Sin conexión la app también abre: un service worker guarda sus archivos y cada cambio espera en una cola del dispositivo. Cada escritura lleva su propio id: si la respuesta se perdió, se envía de nuevo y se guarda una sola vez.',
       'Cada petición de IA llega a una ruta de Next.js que primero admite a quien llama (usuario o demo) con un tope diario y valida el cuerpo.',
@@ -217,7 +217,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     services: [
       { name: 'AWS Amplify Gen 3 · Hosting', role: 'Next.js armado en el servidor, CDN global, ambientes de preview y producción.' },
       { name: 'AWS Amplify Gen 3 · Data', role: 'Postgres con 9 migraciones versionadas y seguridad por filas en las 8 tablas.' },
-      { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con contraseña, enlace al correo o passkey; el servidor lee la sesión para admitir las llamadas de IA.' },
+      { name: 'AWS Amplify Gen 3 · Auth', role: 'Inicio de sesión con Google, contraseña, enlace al correo o passkey; el servidor lee la sesión para admitir las llamadas de IA.' },
       { name: 'Amazon Bedrock · Nova Lite', role: 'El agente Closer AI, leer palabras (EN/ES) y fotos de recibos (visión).' },
       { name: 'Amazon Bedrock · Titan Text Embeddings v2', role: 'Revisa la categoría que propone Nova contra las correcciones pasadas del usuario, por significado.' },
       { name: 'Amazon EventBridge', role: 'El reloj del recordatorio diario: cada hora llama una ruta, que despierta el teléfono de quien eligió esa hora y no ha registrado ese día.' },
@@ -295,7 +295,7 @@ export const ARCH: Record<ArchLang, ArchContent> = {
     qualityTitle: 'Calidad que puedes correr',
     quality: [
       'Más de 450 pruebas automáticas (dominio, rutas, store, adaptadores de IA) en cada push, más lint, tipos y el build.',
-      'Un Chrome real hace 42 recorridos en la app en vivo, en computador y celular: 142 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
+      'Un Chrome real hace 44 recorridos en la app en vivo, en computador y celular: 150 chequeos sobre las cifras en pantalla, uno de ellos hablado al micrófono.',
       'Pruebas de carga con visitantes simulados, en preview: 100 a la vez, más de 10.000 peticiones y ninguna falló. También mandan 60 llamadas a la IA en el mismo instante, y el tope por visitante deja pasar 30.',
       'Closer AI responde un grupo fijo de preguntas, tres veces cada una, y el código califica cada respuesta: la acción, la cuenta, cada monto y lo que nunca debe decir. En la primera corrida acertó siempre 26 de 48; lo más importante pasó del modelo al código.',
       'Una corrida en vivo contra Bedrock: 13 chequeos, de los recibos al CFO de la startup.',

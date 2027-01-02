@@ -18,7 +18,7 @@
 | **Article** | [`docs/ARTICLE.md`](docs/ARTICLE.md) (published on AWS Builder Center on submission) |
 | **Category** | `#daily-life-enhancement` |
 | **Built with** | AWS Amplify Gen 3 (hosting, Postgres, sign-in, row-level security), Amazon Bedrock (Nova Lite, Titan Text Embeddings v2), the Agent Toolkit for AWS and its `aws-amplify` skill ([proof](docs/proof/agent-toolkit-install.txt)) |
-| **Evidence** | 450+ automated tests in CI · 13/13 live AI checks (`npm run smoke:ai`) · [142/142 checks](docs/proof/e2e-live.md) in 42 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · Closer AI graded on 48 fixed questions, right every time in [26](docs/proof/eval-agent-before.md) → [48](docs/proof/eval-agent.md) (`npm run eval:agent`) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
+| **Evidence** | 450+ automated tests in CI · 13/13 live AI checks (`npm run smoke:ai`) · [150/150 checks](docs/proof/e2e-live.md) in 44 journeys through the live app, computer and phone, one of them spoken into the microphone (`npm run e2e:live`) · a labelled evaluation of the AI on the live app: 83 % → 98 % of categories after the fixes it led to ([before](docs/proof/eval-parse-before.md), [after](docs/proof/eval-parse.md)), 95 % on [sentences it never saw](docs/proof/eval-parse-heldout.md), and [the way people really type](docs/proof/eval-parse-messy.md), 16 of 28 → 28 · Closer AI graded on 48 fixed questions, right every time in [26](docs/proof/eval-agent-before.md) → [48](docs/proof/eval-agent.md) (`npm run eval:agent`) · row-level security checked on the real backend (`npm run check:rls`) · [38 of 39 use cases](docs/USE-CASES.md) tried by hand (voice waits for a person with a phone; the live run checks it with a recording) |
 | **Why AI, why Amplify** | [Every feature, and what does the work](https://closer.amplify.app/architecture#features): a model, the browser or code. Without AI, Closer understood 52 of 88 sentences completely; with it, 85 ([proof](docs/proof/why-ai.md)) |
 | **Cost** | $0 on the Amplify free tier, plus $0.007 of Bedrock per active user a month ([measured call by call](#what-it-costs-to-run)), capped per user and per demo visitor; billed so far for the app: $0.02 |
 | **Safety** | The agent proposes, you confirm; it never moves real money or connects to a bank; investing answers are education, not advice |
@@ -53,6 +53,8 @@ every day it shows you:
   and have the movie night at home»)
 - 🔑 **no password needed, and a way back if you forget it** — a link to your email signs you in on any device; a new
   password signs the others out (Amplify Gen 3 auth, in English and Spanish)
+- 🟢 **one tap with Google** — your name and your email, nothing else; and nobody can take your email first and wait
+  inside your account ([what Closer keeps](https://closer.amplify.app/privacy))
 - 👆 **open it with your fingerprint or your face** — turn it on once and type nothing again; every device that can
   open the account is on a list, each with its own way out (Amplify Gen 3 passkeys)
 - 📴 **it works with no signal** — open it in the subway, log what you spent, look at every tab; what you add
@@ -109,7 +111,7 @@ and set `AI_PROVIDER=bedrock`.
 ```
 Browser (Next.js 16, React 19)        AWS Amplify Gen 3 (Basic plan, $0)        Amazon Bedrock
  ├─ goal, ring, streak, forecast  ──►  ├─ hosting: static landing + API routes ─►  ├─ Nova Lite: Closer AI agent,
- ├─ accounts, net worth, insights      ├─ sign-in (password, link, passkey)         │   «25 mil» → entries, receipts
+ ├─ accounts, net worth, insights      ├─ sign-in (Google, link, passkey)           │   «25 mil» → entries, receipts
  ├─ Closer AI: propose → you confirm   └─ Postgres + Data API, row level security  └─ Titan Embeddings v2: categorizer
  └─ demo mode (no sign-up)
 ```
@@ -182,10 +184,10 @@ npm run verify         # lint + types + 450+ unit tests + production build (CI r
   amounts the way they write them, signs out and comes back on another device: [76 of 76
   checks](docs/proof/e2e-account.md). The first run read «1,250.50» as 125,050; the demo had never
   asked anyone to type an amount.
-- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 42 journeys on
+- **The live app walked end to end** (`npm run e2e:live`): a real Chrome goes through 44 journeys on
   a computer and a phone, with Bedrock answering, and checks the figures on screen: a transfer moves
   $200 and leaves net worth alone, a deleted entry gives its money back, a correction is remembered,
-  every screen fits and every button can be tapped. [142 of 142 checks](docs/proof/e2e-live.md).
+  every screen fits and every button can be tapped. [150 of 150 checks](docs/proof/e2e-live.md).
 - **Many at once** ([`load/`](load/README.md)): simulated visitors, never counted as users, on the preview: 100 at a time, over
   10,000 requests, [none failed](docs/proof/load.md), and pages as quick with 100 as with 25. On the local stack, 50 people sign up
   together and send 1,500 purchases, some twice: [every total right to the cent](docs/proof/load-accounts.md). It found that a made-up

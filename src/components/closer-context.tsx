@@ -12,6 +12,7 @@ import { dealBoard, type DealBoard, type DealOffer } from '@/lib/deal'
 import { forecast, type Forecast } from '@/lib/forecast'
 import { DICTS, type Dict, type Lang } from '@/lib/i18n'
 import { impact, journeyDay, milestones, netSeries, progress, streak, type Progress, type Streak } from '@/lib/progress'
+import { closeStrangers } from '@/lib/passkey'
 import { recurring, type Recurring } from '@/lib/recurring'
 import { backend, CloudStore, emptySnapshot, hasBackend, localStore, MemoryStore, type Snapshot, type Store } from '@/lib/store'
 import { doneLeaving, finishLeaving, openCloud, startLeaving, SyncedStore, type SyncState } from '@/lib/sync'
@@ -168,9 +169,9 @@ export function CloserProvider({ children }: { children: ReactNode }) {
       setLangState(lang)
       const came = arrivalOf(window.location.search)
       try {
-        // Someone tapped «Sign out» and closed the page before the answer. A link from an email is a
-        // new session: nothing to end.
-        if (came?.kind === 'link') doneLeaving()
+        // Someone tapped «Sign out» and closed the page before the answer. A link from an email, or
+        // Google, is a new session: nothing to end.
+        if (came?.kind === 'link' || came?.kind === 'google') doneLeaving()
         else finishLeaving(async () => (await backend())?.auth.signOut()).catch(() => {})
         // A shared link straight into the demo: /?demo (with &tab=wealth to open a tab).
         const persona = params.get('demo')
@@ -184,6 +185,8 @@ export function CloserProvider({ children }: { children: ReactNode }) {
           const db = await backend()
           // With no connection this opens the copy this device keeps.
           const s = db && (await openCloud(new CloudStore(db), db.auth, setSync))
+          // Both prove the email. After a new password this still closes the passkeys from before it.
+          if (db && s && came) await closeStrangers(db, true).catch(() => {})
           if (s && !chosen.current) await open(s)
         }
       } catch {

@@ -50,6 +50,7 @@ const en = {
   awsTitle: 'Built on AWS',
   awsLead: 'One serverless app. No servers to babysit.',
   archNav: 'Features',
+  privacyLink: 'Privacy',
   archCta: 'I build things too: show me the architecture',
   aws: [
     {
@@ -297,6 +298,13 @@ const en = {
   auth: {
     forgot: 'Forgot your password?',
     useLink: 'Email me a link instead',
+    google: 'Continue with Google',
+    or: 'or',
+    googleProblems: {
+      closed: 'Google did not sign you in. Try again, or use your email.',
+      taken: 'That email already has an account. Come in with a link this time, and from then on Google opens it too.',
+      failed: 'Google could not sign you in. Try again, or use your email.',
+    },
     usePassword: 'Use my password',
     linkTitle: 'Sign in with your email',
     linkLead: 'We send you a link that opens Closer already signed in. No password. New here? It creates your account.',
@@ -595,6 +603,7 @@ const es: Dict = {
   awsTitle: 'Hecho en AWS',
   awsLead: 'Una sola app sin servidores que cuidar.',
   archNav: 'Funciones',
+  privacyLink: 'Privacidad',
   archCta: 'Yo también construyo: muéstrame la arquitectura',
   aws: [
     {
@@ -841,6 +850,13 @@ const es: Dict = {
   auth: {
     forgot: '¿Olvidaste tu contraseña?',
     useLink: 'Mejor envíame un enlace',
+    google: 'Continuar con Google',
+    or: 'o',
+    googleProblems: {
+      closed: 'Google no inició tu sesión. Intenta otra vez o usa tu correo.',
+      taken: 'Ese correo ya tiene cuenta. Entra esta vez con un enlace y desde ahí Google también la abre.',
+      failed: 'Google no pudo iniciar tu sesión. Intenta otra vez o usa tu correo.',
+    },
     usePassword: 'Usar mi contraseña',
     linkTitle: 'Entra con tu correo',
     linkLead: 'Te enviamos un enlace que abre Closer con tu sesión iniciada. Sin contraseña. ¿Primera vez? Te crea la cuenta.',

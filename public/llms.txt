@@ -86,7 +86,7 @@ In brackets, what does the work.
 ### Easy to open, safe to trust
 
 - A demo with no sign-up (Code): One click opens an invented person, family or startup with months of history; nothing is saved.
-- Sign in your way (Code): A password, or a link to your email; a new password signs your other devices out.
+- Sign in your way (Code): With Google, a password, or a link to your email; a new password signs your other devices out.
 - Say what you think of it (Code): One anonymous tap at the end of Today, and a line of text if you want; no name, no address and none of your numbers.
 - Fingerprint or face (Code): Turn on a passkey once and type nothing again; every device is on a list you can edit.
 - Only you see your data (Code): The database itself refuses to show or change anyone else’s rows, and Closer never connects to a bank.
@@ -119,7 +119,7 @@ Because one person had to build, secure and run all of it. Amplify Gen 3 gives t
 
 - One file describes the app: Sign-in and the build live in amplify.jsonc and the tables in migrations, all next to the code, so every environment is made the same way.
 - A real database that protects itself: Postgres with row-level security: even if a route had a bug, the database would refuse to hand over another person’s rows.
-- Sign-in without building sign-in: Password, email link, password reset and passkeys come from Amplify. Closer only draws the screens.
+- Sign-in without building sign-in: Google, password, email link, password reset and passkeys come from Amplify. Closer only draws the screens.
 - Bedrock with no keys to leak: The Bedrock integration gives the server permission through its AWS role. There is no AI key in the code or the browser.
 - Releases that can go back: A version is tested in preview before the public sees it, and the previous one can return in one command.
 - A release never breaks an open page: With skew protection, a page already open keeps getting the files and answers of its own version for up to a day; reloading brings the new one.
@@ -137,7 +137,7 @@ The full page, with every feature, why it uses AI and Amplify, the diagram, the 
 that proves each principle, and the design decisions: https://closer.amplify.app/architecture
 (Spanish: https://closer.amplify.app/architecture?lang=es).
 
-- AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, sign-in with a password, an
+- AWS Amplify Gen 3: hosting with server rendering (Next.js), Postgres, sign-in with Google, a password, an
   emailed link or a passkey, Data API, and row-level security on every table; a trigger refuses entries
   that point at another user's account.
 - Amazon Bedrock: Amazon Nova Lite powers Closer AI, parses plain words and reads receipt photos;
@@ -150,6 +150,7 @@ that proves each principle, and the design decisions: https://closer.amplify.app
 
 Each person reads only their own rows (row-level security). Closer never connects to a bank. The
 demo lives in the browser; it sends one thing to be kept, and only if you tap it: an anonymous opinion.
+What is kept, who can see it and how to delete it: https://closer.amplify.app/privacy
 
 ## Source
 

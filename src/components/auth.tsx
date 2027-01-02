@@ -1,12 +1,13 @@
 'use client'
 // Sign up and sign in with Amplify Gen 3: email and password, a link to the person's email instead of
-// a password, the fingerprint or face of the device, and a new password for whoever forgot theirs. Shown only when the build has a backend.
+// a password, Google, the fingerprint or face of the device, and a new password for whoever forgot theirs.
+// Shown only when the build has a backend.
 import { Fingerprint, Loader2, MailCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { type Arrival, returnUrl } from '@/lib/arrival'
 import { canPasskey, closeStrangers, passwordRenewed, signInWithKey, usedHere } from '@/lib/passkey'
-import { backend } from '@/lib/store'
+import { backend, hasGoogle } from '@/lib/store'
 import { leavingSettled } from '@/lib/sync'
 
 import { useCloser } from './closer-context'
@@ -30,15 +31,27 @@ type Step = 'up' | 'in' | 'link' | 'forgot' | 'renew'
 /** The backend sends one email a minute to the same address, and says nothing about the ones it skips. */
 const WAIT_S = 60
 
+/** Google's own mark, in its colours, as its rules for this button ask. */
+const GoogleMark = () => (
+  <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden>
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+)
+
 export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?: Arrival | null }) {
   const { t, lang, startCloud, startDemo } = useCloser()
   const words = t.auth
-  const [step, setStep] = useState<Step>(arrival?.kind === 'reset' ? 'renew' : arrival ? 'link' : usedHere() ? 'in' : 'up')
+  // Google knows the email, but nobody proved it on the account it already has: a link does, once.
+  const taken = arrival?.kind === 'google' && arrival.problem === 'taken'
+  const [step, setStep] = useState<Step>(arrival?.kind === 'reset' ? 'renew' : arrival?.kind === 'link' || taken ? 'link' : arrival || usedHere() ? 'in' : 'up')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(arrival?.kind === 'link' ? words.linkDead : null)
+  const [error, setError] = useState<string | null>(arrival?.kind === 'link' ? words.linkDead : arrival?.kind === 'google' ? words.googleProblems[arrival.problem] : null)
   const [done, setDone] = useState<string | null>(null)
   const [wait, setWait] = useState(0)
 
@@ -47,6 +60,13 @@ export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?:
     const id = setTimeout(() => setWait(wait - 1), 1000)
     return () => clearTimeout(id)
   }, [wait])
+
+  useEffect(() => {
+    // «Back» from Google's page can bring this one as it was left, waiting.
+    const back = (e: PageTransitionEvent) => e.persisted && setBusy(false)
+    window.addEventListener('pageshow', back)
+    return () => window.removeEventListener('pageshow', back)
+  }, [])
 
   const go = (next: Step) => {
     setStep(next)
@@ -103,6 +123,23 @@ export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?:
     }
   }
 
+  const google = async () => {
+    setBusy(true)
+    setError(null)
+    setDone(null)
+    try {
+      const db = await backend()
+      await leavingSettled()
+      const res = await db?.auth.signIn.social({ provider: 'google', callbackURL: returnUrl(window.location.origin, 'google', lang) })
+      if (res?.data?.url) return window.location.assign(res.data.url)
+      const status = (res?.error as { status?: number } | null | undefined)?.status
+      setError(status === 0 ? t.errors.network : status === 429 ? MESSAGES.TOO_MANY[lang] : t.errorGeneric)
+    } catch {
+      setError(navigator.onLine ? t.errorGeneric : t.errors.network)
+    }
+    setBusy(false)
+  }
+
   const touch = async () => {
     setBusy(true)
     setError(null)
@@ -144,6 +181,14 @@ export function Auth({ onBack, arrival = null }: { onBack: () => void; arrival?:
         >
           <h1 className="text-2xl font-black">{title}</h1>
           {lead && <p className="text-sm text-muted">{lead}</p>}
+          {(step === 'up' || step === 'in') && hasGoogle() && (
+            <>
+              <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void google()}>
+                <GoogleMark /> {words.google}
+              </Button>
+              <p className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-fill/10 after:h-px after:flex-1 after:bg-fill/10">{words.or}</p>
+            </>
+          )}
           {step === 'up' && <input className={field} placeholder={t.name} aria-label={t.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />}
           {step !== 'renew' && <input className={field} placeholder={t.email} aria-label={t.email} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />}
           {withPassword && <input className={field} placeholder={secret} aria-label={secret} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={step === 'in' ? 'current-password' : 'new-password'} />}
